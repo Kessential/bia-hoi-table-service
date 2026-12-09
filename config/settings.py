@@ -39,3 +39,23 @@ CHANNEL_LAYERS = {"default": {
     "BACKEND": "channels_redis.core.RedisChannelLayer",
     "CONFIG": {"hosts": [os.environ["REDIS_URL"]]},
 }}
+
+INSTALLED_APPS += [
+    "django.contrib.contenttypes", "django.contrib.auth", "django.contrib.sessions",
+    "apps.accounts", "apps.tables", "apps.menu", "apps.reservations",
+    "apps.orders", "apps.kitchen", "apps.approvals", "apps.billing", "apps.reports",
+]
+AUTH_USER_MODEL = "accounts.NhanVien"
+AUTHENTICATION_BACKENDS = ["apps.accounts.services.Backend"]
+PASSWORD_HASHERS = ["django.contrib.auth.hashers.BCryptSHA256PasswordHasher"]
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
+]
+MIDDLEWARE += [
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+]
+SESSION_COOKIE_AGE = 1800
+SESSION_COOKIE_HTTPONLY = True
+LOGIN_URL = "/login/"
+TEMPLATES[0]["OPTIONS"] = {"context_processors": ["django.template.context_processors.request"]}

@@ -5,6 +5,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt && pip check && useradd -m app
 COPY manage.py .
 COPY config config
+COPY apps apps
 COPY templates templates
 COPY static static
 USER app

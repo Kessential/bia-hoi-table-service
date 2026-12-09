@@ -2,6 +2,7 @@
 !requirements.txt
 !manage.py
 !config/
+!apps/
 !templates/
 !static/
 **/__pycache__/
