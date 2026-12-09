@@ -1,0 +1,69 @@
+# Ma trận P0
+
+Nguồn main-1.pdf trang 41, §2.5, bảng 1.21, 3.23–29, 4.1–7 và phụ lục A. Kế hoạch nhóm mục 9 giao TV5 triển khai toàn bộ. Cột TV là người cần xác nhận nội dung, gồm cả phân công đề xuất cho ca bổ sung. Mọi dòng hiện chưa có code, chưa chạy và chưa nghiệm thu. Khi triển khai thay dấu — cuối dòng bằng đường dẫn code, test và kết quả có ngày.
+
+Có 28 UC. Danh mục bỏ qua UC21. Giữ tách tiền dưới UC19/20, chốt ca theo FR20. MH và TC ghi phần số, khoảng sau dấu … dùng cùng tiền tố. P là ca đề xuất. LT, PV, B, TN, Q lần lượt là lễ tân, phục vụ, bếp, thu ngân, quản lý. Mọi thao tác chịu BR14, thử cả gọi trực tiếp sai quyền. J là nhat_ky_kiem_toan khi duyệt, từ chối, hủy hoặc chuyển/gộp. Y là yeu_cau_duyet. H gồm hoa_don và chi_tiet_hoa_don khi lập chi tiết. D là chi_tiet_order. Xem [từ điển](data-model.md) và [quyết định](decisions.md).
+
+| Quy tắc | UC và nhánh, xử lý dự kiến | Vai trò | MH | Bảng ghi | TC hoặc ca bổ sung | TV | Code, test, kết quả |
+|---|---|---|---|---|---|---|---|
+| BR14 | UC01 Đăng nhập, chặn tài khoản khóa trước kiểm tra khóa tạm | Tất cả | 40 | nhan_vien, phiên | 14-1…2 | TV5 | — |
+| BR14 | UC02 Đăng xuất, từ chối phiên cũ | Tất cả | chung | phiên | P02 tải lại | TV5 | — |
+| BR14 | UC03 Đổi mật khẩu, từ chối mật khẩu cũ sai | Tất cả | chung | nhan_vien | P03 thử lại | TV5 | — |
+| BR01/BR02 | UC04 Mở bàn Trống hoặc đúng phiếu đã check-in → Có khách, một order mở | PV | 10 | ban, orders | 01-1…2,02-1…4 | TV2 | — |
+| BR01/BR11 | UC05 Gọi thêm cùng order, gửi lại cùng lượt, cảnh báo món vừa hết | PV | 11 | D, luot_gui_bep, tac_vu_dong_mon nếu thay | 01-3,11-1…4, TC-TV3-13…16 | TV2/TV3 | — |
+| BR04 | UC06 Hủy Chờ trực tiếp, Đang làm chờ duyệt, đổi qua UC05, 4b miễn phí món lỗi Xong hoặc Đã phục vụ khi duyệt | PV/Q | 21/22/11 | D,Y,J,tac_vu_dong_mon | TC-TV3-01…12 (nhóm UC06/07/13) | TV3 | — |
+| BR04/BR14 | UC07 Duyệt → Đã hủy, từ chối giữ món, chặn nếu đã Xong | Q | 22 | D,Y,J,tac_vu_dong_mon | 14-3, P07 tranh với bếp | TV3 | — |
+| BR05 | UC08 Chuyển sang Trống đủ chỗ, nguồn Đang dọn, cấm chuyển nhóm | PV | 10/41 | ban,orders,J | 05-1…5 | TV5 | — |
+| BR06 | UC08 Gộp bàn Có khách, phụ Đã gộp, sai một bàn giữ cả nhóm | PV | 10/42 | ban,orders,D,J | 06-1…5 | TV5 | — |
+| BR04/BR13 | UC09 Xong → Đã phục vụ, ghi người và giờ một lần | PV | 11 | D | P09 giao lặp | TV2/TV3 | — |
+| BR13 | UC10 Yêu cầu → Chờ thanh toán, liệt kê món chặn | PV | 10 | ban | 13-1…2 | TV2/TV4 | — |
+| BR09/BR14 | UC10 3b đóng order chưa từng có món theo R6 | PV/Q | 10/33 | Y,J,orders,ban | P10 duyệt và từ chối | TV2/TV4 | — |
+| BR06 | UC11 Đang dọn → Trống, từ chối bàn còn khách | PV | 10 | ban | 06-4 + P11 | TV2 | — |
+| BR11 | UC12 Xem hàng bếp, tải lại khi nối mạng | B | 20 | đọc | P12 so với server | TV3 | — |
+| BR04 | UC13 Chờ → Đang làm → Xong, chặn nhảy bước | B | 20 | D,tac_vu_dong_mon | P13 gửi lặp | TV3 | — |
+| BR11 | UC14 Báo hết, dòng Chờ bị ảnh hưởng → Hết món, mở lại cờ bán | B | 20 | mon_an,D | 11-2…4 | TV3 | — |
+| BR03/BR12 | UC15 Đặt, giữ từ −30 phút, từ chối cùng bàn cách dưới 2 giờ | LT/hệ thống | 01/02 | phieu_dat,ban | 03-5,12-1…3 | TV1 | — |
+| BR03/BR12 | UC16 Sửa hoặc hủy phiếu đã xác nhận, giữ cũ nếu xung đột | LT | 01/02 | phieu_dat,ban,J | 12-4, P16 hủy | TV1 | — |
+| BR02/BR03 | UC17 Check-in đúng phiếu, quá +15 phút chưa trình diện → Không đến, 3a bàn bận | LT/hệ thống | 01/10 | phieu_dat,ban nếu hết hạn | 03-1…4,02-1 | TV1/TV2 | — |
+| BR02 | UC18 Xem sơ đồ, đối chiếu sau đổi bàn | LT | 10 | đọc | P18 tải lại | TV1 | — |
+| BR09/BR10/BR13 | UC19 Thu đủ → khóa hóa đơn, đóng order và chuyển nhóm sang dọn, chặn thu lặp | TN | 30 | H,orders,ban,khuyen_mai nếu dùng | 09-1…2,10-2…3 | TV4 | — |
+| BR09/BR14 | UC19 3a đóng không thu R5, 7c Bỏ về ghi thất thu, từ chối giữ mở | TN/Q | 30/33 | Y,J,H,orders,ban | 09-6, P19 phân biệt R5/R6 | TV4 | — |
+| BR07 | UC19/20 Tách món hoặc chia đều, chặn thiếu phân bổ | TN | 31 | H theo D2 | 07-1…3 | TV4 | — |
+| BR10/BR13 | UC20 Lập tạm tính chỉ tính Đã phục vụ, R1 chặn cả khi xác nhận | TN | 30 | H | 10-1,13-1…2 | TV4 | — |
+| BR08 | UC22 Kiểm tra hạn và lượt, R2 áp trực tiếp, R3 gửi duyệt | TN | 30 | H,Y | 08-1…2,08-5,14-4 | TV4 | — |
+| BR09 | UC23 In K80, in lại không thu lại | TN | 32 | đọc | P23 lỗi in | TV4 | — |
+| BR08/BR14 | UC24 Duyệt giảm vượt ngưỡng hoặc từ chối về 0 | Q | 33 | Y,H,J | 08-3…4 | TV4 | — |
+| BR09/BR14 | UC25 Hủy có lý do, thay từ lịch sử nếu cần, giữ trạng thái bàn | Q/TN lập thay | 33/30 | H,Y nếu có,J | 09-3…4 | TV4 | — |
+| BR11 | UC26 Quản lý thực đơn, giữ giá dòng cũ | Q | 03 | danh_muc,mon_an | P26 đổi giá | TV1/TV3 | — |
+| BR01/BR05 | UC27 Quản lý bàn và khu vực, kiểm tra sức chứa | Q | 04 | ban,khu_vuc | P27 số chỗ sai | TV1 | — |
+| BR14 | UC28 Quản lý nhân viên, khóa rồi thử đăng nhập | Q | 05 | nhan_vien | P28 | TV1/TV5 | — |
+| BR09 | UC29 Xem doanh thu, loại hóa đơn hủy | Q | 06 | đọc | P29 đối chiếu ca | TV1/TV4 | — |
+| BR09/BR14 | FR20 Chốt ca, Q xác nhận, chặn chốt lặp | TN/Q | 34 | bien_ban_chot_ca,hoa_don_huy_trong_ca,J | 09-5 | TV4 | — |
+
+## Phi chức năng
+
+TV5 đo và lưu bằng chứng cho từng TC-NFR cùng số theo bảng 4.5. Vai trò và bảng ghi kế thừa các UC tương ứng. Tất cả chưa chạy.
+
+| Mã | Luồng và phép kiểm | Ngưỡng |
+|---|---|---|
+| NFR01 | UC05→12, 20 lượt LAN | ≥19 lượt hiện trong 3 giây |
+| NFR02 | UC20/23, 15 món, K80 | tải ≤2 giây, in ≤3 giây |
+| NFR03 | đa vai trò, 20 thiết bị, 30 bàn, 160 khách | không timeout, CPU <70% |
+| NFR04 | toàn hệ thống, tuần nghiệm thu 10:00–22:30 | ≥99,5% |
+| NFR05 | UC05 ngắt Wi-Fi 30 giây lúc gửi | giữ nháp, đồng bộ ≤5 giây, không trùng |
+| NFR06 | UC08/19 lỗi giữa giao dịch | hoàn tác, lệch 0 đồng. Mất phản hồi sau commit thì đọc lại |
+| NFR07 | UC01/02 và nhật ký | sai 5 lần khóa 15 phút, nhàn 30 phút hết phiên, kiểm tra bcrypt và lưu nhật ký ≥12 tháng |
+| NFR08 | MH10/11 trên tablet 8–11 inch | nút ≥44×44 px, học ≤30 phút |
+| NFR09 | vận hành CSDL, phục hồi thử từ bản 23:00 và nhật ký giao dịch | RTO ≤30 phút, RPO ≤15 phút |
+
+## Ca bổ sung theo quyết định TV5 ngày 09/12/2026
+
+Các ca sau chưa chạy. Kế thừa vai trò, màn hình và bảng ghi của UC tương ứng.
+
+- TV1, BR03, UC17. Hẹn 19:00, khách đến 19:15 khi bàn bận. Chạy hết hạn hai lần lúc 19:16 vẫn giữ phiếu, không đổi bàn đang bận. Đối chứng khách vắng theo TC03-2. Sau khi có bàn, check-in rồi UC04 mới tạo order. Áp dụng hai bước này cho TC02-1 và TC03-1.
+- TV4, BR07/10, UC19/20. Điều chỉnh TC07-1 cho demo thành chia phần và thu chung đúng một lần. Kiểm tra 12,49 → 12 và 12,50 → 13 đồng. TC07-2 giữ ba phần 258.295 và phần cuối 258.297 đồng.
+- TV4, BR08/09, UC25. Hủy hóa đơn đã dùng lượt cuối, kiểm tra còn một lượt và tra được mã cũ. Gửi lại không tăng lượt. Thử từ chối hủy và lỗi giữa giao dịch, cả hai giữ nguyên lượt. Hủy sau chốt chỉ điều chỉnh ở ca phát sinh.
+
+## Chạy xuyên suốt
+
+Theo kế hoạch nhóm và bảng 4.6, đặt B05 → check-in → mở → gọi → bếp báo hết và nhận món khác → quản lý duyệt hủy món Đang làm → mở B06 có món rồi gộp → thử BR13 trước khi giao hết → giao, tính giảm và tách theo tổng cuối, thu và in → kiểm tra cả hai bàn Đang dọn → thống kê và đối soát. Giữ ít nhất một món tính tiền. Chạy riêng chuyển bàn và các ngoại lệ để không đổi kịch bản năm phút.

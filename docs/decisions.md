@@ -1,0 +1,35 @@
+# Quyết định P0 ngày 09/12/2026
+
+Codex đối chiếu hai nguồn ở [PLAN](../PLAN.md). Ngày 09/12/2026, Khánh (TV5) chốt D1 về hai bước, D2 phương án A, D4 về ca điều chỉnh và D5 cho demo. Cùng ngày Khánh chốt thêm ba quy tắc dưới đây cho demo. Chưa ghi nhận nghiệm thu của TV1–TV4. Chưa gửi ra ngoài.
+
+## D1 — Check-in và giữ chỗ
+
+UC17 bước 3–4 và bảng 4.6 bước 2 tách hai quyền. TC02-1 và TC03-1 lại kết thúc bằng order mới ngay khi check-in. Chốt sửa ca thực thi thành hai bước. LT chỉ chuyển phiếu sang Đã check-in, bàn vẫn Đã đặt. PV chạy UC04 mới tạo đúng một order gắn phiếu. Thử bấm lặp ở cả hai bước.
+
+BR03 và UC17 2a/3a cho phép giữ từ 18:30 với hẹn 19:00, đúng 19:15 vẫn hợp lệ, sau đó mới Không đến nếu khách chưa trình diện. Không ghi đè bàn bận. Chốt ghi nhận khách đến đúng hạn và giữ phiếu khi phải chờ bàn qua hạn. Chỉ hoàn tất check-in khi có bàn hợp lệ. Đề xuất dùng nhánh xếp bàn khác khi có chỗ và kiểm tra BR12, không tự thêm trạng thái.
+
+## D2 — Chốt A, một hóa đơn
+
+BR07 trang 28, hình 3.16 và bảng 3.16–17 quy định một hóa đơn hiệu lực, thu một lần. TC07-1 đòi thanh toán từng hóa đơn con. MH31 xuất hiện trong test nhưng thiếu dòng riêng ở bảng 3.28. Split Payment tiền mặt và chuyển khoản trên cùng chứng từ không lưu được lịch sử thu từng nhóm.
+
+Chốt MH31 chỉ chia phần hiển thị, xác nhận một lần trên MH30, giữ chỉ mục duy nhất có điều kiện. Điều chỉnh TC07-1 trong demo để kiểm tổng các phần và một lần thu. Không lưu hóa đơn con. Không gán UC21.
+
+Bảng 4.6 tách trước giảm, TC07-1 dùng tổng đã giảm. Đề xuất phân bổ lại sau mọi thay đổi. TC10-1 cho T = 1.007.000, P = 5% T = 50.350, G = 100.700, VAT = 8% × (T + P − G) = 76.532, tổng 1.033.182 đồng. Đúng 10% áp trực tiếp, vượt thì duyệt. Hai phần 626.886 + 406.296 khớp. TC07-2 chia bốn lấy 258.295 ba lần và 258.297 lần cuối. Chốt làm tròn tiền đến đồng bằng Decimal ROUND_HALF_UP (12,5 → 13). Khi chia đều lấy phần nguyên cho các phần đầu như TC07-2. Phần cuối bằng tổng trừ các phần trước. Đề xuất phân bổ theo tỷ trọng khi chia theo món. Ví dụ gốc không phân biệt cách làm tròn.
+
+## D3 — Đóng nhóm và món, áp dụng theo nguồn
+
+- BR06 trang 27, §2.5 và TC06-4 thống nhất cả nhóm sang Đang dọn, sau UC11 mới Trống. Theo bảng 1.21 R6, order chưa từng có món do PV đề nghị. R5 có dòng nhưng toàn hủy, hết hoặc miễn phí do TN đề nghị, hủy tạm tính nếu có khi duyệt. Cả hai không thu và không thất thu. Từ chối giữ Có khách ở R6, Chờ thanh toán ở R5. Bỏ về UC19 7c là ca khác.
+- TV2/TV5 dùng hai bộ dữ liệu riêng cho B07 (MH41 hai chỗ, TC05-1 sáu chỗ). Giữ ca âm TC05-2. Bảng 4.6 bước 5 cần mở B06 và có món trước gộp.
+- TV3 đối chiếu bảng 2.34, 3.12 và 3.19. Tách cờ hết khỏi dòng lịch sử. Duyệt miễn phí giữ dấu giao nếu đã giao. Làm lại qua UC05. Mất mạng dùng lại mã và nội dung, kể cả lượt chỉ có cảnh báo. Thử gửi đồng thời, đổi nội dung cùng mã và duyệt sau khi bếp báo Xong.
+
+## D4 — Chứng từ và ca
+
+R4, UC25 và TC09-4 cho phép hủy có lý do, loại bản hủy khỏi doanh thu, giữ liên kết bản thay thế và trạng thái order, bàn. Không thu lại chỉ vì in lại. Bảng 3.20–21 lưu biên bản tại lúc chốt. Chốt giữ nguyên biên bản cũ và ghi điều chỉnh đúng một lần ở ca phát sinh hủy. Chốt hoàn đúng một lượt khi hủy thành công hóa đơn đã tiêu lượt. Giữ lịch sử sử dụng trên chứng từ. Từ chối hoặc gửi lại không hoàn thêm. Kiểm tra riêng tiền mặt thực thu sau trả lại, chuyển khoản và hóa đơn thay thế.
+
+## D5 — Nền tảng đã chốt cho demo
+
+Theo PLAN §4, dùng một ứng dụng Django, PostgreSQL làm nguồn dữ liệu, Redis chuyển sự kiện sau commit. Khi nối lại tải trạng thái từ server. Trước migrate đặt AUTH_USER_MODEL theo app accounts.NhanVien, ánh xạ trường password sang mat_khau_bam và dùng hasher bcrypt tương thích Django. Phân quyền theo vai_tro, kiểm tra cả HTTP và WebSocket. Kiểm tra trường Django tự thêm, khóa ghép, vòng FK và chỉ mục BR01/07 trong SQL trước migration đầu. Không chạy migrate mặc định ở P1. Sao lưu đêm đơn lẻ không đạt NFR09, cần kiểm thử phục hồi cùng nhật ký giao dịch theo §3.1.
+
+## D6 — Hiệu chỉnh báo cáo khi có Prism
+
+Dùng [ma trận](traceability.md) thay các ô trống trang 188–189. Ưu tiên bảng 4.2–4.4 và 4.7 thay TC01/02 trống bảng 4.1. BR04 dùng TC-TV3-01…12 thay mã ngắn dễ nhầm thanh toán. BR11 dùng TC11 và TC-TV3-13…16, dành TC12 cho BR12. BR14 kiểm tra thêm quyền ở MH22/33/34. Đối chiếu lại bản nhóm trước khi ghép. Chưa sửa PDF.
