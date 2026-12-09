@@ -741,3 +741,14 @@ quyết định. Nếu quản lý từ chối, hệ thống chỉ ghi quyết đ
 được thêm một lần khi giao tác thành công. Khi nhận lại thao tác đã xử lý, hệ thống trả
 kết quả cũ. Các chức năng nghiệp vụ chỉ được thêm bản ghi nhật ký.
 ~~~
+
+## Triển khai PostgreSQL ở P2
+
+Đã ánh xạ bảng 3.4–3.22 vào các model trong `apps/<app>/models.py` theo bảng đầu tài liệu. Ba model phụ trợ còn lại là LuotGuiBep, TacVuDongMon và HoaDonHuyTrongCa. App kitchen dùng dữ liệu orders. Có 17 bảng nghiệp vụ và hai bảng kỹ thuật của thiết kế là luot_gui_bep, tac_vu_dong_mon.
+
+- Tên field FK giữ theo từ điển, chẳng hạn ma_ban. ORM dùng ma_ban_id khi lấy giá trị khóa, còn cột PostgreSQL vẫn là ma_ban. Tất cả FK dùng PROTECT khi xóa qua ORM. PostgreSQL kiểm tra toàn vẹn tham chiếu kể cả khi ghi ngoài ORM.
+- Ba khóa ghép dùng CompositePrimaryKey ở luot_gui_bep, chi_tiet_hoa_don và hoa_don_huy_trong_ca. Bàn và order gộp có FK tự tham chiếu, cấm tự trỏ và ràng buộc theo DA_GOP. Dòng làm lại và hóa đơn tách có FK đến bản ghi gốc.
+- PostgreSQL lưu chuỗi bằng varchar/text, BIT bằng boolean, thời điểm bằng timestamptz. Hai mã gửi 36 ký tự dùng varchar(36). Các khoản VND dùng numeric(12,0), giá trị chương trình dùng numeric(12,2). ChiTietOrder lưu đơn giá riêng để service UC05 chụp khi gọi món. PhieuDat bổ sung thoi_diem_den_thuc_te theo D1.
+- BR01, BR07 có unique index có điều kiện. FR20 có khóa duy nhất theo thu ngân và khoảng ca. Có index cho FK, thời gian/đối tượng nhật ký và cặp bàn, giờ đến trên phiếu. Trạng thái và nhãn nằm ở apps/states.py. Quy tắc chuyển giữa hai trạng thái thuộc service của UC tương ứng.
+- Migration 0001 của accounts tạo NhanVien. accounts.0002 và approvals.0002 hoàn thiện các FK phụ thuộc vòng. accounts.0003 thêm trigger chặn UPDATE/DELETE nhật ký. Mỗi app dữ liệu còn lại có một migration 0001.
+- Django tạo django_migrations, django_content_type, django_session, auth_permission, auth_group và auth_group_permissions. VaiTro quyết định quyền nghiệp vụ. Không cài admin hoặc PermissionsMixin. DB bàn giao còn có p1_probe của P1.

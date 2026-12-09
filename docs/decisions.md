@@ -33,3 +33,10 @@ Theo PLAN §4, dùng một ứng dụng Django, PostgreSQL làm nguồn dữ li�
 ## D6 — Hiệu chỉnh báo cáo khi có Prism
 
 Dùng [ma trận](traceability.md) thay các ô trống trang 188–189. Ưu tiên bảng 4.2–4.4 và 4.7 thay TC01/02 trống bảng 4.1. BR04 dùng TC-TV3-01…12 thay mã ngắn dễ nhầm thanh toán. BR11 dùng TC11 và TC-TV3-13…16, dành TC12 cho BR12. BR14 kiểm tra thêm quyền ở MH22/33/34. Đối chiếu lại bản nhóm trước khi ghép. Chưa sửa PDF.
+
+## 09/12/2026 — Lựa chọn triển khai P2 của Codex
+
+- Theo UC01 và NFR07, backend khóa hàng nhan_vien trong giao dịch trước khi kiểm tra mật khẩu và bộ đếm. Thời điểm hết khóa được so sánh sau khi lấy khóa hàng. UC03 cũng khóa hàng trước khi đổi mật khẩu. Django lưu phiên phía server và kiểm tra lại hash xác thực.
+- Với BR14, guard dùng VaiTro ở server. WebSocket kiểm tra origin, phiên trong PostgreSQL và vai trò khi mở cũng như mỗi lần nhận thông điệp. Heartbeat chỉ trả lời và không gia hạn phiên. Sự kiện duyệt/hủy phải đi qua service nghiệp vụ, ghi cùng giao dịch với thay đổi. Nhật ký được giữ vô thời hạn trong demo, trigger PostgreSQL chặn cập nhật và xóa thông thường. Sao lưu và phục hồi thuộc P7.
+- Seed dùng khóa giao dịch PostgreSQL để tuần tự hóa hai lần chạy. Dữ liệu giả ban đầu có bàn B05, B06 và menu cho kịch bản bảng 4.6. Mật khẩu ngẫu nhiên từng vai trò được cấp riêng trên máy.
+- Đây là các lựa chọn kỹ thuật trong phạm vi P2. Các quyết định nghiệp vụ D1–D5 tiếp tục theo phần P0.

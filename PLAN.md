@@ -2,7 +2,7 @@
 
 **Bản 1 · 08/12/2026 · Người triển khai là Khánh (TV5)**
 
-**Trạng thái hiện tại:** P0 hoàn thành ngày 09/12/2026. Đã lập [ma trận](docs/traceability.md), [ánh xạ dữ liệu](docs/data-model.md) và [quyết định](docs/decisions.md). Khánh đã chốt các điểm nghiệp vụ cho demo. P1 hoàn thành ngày 09/12/2026. P2 chưa bắt đầu. Xem mục 4 và 12.
+**Trạng thái hiện tại:** P0 hoàn thành ngày 09/12/2026. Đã lập [ma trận](docs/traceability.md), [ánh xạ dữ liệu](docs/data-model.md) và [quyết định](docs/decisions.md). Khánh đã chốt các điểm nghiệp vụ cho demo. P1 hoàn thành ngày 09/12/2026. P2 đạt tiêu chí kỹ thuật ngày 09/12/2026. P3 đủ điều kiện bắt đầu. Xem mục 5 và 12.
 
 ## 1. Cách dùng với Claude Code hoặc Codex
 
@@ -105,18 +105,18 @@ Lệnh cài đặt, chạy và xử lý lỗi ở [README](README.md).
 
 Trong mỗi app, models định nghĩa lưu trữ, services xử lý nghiệp vụ, views kiểm tra yêu cầu và trả kết quả, forms kiểm tra đầu vào, tests chứa ca theo mã báo cáo. Giao diện dùng templates/ và static/ dùng chung. Chỉ tạo phần cần thiết cho từng mốc.
 
-- [ ] Khai báo NhanVien trong migration đầu của accounts. Ánh xạ trường password của Django sang mat_khau_bam, dùng set_password. Đặt BCryptSHA256PasswordHasher ưu tiên. VaiTro là nguồn quyền nghiệp vụ duy nhất. Ghi riêng các bảng kỹ thuật Django.
-- [ ] Giữ tên bảng qua db_table và tên cột qua db_column khi cần. Đối chiếu khóa ghép, khóa tự tham chiếu, lịch sử và chính sách xóa. Tách migration nếu có phụ thuộc vòng.
-- [ ] Dùng Decimal hoặc số nguyên VND theo thiết kế. Lưu đơn giá tại thời điểm gọi. Khai báo trạng thái tập trung, giữ nhãn tiếng Việt của báo cáo.
-- [ ] Xây MH40, đăng xuất, đổi mật khẩu và điều hướng. Kiểm tra quyền tại HTTP, service và WebSocket. Chống CSRF. Khóa 15 phút sau 5 lần sai, hết phiên sau 30 phút không thao tác. Không tính heartbeat là hoạt động người dùng. Lưu nhật ký duyệt/hủy tối thiểu 12 tháng.
-- [ ] Viết seed_demo chạy lại không nhân bản dữ liệu hoặc ghi đè nghiệp vụ. Tạo tài khoản giả từng vai trò, khu vực, bàn, menu và dữ liệu kiểm thử riêng theo tình huống. Không đưa mật khẩu thật lên Git.
+- [x] Khai báo NhanVien trong migration đầu của accounts. Ánh xạ trường password của Django sang mat_khau_bam, dùng set_password. Đặt BCryptSHA256PasswordHasher ưu tiên. VaiTro là nguồn quyền nghiệp vụ duy nhất. Ghi riêng các bảng kỹ thuật Django.
+- [x] Giữ tên bảng qua db_table và tên cột qua db_column khi cần. Đối chiếu khóa ghép, khóa tự tham chiếu, lịch sử và chính sách xóa. Tách migration nếu có phụ thuộc vòng.
+- [x] Dùng Decimal hoặc số nguyên VND theo thiết kế. Lưu đơn giá tại thời điểm gọi. Khai báo trạng thái tập trung, giữ nhãn tiếng Việt của báo cáo.
+- [x] Xây MH40, đăng xuất, đổi mật khẩu và điều hướng. Kiểm tra quyền tại HTTP, service và WebSocket. Chống CSRF. Khóa 15 phút sau 5 lần sai, hết phiên sau 30 phút không thao tác. Không tính heartbeat là hoạt động người dùng. Lưu nhật ký duyệt/hủy tối thiểu 12 tháng.
+- [x] Viết seed_demo chạy lại không nhân bản dữ liệu hoặc ghi đè nghiệp vụ. Tạo tài khoản giả từng vai trò, khu vực, bàn, menu và dữ liệu kiểm thử riêng theo tình huống. Không đưa mật khẩu thật lên Git.
 
 ```bash
 # Sau khi đã tạo app, model và lệnh seed_demo
 podman compose exec web python manage.py makemigrations
 podman compose exec web python manage.py migrate --plan
 podman compose exec web python manage.py migrate
-podman compose exec web python manage.py seed_demo
+podman compose exec -T web python manage.py seed_demo < .env.demo
 podman compose exec web python manage.py check
 podman compose exec web python manage.py test
 ```
@@ -236,7 +236,8 @@ Chỉ đánh dấu hoàn thành sau khi có bằng chứng. Cập nhật ngay ph
 |---|---|---|
 | P0 | Hoàn thành | Khánh chốt phạm vi demo. Xem mục 3 và D1–D6 |
 | P1 | Hoàn thành | Xem nhật ký cuối mục 12 |
-| P2–P7 | Chưa triển khai | Theo phụ thuộc mục 2 |
+| P2 | Đạt tiêu chí kỹ thuật | Xem kết quả PostgreSQL và bàn giao bên dưới |
+| P3–P7 | Chưa triển khai | Theo phụ thuộc mục 2 |
 
 Mẫu ghi cho mỗi phiên tiếp theo:
 
@@ -278,3 +279,13 @@ Fedora 45, Podman rootless 6.2.1, podman-compose 1.6.0 cài qua uv. Phiên trự
 podman compose build web và up -d đạt. Web chạy uid 1000. pip check và python manage.py check đạt. DB và Redis healthy. curl localhost:8000 và python3 smoke.py đạt trước hoặc sau khi khởi động lại, riêng smoke.py đạt cả hai lần. Sau compose stop và up -d, TABLE p1_probe vẫn trả 42. Đây là bảng thử duy nhất trong public, giữ lại để đối chiếu. Không tạo migration hay migrate. Trên môi trường tạm riêng với PostgreSQL 17.6 và Redis 7.4.2, khi dừng từng dịch vụ trang trả 503. Đã dừng môi trường tạm. Phiên bản container ở README.
 
 git diff --check đạt, đã xem git status và file mới, .env được bỏ qua. Chưa nghiệm thu nhóm. Khi được giao P2, bắt đầu §5 với accounts.NhanVien và AUTH_USER_MODEL trước migration đầu. Chưa có WebSocket nghiệp vụ.
+
+### 09/12/2026 — Codex · main · P2 đạt tiêu chí kỹ thuật
+
+Đã đối chiếu main-1.pdf §3.4, MH40 hình 3.33, TC14 và kịch bản bảng 4.6 với tài liệu P0. Thêm apps/, migration, init_demo.py, templates/account.html và templates/403.html. Cập nhật config/, Compose, Dockerfile, .dockerignore, README và ba tài liệu trong docs/. Source và migration nằm trên host. Hai PDF vẫn là file cục bộ. Chưa commit hoặc nghiệm thu nhóm.
+
+Trước migrate, DB chỉ có p1_probe = 42. Đã xem migrate --plan và sqlmigrate cho các app dự án. Django test dựng schema mới trên PostgreSQL riêng. DB demo đã migrate và showmigrations đánh dấu toàn bộ đã áp dụng. Seed chạy hai lần, có 5 nhân viên, 8 bàn, 5 món, p1_probe vẫn là 42. File .env.demo quyền 0600 được Git bỏ qua.
+
+Compose build web đạt. Kiểm tra trực tiếp image có migration và template. Django check đạt, makemigrations --check --dry-run báo No changes detected. Bộ test cuối chạy 12/12 đạt trong 10,369 giây, gồm tranh chấp bằng kết nối riêng và ASGI WebSocket. smoke.py đạt sau khi tạo lại riêng container web, DB và Redis healthy. Đăng nhập HTTP thực bằng vai trò Bếp đạt. Đã xem bản kết xuất Firefox của MH40 và điều hướng Bếp ở 390×844 và 1280×800. git diff --check đạt.
+
+Bước tiếp theo khi Khánh giao P3 là §7, bắt đầu với phiếu đặt, kiểm tra trùng dưới hai giờ, check-in và quy tắc giữ bàn theo D1. TC14-2 cần chạy lại ở endpoint thu tiền thật. TC14-3 và TC14-4 chờ P4/P6.

@@ -67,3 +67,17 @@ Các ca sau chưa chạy. Kế thừa vai trò, màn hình và bảng ghi của 
 ## Chạy xuyên suốt
 
 Theo kế hoạch nhóm và bảng 4.6, đặt B05 → check-in → mở → gọi → bếp báo hết và nhận món khác → quản lý duyệt hủy món Đang làm → mở B06 có món rồi gộp → thử BR13 trước khi giao hết → giao, tính giảm và tách theo tổng cuối, thu và in → kiểm tra cả hai bàn Đang dọn → thống kê và đối soát. Giữ ít nhất một món tính tiền. Chạy riêng chuyển bàn và các ngoại lệ để không đổi kịch bản năm phút.
+
+## Bằng chứng P2 trên PostgreSQL ngày 09/12/2026
+
+Các ca dưới đây ở apps/accounts/tests.py. Hai lớp Foundation và ConcurrentLogin dùng dữ liệu riêng với DB demo.
+
+| Yêu cầu | Màn hình, code | Test và kết quả |
+|---|---|---|
+| UC01, BR14, TC14-1 | MH40, LoginForm, Backend, work | test_tc14_1_roles kiểm tra cả năm vai trò. test_disabled kiểm tra khóa quản trị. Đạt |
+| UC01, NFR07 | Backend.authenticate | test_uc01_lock, test_uc01_parallel kiểm tra lần sai thứ năm, hạn khóa giữ nguyên, đăng nhập đúng tại hạn và 5 kết nối đồng thời. Đạt |
+| UC02, UC03, NFR07 | LogoutView, Change, ChangeForm, session DB | test_uc02_uc03, test_csrf, test_nfr07_socket_idle. Đạt |
+| BR14, TC14-2 | /work/THU_NGAN/, require_role, record_event | test_tc14_2_denied nhận 403 và từ chối ghi từ phục vụ. Đạt ở màn hình điều hướng P2. Kiểm tra lại endpoint thu tiền tại P6 |
+| BR14, NFR07 | RoleSession, socket_actor, nhat_ky_kiem_toan | test_br14_websocket kiểm tra origin, vai trò, đăng xuất và heartbeat. test_br14_audit kiểm tra lý do và nhật ký chỉ ghi thêm. Đạt |
+| BR01, NFR05, nền dữ liệu | Order, LuotGuiBep, Ban, seed_demo | test_br01_nfr05, test_seed_repeat kiểm tra khóa ghép, order mở duy nhất, sức chứa, mật khẩu băm và seed giữ dữ liệu đã sửa. Đạt |
+| TC14-3, TC14-4 | UC07 hủy món đang làm, UC giảm giá vượt quyền | Chờ chức năng P4 và P6 để chạy đầy đủ |

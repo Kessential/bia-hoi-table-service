@@ -1,6 +1,6 @@
 # bia-hoi-table-service
 
-## Chạy P1 trên Fedora
+## Chạy demo trên Fedora
 
 Dùng terminal của người dùng thường tại gốc repo. Cần Internet lần đầu để tải image và gói Python. Bootstrap được phục vụ cục bộ bằng WhiteNoise kể cả khi DEBUG=False.
 
@@ -43,7 +43,7 @@ podman compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "TAB
 python3 smoke.py
 ```
 
-Dừng bằng `podman compose stop`. Giữ nguyên tên dự án Compose để dùng lại volume pgdata. Chưa chạy migrate cho đến khi P2 cấu hình AUTH_USER_MODEL.
+Dừng bằng `podman compose stop`. Giữ nguyên tên dự án Compose để dùng lại volume pgdata.
 
 ## Xử lý lỗi
 
@@ -56,3 +56,25 @@ Dừng bằng `podman compose stop`. Giữ nguyên tên dự án Compose để d
 Đã chạy trong container với Python 3.13.18, Django 5.2.20, PostgreSQL 17.12, Redis 7.4.12, psycopg 3.3.10, Channels 4.3.2, channels-redis 4.3.0, Daphne 4.2.3, bcrypt 5.1.0 và WhiteNoise 6.12.0.
 
 Image mục tiêu python:3.13-slim, postgres:17 và redis:7.4 dùng tag có thể cập nhật bản vá. Xem requirements.txt để biết toàn bộ phiên bản Python đã khóa từ requirements.in. Bootstrap 5.3.8 kèm giấy phép trong static/. Xem [nhật ký P1](PLAN.md) để phân biệt kết quả chạy trực tiếp với kiểm tra container.
+
+## Dữ liệu và đăng nhập demo P2
+
+Sau khi Compose báo web đang chạy, dùng migration trong source. Trên máy đã có P1, giữ nguyên tên dự án, volume và file .env. Kiểm tra kế hoạch trước khi áp dụng.
+
+```bash
+podman compose exec web python manage.py migrate --plan
+podman compose exec web python manage.py migrate
+test -f .env.demo || python3 init_demo.py
+podman compose exec -T web python manage.py seed_demo < .env.demo
+podman compose exec web python manage.py showmigrations
+podman compose exec web python manage.py check
+podman compose exec web python manage.py makemigrations --check --dry-run
+podman compose exec web python manage.py test
+python3 smoke.py
+```
+
+Mở [MH40](http://localhost:8000/login/). Tên đăng nhập là `le_tan`, `phuc_vu`, `bep`, `thu_ngan`, `quan_ly`. Mở riêng file .env.demo trên máy để lấy mật khẩu tương ứng. File được tạo với quyền 0600, dùng cho lần cấp ban đầu và được Git bỏ qua. Sau khi nhân viên đổi mật khẩu, dùng mật khẩu mới. Seed giữ nguyên tài khoản đã có. Với lỗi stdin, dùng đúng tùy chọn -T và chuyển file như lệnh trên.
+
+Thử lần lượt từng tài khoản trong phiên riêng hoặc bấm Đăng xuất giữa hai lượt. Với tài khoản phục vụ, mở /work/THU_NGAN/ sẽ nhận HTTP 403. Trang / vẫn kiểm tra dịch vụ. Màn hình làm việc chỉ hiển thị vai trò, tên nhân viên và điều khiển tài khoản.
+
+Django test tạo DB PostgreSQL riêng rồi thu hồi sau khi chạy. Nếu test yêu cầu xử lý DB test đã tồn tại, kiểm tra có phiên test khác đang dùng trước khi thao tác. Khi thay đổi Python hoặc ASGI trong thư mục mount, khởi động lại web để Daphne nạp code.
