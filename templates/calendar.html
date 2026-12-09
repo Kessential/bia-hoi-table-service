@@ -1,0 +1,8 @@
+{% extends "service.html" %}{% block content %}<h1>Lịch đặt bàn</h1>
+<div class="d-flex flex-wrap gap-3 mb-4"><form><label for="q">Mã phiếu, tên hoặc số điện thoại</label><input id="q" name="q" value="{{ q }}"> <button class="btn btn-outline-dark">Tìm phiếu</button></form>
+<a class="btn btn-success align-self-end" href="{% url 'ticket-new' %}">Đặt bàn mới</a></div>
+<form class="mb-3"><label for="day">Lịch theo ngày</label><input id="day" type="date" name="day" value="{{ day|date:'Y-m-d' }}"> <button class="btn btn-outline-dark">Xem lịch</button></form>
+{% if slots %}<div class="table-responsive"><table class="table table-bordered"><thead><tr><th>Bàn</th>{% for slot in slots %}<th>{{ slot }}</th>{% endfor %}</tr></thead>
+<tbody>{% for key,cells in grid %}<tr><th>{{ key }}</th>{% for cell in cells %}<td>{% for t in cell %}<a class="booking {{ t.trang_thai }}" href="{% url 'calendar-ticket' t.pk %}">{{ t.ten_khach }} · {{ t.so_nguoi }} khách · {{ t.get_trang_thai_display }}</a>{% endfor %}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>{% endif %}
+<h2 class="h4">{% if q %}Phiếu khớp trên mọi ngày{% else %}Phiếu trong ngày{% endif %}</h2><div class="cards">{% for t in tickets %}<article><h2 class="h5">{{ t.ten_khach }} · {{ t.ma_ban_id }}</h2><p>{{ t.ngay_gio_den|date:"d/m/Y H:i" }} · {{ t.so_nguoi }} khách</p><p>{{ t.get_trang_thai_display }}</p>
+<a href="{% url 'calendar-ticket' t.pk %}">{{ t.pk }}</a></article>{% empty %}<p>Chưa có phiếu phù hợp.</p>{% endfor %}</div>{% endblock %}

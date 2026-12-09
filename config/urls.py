@@ -7,6 +7,8 @@ from django.db import DatabaseError, connection
 from django.shortcuts import render
 from django.urls import path
 from django.contrib.auth.views import LogoutView
+from apps.orders import views as orders
+from apps.reservations import views as reservations
 from apps.accounts import views
 from django.views.decorators.cache import never_cache
 from redis.exceptions import RedisError
@@ -47,4 +49,15 @@ urlpatterns = [
     path("password/", views.Change.as_view(), name="password"),
     path("work/", views.work, name="work"),
     path("work/<str:role>/", views.work, name="role"),
+    path("reservations/", reservations.calendar, name="calendar"),
+    path("reservations/new/", reservations.ticket, name="ticket-new"),
+    path("reservations/<str:key>/", reservations.detail, name="calendar-ticket"),
+    path("reservations/<str:key>/edit/", reservations.ticket, name="ticket-edit"),
+    path("reservations/<str:key>/cancel/", reservations.ticket, {"action": "cancel"}, name="ticket-cancel"),
+    path("reservations/<str:key>/arrive/", reservations.ticket, {"action": "arrive"}, name="ticket-arrive"),
+    path("tables/", orders.floor, name="floor"),
+    path("tables/<str:table_id>/menu/", orders.table_menu, name="table-menu"),
+    path("tables/<str:table_id>/open/", orders.opening, name="table-open"),
+    path("orders/<int:order_id>/", orders.menu, name="menu-order"),
+    path("orders/<int:order_id>/items/", orders.send, name="send-items"),
 ]

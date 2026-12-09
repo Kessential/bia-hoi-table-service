@@ -1,0 +1,7 @@
+{% extends "service.html" %}{% block content %}<h1>Phiếu đặt bàn {{ ticket.ma_ban_id }}</h1>
+<article><h2 class="h5">{{ ticket.ten_khach }} · {{ ticket.so_dien_thoai }}</h2>
+<p>Mã phiếu {{ ticket.pk }}</p><p>{{ ticket.so_nguoi }} khách · {{ ticket.ngay_gio_den|date:"d/m/Y H:i" }}</p><p>{{ ticket.get_trang_thai_display }}{% if ticket.thoi_diem_den_thuc_te %} · Trình diện {{ ticket.thoi_diem_den_thuc_te|date:"H:i" }}{% endif %}</p>
+<p>{{ ticket.khu_vuc_mong_muon|default:"" }} {{ ticket.ghi_chu|default:"" }}</p>
+{% if ticket.trang_thai == "DA_XAC_NHAN" %}<a class="btn btn-success" href="{% url 'ticket-arrive' ticket.pk %}">Check-in</a>
+<a class="btn btn-outline-dark" href="{% url 'ticket-edit' ticket.pk %}">Sửa phiếu</a>
+<a class="btn btn-outline-danger" href="{% url 'ticket-cancel' ticket.pk %}">Hủy phiếu</a>{% endif %}</article>{% endblock %}

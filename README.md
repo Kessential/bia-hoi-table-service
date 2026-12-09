@@ -75,6 +75,38 @@ python3 smoke.py
 
 Mở [MH40](http://localhost:8000/login/). Tên đăng nhập là `le_tan`, `phuc_vu`, `bep`, `thu_ngan`, `quan_ly`. Mở riêng file .env.demo trên máy để lấy mật khẩu tương ứng. File được tạo với quyền 0600, dùng cho lần cấp ban đầu và được Git bỏ qua. Sau khi nhân viên đổi mật khẩu, dùng mật khẩu mới. Seed giữ nguyên tài khoản đã có. Với lỗi stdin, dùng đúng tùy chọn -T và chuyển file như lệnh trên.
 
-Thử lần lượt từng tài khoản trong phiên riêng hoặc bấm Đăng xuất giữa hai lượt. Với tài khoản phục vụ, mở /work/THU_NGAN/ sẽ nhận HTTP 403. Trang / vẫn kiểm tra dịch vụ. Màn hình làm việc chỉ hiển thị vai trò, tên nhân viên và điều khiển tài khoản.
+Thử lần lượt từng tài khoản trong phiên riêng hoặc bấm Đăng xuất giữa hai lượt. Với tài khoản phục vụ, mở /work/THU_NGAN/ sẽ nhận HTTP 403. Trang / vẫn kiểm tra dịch vụ. Màn hình làm việc hiển thị vai trò và điều hướng tới các chức năng được cấp.
 
 Django test tạo DB PostgreSQL riêng rồi thu hồi sau khi chạy. Nếu test yêu cầu xử lý DB test đã tồn tại, kiểm tra có phiên test khác đang dùng trước khi thao tác. Khi thay đổi Python hoặc ASGI trong thư mục mount, khởi động lại web để Daphne nạp code.
+
+## Chạy demo P3
+
+P3 dùng schema P2. Trên máy đã bàn giao P2, giữ volume, cấu hình và tài khoản hiện có. Web đọc source được mount, còn worker BR03 lấy source từ image. Sau khi cập nhật code, chạy từ gốc repo:
+
+```bash
+podman compose build reservations-clock
+podman compose up -d --no-deps reservations-clock
+podman compose restart web
+podman compose ps
+podman compose exec -T web python manage.py check
+podman compose exec -T web python manage.py makemigrations --check --dry-run
+```
+
+Trên DB mới, thực hiện migration và seed theo phần P2 trước khi sử dụng. Worker chạy một lượt ngay khi khởi động, sau đó chờ 5 giây giữa hai lượt. BR03 so sánh giờ hiện tại với giờ hẹn đã lưu, kể cả sau khi worker ngừng một thời gian. Để đối chiếu ngay và kiểm tra khởi động lại:
+
+```bash
+podman compose exec -T web python manage.py sync_reservations
+podman compose restart reservations-clock
+podman compose ps
+```
+
+- **Khách đặt trước.** Lễ tân mở [lịch đặt bàn](http://localhost:8000/reservations/), chọn *Đặt bàn mới*, nhập giờ hẹn sắp tới trong giờ mở cửa 10:00–22:30 và chọn bàn đủ chỗ. Để diễn ngay, chọn giờ hẹn cách hiện tại dưới 30 phút. Tìm phiếu theo mã, tên hoặc điện thoại. Có thể sửa hoặc hủy có lý do khi phiếu còn Đã xác nhận. Khi khách tới, chọn *Check-in* và đối chiếu số điện thoại khách cung cấp. Nếu bàn còn bận, phiếu ghi thời điểm trình diện. Khi bàn sẵn sàng, lễ tân check-in lại hoặc sửa phiếu để xếp bàn trống đủ chỗ.
+- **Mở bàn.** Phục vụ mở [sơ đồ bàn](http://localhost:8000/tables/), đối chiếu đúng khách đã check-in trên thẻ bàn Đã đặt, nhập số khách thực tế rồi chọn *Mở bàn*. Với khách vãng lai, chọn bàn Trống và mở trực tiếp. Lễ tân có quyền xem sơ đồ.
+- **Gọi món.** Trên MH11, chọn món, số lượng, ghi chú, kiểm tra lượt đang gọi rồi xác nhận gửi bếp. Lượt tiếp theo dùng cùng order. Nếu mất phản hồi, MH11 giữ mã và nội dung lượt trên trình duyệt để gửi lại. Lượt có món vừa hết trả cảnh báo từng món và ghi các dòng còn bán ở trạng thái Chờ.
+
+Kiểm tra tự động cả hai luồng bằng DB test PostgreSQL riêng:
+
+```bash
+podman compose exec -T web python manage.py test apps.reservations apps.accounts
+python3 smoke.py
+```

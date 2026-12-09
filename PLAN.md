@@ -2,7 +2,7 @@
 
 **Bản 1 · 08/12/2026 · Người triển khai là Khánh (TV5)**
 
-**Trạng thái hiện tại:** P0 hoàn thành ngày 09/12/2026. Đã lập [ma trận](docs/traceability.md), [ánh xạ dữ liệu](docs/data-model.md) và [quyết định](docs/decisions.md). Khánh đã chốt các điểm nghiệp vụ cho demo. P1 hoàn thành ngày 09/12/2026. P2 đạt tiêu chí kỹ thuật ngày 09/12/2026. P3 đủ điều kiện bắt đầu. Xem mục 5 và 12.
+**Trạng thái hiện tại:** P0 hoàn thành ngày 09/12/2026. Đã lập [ma trận](docs/traceability.md), [ánh xạ dữ liệu](docs/data-model.md) và [quyết định](docs/decisions.md). Khánh đã chốt các điểm nghiệp vụ cho demo. P1 hoàn thành ngày 09/12/2026. P2 đạt tiêu chí kỹ thuật ngày 09/12/2026. P3 đạt tiêu chí kỹ thuật ngày 09/12/2026, chờ TV1/TV2 nghiệm thu. Xem mục 7 và 12.
 
 ## 1. Cách dùng với Claude Code hoặc Codex
 
@@ -133,10 +133,12 @@ podman compose exec web python manage.py test
 
 ## 7. P3 — Đặt bàn, mở bàn và gọi món
 
-- [ ] TV1 xác nhận MH01–02. Làm tạo, sửa, hủy phiếu, check-in đúng khách. BR12 chặn hai phiếu cùng bàn cách dưới 2 giờ. Test 119 và 120 phút, kể cả khi sửa phiếu.
-- [ ] BR03 giữ bàn trống từ 30 phút trước hẹn, xử lý ngay phiếu lập trong khoảng giữ. Giữ phiếu khách đã trình diện đúng hạn dù bàn còn bận. Quá 15 phút chưa đến thì đánh dấu Không đến và giải phóng đúng bàn. Viết lệnh định kỳ chạy lặp an toàn, cấu hình lịch chạy và kiểm tra sau khi khởi động lại.
-- [ ] TV2 xác nhận MH10. Hiển thị trạng thái bằng chữ và màu, xử lý mở bàn theo BR02. BR01 bảo đảm tối đa một order mở trên mỗi bàn. Test hai nhân viên cùng mở.
-- [ ] Gọi nhiều lượt vào cùng order, lưu số lượng, ghi chú, đơn giá, người và thời gian. Chặn món hết ở server dù màn hình cũ vẫn cho chọn.
+- [x] MH01–02 đã triển khai tạo, sửa, hủy phiếu, check-in đúng khách. BR12 chặn hai phiếu cùng bàn cách dưới 2 giờ. Test 119 và 120 phút, kể cả khi sửa phiếu.
+- [x] BR03 giữ bàn trống từ 30 phút trước hẹn, xử lý ngay phiếu lập trong khoảng giữ. Giữ phiếu khách đã trình diện đúng hạn dù bàn còn bận. Quá 15 phút chưa đến thì đánh dấu Không đến và giải phóng đúng bàn. Viết lệnh định kỳ chạy lặp an toàn, cấu hình lịch chạy và kiểm tra sau khi khởi động lại.
+- [x] MH10 hiển thị trạng thái bằng chữ và màu, xử lý mở bàn theo BR02. BR01 bảo đảm tối đa một order mở trên mỗi bàn. Test hai nhân viên cùng mở.
+- [x] Gọi nhiều lượt vào cùng order, lưu số lượng, ghi chú, đơn giá, người và thời gian. Chặn món hết ở server dù màn hình cũ vẫn cho chọn.
+
+- [ ] TV1 nghiệm thu MH01–02 và D1. TV2 nghiệm thu MH10–11.
 
 **Đạt khi** đi được cả luồng khách đặt và khách đến trực tiếp đến lúc có dòng món Chờ. Test biên giờ hẹn bằng đồng hồ giả lập.
 
@@ -237,7 +239,8 @@ Chỉ đánh dấu hoàn thành sau khi có bằng chứng. Cập nhật ngay ph
 | P0 | Hoàn thành | Khánh chốt phạm vi demo. Xem mục 3 và D1–D6 |
 | P1 | Hoàn thành | Xem nhật ký cuối mục 12 |
 | P2 | Đạt tiêu chí kỹ thuật | Xem kết quả PostgreSQL và bàn giao bên dưới |
-| P3–P7 | Chưa triển khai | Theo phụ thuộc mục 2 |
+| P3 | Đạt tiêu chí kỹ thuật, chờ nghiệm thu | Xem kiểm thử P3 cuối mục 12 |
+| P4–P7 | Chưa triển khai | Theo phụ thuộc mục 2 |
 
 Mẫu ghi cho mỗi phiên tiếp theo:
 
@@ -289,3 +292,18 @@ Trước migrate, DB chỉ có p1_probe = 42. Đã xem migrate --plan và sqlmig
 Compose build web đạt. Kiểm tra trực tiếp image có migration và template. Django check đạt, makemigrations --check --dry-run báo No changes detected. Bộ test cuối chạy 12/12 đạt trong 10,369 giây, gồm tranh chấp bằng kết nối riêng và ASGI WebSocket. smoke.py đạt sau khi tạo lại riêng container web, DB và Redis healthy. Đăng nhập HTTP thực bằng vai trò Bếp đạt. Đã xem bản kết xuất Firefox của MH40 và điều hướng Bếp ở 390×844 và 1280×800. git diff --check đạt.
 
 Bước tiếp theo khi Khánh giao P3 là §7, bắt đầu với phiếu đặt, kiểm tra trùng dưới hai giờ, check-in và quy tắc giữ bàn theo D1. TC14-2 cần chạy lại ở endpoint thu tiền thật. TC14-3 và TC14-4 chờ P4/P6.
+
+### 09/12/2026 — Codex · main tại 41a3ab3 · P3 đạt tiêu chí kỹ thuật
+
+- Đối chiếu báo cáo §2.3 (UC04/05/15–18), §3.4, hình 3.19–20, 3.25–26, bảng 3.24/3.26, 4.1–2/4.6 và kịch bản mục 9 kế hoạch nhóm. Áp dụng D1 của Khánh cho kết quả TC02-1/TC03-1. Chưa liên hệ TV1/TV2.
+- Thêm forms, views, services ở apps/reservations và apps/orders, lệnh sync_reservations, bộ test P3, template MH01/02/10/11, static/availability.js và static/menu.js. Cập nhật điều hướng tài khoản, config/urls.py, compose.yaml, README và bảng truy vết. P3 dùng schema P2. Worker riêng quét lại ngay lúc khởi động và chờ 5 giây sau mỗi lượt. Đây là lựa chọn triển khai của Codex.
+- showmigrations đã đánh dấu toàn bộ migration P2. Django check đạt, makemigrations --check --dry-run báo No changes detected. Bộ test cuối trên PostgreSQL chạy 26/26 đạt trong 17,421 giây (14 P3, 12 P2). Hai PID backend PostgreSQL độc lập, hai nhân viên và cùng B05 cho đúng một order mở. Ca lỗi giữa giao dịch hủy phiếu và gửi món xác nhận rollback. Chi tiết theo [ma trận P3](docs/traceability.md#kiem-thu-p3).
+- BR03 đã kiểm tra bằng đồng hồ giả lập tại −31, −30, +14, +15 phút và ngay sau hạn. Khách đã trình diện khi bàn bận giữ nguyên thời điểm đến dù qua hạn. Đã thử chờ bàn cũ và đổi sang bàn trống. Trên DB test, dừng tiến trình worker, cho phiếu quá hạn rồi khởi động tiến trình mới đã trả đúng bàn Trống. Trên Compose, restart riêng reservations-clock và gọi sync_reservations thành công.
+- Firefox headless trên web và DB test riêng đã chạy hai luồng từ đăng nhập qua MH11 đến dòng Chờ. Lượt ở B05 giả lập mất phản hồi sau commit, hai POST cách nhau khoảng 4 giây trả cùng kết quả, chỉ một dòng số lượng 2. Lượt khách vãng lai ở A01 cũng có đúng một dòng. Đã xem bản kết xuất MH01 (1280×800), MH02 (768×1024), MH10 theo vai trò (820×1180 và 390×844), MH11 (1024×768). Chưa thử tablet vật lý.
+- Một lượt test trung gian bị ngắt khi restart web. Đã xác nhận DB test đó có 0 kết nối, chạy lại thành công và Django thu hồi DB test. Container thử trình duyệt dùng bind mount riêng nhãn SELinux `:Z` khiến web demo mất quyền đọc source. Đã tạo lại riêng web bằng `podman compose up -d --no-deps --force-recreate web`. Django check và smoke.py sau phục hồi đều đạt, gồm CSS, JS, PostgreSQL và Channels qua Redis. Worker dùng source trong image.
+- Trước và sau phiên trên DB demo đều có p1_probe = 42, 5 nhân viên, 8 bàn, 5 món, 0 phiếu và 0 order. Không seed lại demo. Chưa stage, commit hay push. Hai PDF vẫn cục bộ, .env và .env.demo được Git bỏ qua.
+- Bước tiếp theo của Khánh là nghiệm thu hai luồng theo README cùng TV1 (MH01–02 và trình diện khi bàn bận) và TV2 (MH10–11, mở đúng phiếu và gửi lại lượt). Chưa có kết quả nghiệm thu nhóm.
+
+### 09/12/2026 — Codex · main · Rà soát cuối P3
+
+Sửa MH02 ở apps/reservations/views.py và static/availability.js để bàn vừa đủ điều kiện xuất hiện lại sau khi đổi giờ trên form đã lọc. Bổ sung kiểm tra trong apps/reservations/tests.py cho mốc 120 phút. Kiểm tra JavaScript bằng Node xác nhận thêm lại bàn và khóa lựa chọn đã hết hiệu lực. Django check đạt, makemigrations --check --dry-run báo No changes detected, bộ test PostgreSQL P3/P2 đạt 26/26 trong 16,751 giây, smoke.py đạt. Khánh cho phép commit và push P3 lên main. TV1/TV2 còn nghiệm thu theo mục 7.

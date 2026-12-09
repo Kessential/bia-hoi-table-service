@@ -1,0 +1,39 @@
+from django import forms
+
+from apps.tables.models import Ban, KhuVuc
+
+
+class TableChoice(forms.ModelChoiceField):
+    def label_from_instance(self, table):
+        return f"{table.pk} · {table.ma_khu_vuc.ten_khu_vuc} · {table.so_cho} chỗ"
+
+
+class Schedule(forms.Form):
+    ngay_gio_den = forms.DateTimeField(label="Giờ hẹn", widget=forms.DateTimeInput(
+        format="%Y-%m-%dT%H:%M", attrs={"type": "datetime-local"}))
+    so_nguoi = forms.IntegerField(label="Số người", min_value=1, max_value=2147483647)
+
+
+class Availability(Schedule):
+    khu_vuc = forms.TypedChoiceField(label="Khu vực", required=False, coerce=int)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["khu_vuc"].choices = [("", "Tất cả")] + list(
+            KhuVuc.objects.order_by("pk").values_list("pk", "ten_khu_vuc"))
+
+
+class Ticket(Schedule):
+    ma_ban = TableChoice(label="Bàn", queryset=Ban.objects.select_related("ma_khu_vuc").order_by("pk"))
+    ten_khach = forms.CharField(label="Họ tên khách", max_length=100)
+    so_dien_thoai = forms.RegexField(label="Số điện thoại", regex=r"^\+?[0-9]{9,14}$", max_length=15)
+    khu_vuc_mong_muon = forms.CharField(label="Khu vực mong muốn", max_length=100, required=False)
+    ghi_chu = forms.CharField(label="Ghi chú", max_length=255, required=False)
+
+
+class Identity(forms.Form):
+    phone = forms.CharField(label="Số điện thoại khách cung cấp", max_length=15)
+
+
+class Cancellation(forms.Form):
+    reason = forms.CharField(label="Lý do hủy", max_length=255)

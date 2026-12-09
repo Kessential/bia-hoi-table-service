@@ -1,0 +1,6 @@
+{% extends "service.html" %}{% load static %}{% block content %}<h1>{{ title }}</h1>
+{% if ticket %}<p>{{ ticket.ten_khach }} · {{ ticket.ma_ban_id }} · {{ ticket.ngay_gio_den|date:"d/m/Y H:i" }} · {{ ticket.get_trang_thai_display }}</p>{% endif %}
+{% if search %}<details class="panel mb-3"><summary>Tìm bàn đủ chỗ theo giờ và khu vực</summary><form>{{ search.as_p }}<button class="btn btn-outline-dark">Tìm bàn</button></form></details>{% endif %}
+{% if no_tables %}<p role="alert">Hết bàn phù hợp. Hãy chọn khu vực hoặc giờ khác.</p>{% endif %}
+{% if message %}<p role="status">{{ message }}</p><a href="{% url 'calendar-ticket' ticket.pk %}">Xem phiếu</a>{% else %}
+<form id="ticket" class="panel" method="post">{% csrf_token %}{{ form.as_p }}<button class="btn btn-success">Xác nhận</button></form>{% endif %}{% if search %}<p id="availability" role="status"></p><script src="{% static 'availability.js' %}" defer></script>{% endif %}{% endblock %}

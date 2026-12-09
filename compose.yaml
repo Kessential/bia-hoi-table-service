@@ -34,5 +34,13 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+  reservations-clock:
+    build: .
+    command: ["python", "manage.py", "sync_reservations", "--watch"]
+    env_file: .env
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
 volumes:
   pgdata: {}

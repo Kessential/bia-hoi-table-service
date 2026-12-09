@@ -1,0 +1,11 @@
+<p>{% for label,count in counts %}<span class="me-3">{{ label }} ({{ count }})</span>{% endfor %}</p>
+<div class="cards">{% for table in tables %}<article class="{{ table.trang_thai }}"><h2 class="h4">{{ table.pk }}</h2>
+<p>{{ table.ma_khu_vuc.ten_khu_vuc }} · {{ table.so_cho }} chỗ</p><strong>{{ table.get_trang_thai_display }}</strong>
+{% if table.ma_ban_chinh_id %}<p>Bàn chính {{ table.ma_ban_chinh_id }}</p>{% endif %}
+{% if table.held %}<p>{{ table.held.ngay_gio_den|date:"H:i" }} · {{ table.held.ten_khach }} · {{ table.held.get_trang_thai_display }}</p>
+{% if not waiter and not table.ticket %}<a href="{% url 'ticket-arrive' table.held.pk %}">Check-in khách đặt</a>{% endif %}{% endif %}
+{% if waiter and table.can_open %}<form method="post" action="{% url 'table-open' table.pk %}">{% csrf_token %}
+<input type="hidden" name="ticket" value="{{ table.ticket.pk }}"><label>Số khách thực tế <input name="guests" type="number" required min="1" max="{{ table.so_cho }}" value="{{ table.ticket.so_nguoi }}"></label>
+<button class="btn btn-success mt-2">Mở bàn</button></form>
+{% elif waiter and table.order_id and table.trang_thai == "CO_KHACH" %}<p><a class="btn btn-primary mt-2" href="{% url 'table-menu' table.pk %}">Gọi món · #{{ table.order_id }}</a></p>
+{% elif waiter and table.trang_thai == "DA_DAT" %}<p>Chờ lễ tân check-in.</p>{% endif %}</article>{% endfor %}</div>

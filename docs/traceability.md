@@ -1,6 +1,6 @@
 # Ma trận P0
 
-Nguồn main-1.pdf trang 41, §2.5, bảng 1.21, 3.23–29, 4.1–7 và phụ lục A. Kế hoạch nhóm mục 9 giao TV5 triển khai toàn bộ. Cột TV là người cần xác nhận nội dung, gồm cả phân công đề xuất cho ca bổ sung. Mọi dòng hiện chưa có code, chưa chạy và chưa nghiệm thu. Khi triển khai thay dấu — cuối dòng bằng đường dẫn code, test và kết quả có ngày.
+Nguồn main-1.pdf trang 41, §2.5, bảng 1.21, 3.23–29, 4.1–7 và phụ lục A. Kế hoạch nhóm mục 9 giao TV5 triển khai toàn bộ. Cột TV là người cần xác nhận nội dung, gồm cả phân công đề xuất cho ca bổ sung. Các dòng có bằng chứng kỹ thuật ghi kết quả theo mốc. Nhóm chưa nghiệm thu. Khi triển khai thay dấu — cuối dòng bằng đường dẫn code, test và kết quả có ngày.
 
 Có 28 UC. Danh mục bỏ qua UC21. Giữ tách tiền dưới UC19/20, chốt ca theo FR20. MH và TC ghi phần số, khoảng sau dấu … dùng cùng tiền tố. P là ca đề xuất. LT, PV, B, TN, Q lần lượt là lễ tân, phục vụ, bếp, thu ngân, quản lý. Mọi thao tác chịu BR14, thử cả gọi trực tiếp sai quyền. J là nhat_ky_kiem_toan khi duyệt, từ chối, hủy hoặc chuyển/gộp. Y là yeu_cau_duyet. H gồm hoa_don và chi_tiet_hoa_don khi lập chi tiết. D là chi_tiet_order. Xem [từ điển](data-model.md) và [quyết định](decisions.md).
 
@@ -9,8 +9,8 @@ Có 28 UC. Danh mục bỏ qua UC21. Giữ tách tiền dưới UC19/20, chốt 
 | BR14 | UC01 Đăng nhập, chặn tài khoản khóa trước kiểm tra khóa tạm | Tất cả | 40 | nhan_vien, phiên | 14-1…2 | TV5 | — |
 | BR14 | UC02 Đăng xuất, từ chối phiên cũ | Tất cả | chung | phiên | P02 tải lại | TV5 | — |
 | BR14 | UC03 Đổi mật khẩu, từ chối mật khẩu cũ sai | Tất cả | chung | nhan_vien | P03 thử lại | TV5 | — |
-| BR01/BR02 | UC04 Mở bàn Trống hoặc đúng phiếu đã check-in → Có khách, một order mở | PV | 10 | ban, orders | 01-1…2,02-1…4 | TV2 | — |
-| BR01/BR11 | UC05 Gọi thêm cùng order, gửi lại cùng lượt, cảnh báo món vừa hết | PV | 11 | D, luot_gui_bep, tac_vu_dong_mon nếu thay | 01-3,11-1…4, TC-TV3-13…16 | TV2/TV3 | — |
+| BR01/BR02 | UC04 Mở bàn Trống hoặc đúng phiếu đã check-in → Có khách, một order mở | PV | 10 | ban, orders | 01-1…2,02-1…4 | TV2 | [Code](../apps/orders/services.py), [test P3](../apps/reservations/tests.py), [kết quả](#kiem-thu-p3) |
+| BR01/BR11 | UC05 Gọi thêm cùng order, gửi lại cùng lượt, cảnh báo món vừa hết | PV | 11 | D, luot_gui_bep, tac_vu_dong_mon nếu thay | 01-3,11-1…4, TC-TV3-13…16 | TV2/TV3 | [Code](../apps/orders/services.py), [test P3](../apps/reservations/tests.py), [kết quả](#kiem-thu-p3) |
 | BR04 | UC06 Hủy Chờ trực tiếp, Đang làm chờ duyệt, đổi qua UC05, 4b miễn phí món lỗi Xong hoặc Đã phục vụ khi duyệt | PV/Q | 21/22/11 | D,Y,J,tac_vu_dong_mon | TC-TV3-01…12 (nhóm UC06/07/13) | TV3 | — |
 | BR04/BR14 | UC07 Duyệt → Đã hủy, từ chối giữ món, chặn nếu đã Xong | Q | 22 | D,Y,J,tac_vu_dong_mon | 14-3, P07 tranh với bếp | TV3 | — |
 | BR05 | UC08 Chuyển sang Trống đủ chỗ, nguồn Đang dọn, cấm chuyển nhóm | PV | 10/41 | ban,orders,J | 05-1…5 | TV5 | — |
@@ -22,10 +22,10 @@ Có 28 UC. Danh mục bỏ qua UC21. Giữ tách tiền dưới UC19/20, chốt 
 | BR11 | UC12 Xem hàng bếp, tải lại khi nối mạng | B | 20 | đọc | P12 so với server | TV3 | — |
 | BR04 | UC13 Chờ → Đang làm → Xong, chặn nhảy bước | B | 20 | D,tac_vu_dong_mon | P13 gửi lặp | TV3 | — |
 | BR11 | UC14 Báo hết, dòng Chờ bị ảnh hưởng → Hết món, mở lại cờ bán | B | 20 | mon_an,D | 11-2…4 | TV3 | — |
-| BR03/BR12 | UC15 Đặt, giữ từ −30 phút, từ chối cùng bàn cách dưới 2 giờ | LT/hệ thống | 01/02 | phieu_dat,ban | 03-5,12-1…3 | TV1 | — |
-| BR03/BR12 | UC16 Sửa hoặc hủy phiếu đã xác nhận, giữ cũ nếu xung đột | LT | 01/02 | phieu_dat,ban,J | 12-4, P16 hủy | TV1 | — |
-| BR02/BR03 | UC17 Check-in đúng phiếu, quá +15 phút chưa trình diện → Không đến, 3a bàn bận | LT/hệ thống | 01/10 | phieu_dat,ban nếu hết hạn | 03-1…4,02-1 | TV1/TV2 | — |
-| BR02 | UC18 Xem sơ đồ, đối chiếu sau đổi bàn | LT | 10 | đọc | P18 tải lại | TV1 | — |
+| BR03/BR12 | UC15 Đặt, giữ từ −30 phút, từ chối cùng bàn cách dưới 2 giờ | LT/hệ thống | 01/02 | phieu_dat,ban | 03-5,12-1…3 | TV1 | [Code](../apps/reservations/services.py), [test P3](../apps/reservations/tests.py), [kết quả](#kiem-thu-p3) |
+| BR03/BR12 | UC16 Sửa hoặc hủy phiếu đã xác nhận, giữ cũ nếu xung đột | LT | 01/02 | phieu_dat,ban,J | 12-4, P16 hủy | TV1 | [Code](../apps/reservations/services.py), [test P3](../apps/reservations/tests.py), [kết quả](#kiem-thu-p3) |
+| BR02/BR03 | UC17 Check-in đúng phiếu, quá +15 phút chưa trình diện → Không đến, 3a bàn bận | LT/hệ thống | 01/10 | phieu_dat,ban nếu hết hạn | 03-1…4,02-1 | TV1/TV2 | [Code](../apps/reservations/services.py), [test P3](../apps/reservations/tests.py), [kết quả](#kiem-thu-p3) |
+| BR02 | UC18 Xem sơ đồ, đối chiếu sau đổi bàn | LT | 10 | đọc | P18 tải lại | TV1 | [Code](../apps/orders/views.py), [test P3](../apps/reservations/tests.py), [kết quả](#kiem-thu-p3) |
 | BR09/BR10/BR13 | UC19 Thu đủ → khóa hóa đơn, đóng order và chuyển nhóm sang dọn, chặn thu lặp | TN | 30 | H,orders,ban,khuyen_mai nếu dùng | 09-1…2,10-2…3 | TV4 | — |
 | BR09/BR14 | UC19 3a đóng không thu R5, 7c Bỏ về ghi thất thu, từ chối giữ mở | TN/Q | 30/33 | Y,J,H,orders,ban | 09-6, P19 phân biệt R5/R6 | TV4 | — |
 | BR07 | UC19/20 Tách món hoặc chia đều, chặn thiếu phân bổ | TN | 31 | H theo D2 | 07-1…3 | TV4 | — |
@@ -81,3 +81,20 @@ Các ca dưới đây ở apps/accounts/tests.py. Hai lớp Foundation và Concu
 | BR14, NFR07 | RoleSession, socket_actor, nhat_ky_kiem_toan | test_br14_websocket kiểm tra origin, vai trò, đăng xuất và heartbeat. test_br14_audit kiểm tra lý do và nhật ký chỉ ghi thêm. Đạt |
 | BR01, NFR05, nền dữ liệu | Order, LuotGuiBep, Ban, seed_demo | test_br01_nfr05, test_seed_repeat kiểm tra khóa ghép, order mở duy nhất, sức chứa, mật khẩu băm và seed giữ dữ liệu đã sửa. Đạt |
 | TC14-3, TC14-4 | UC07 hủy món đang làm, UC giảm giá vượt quyền | Chờ chức năng P4 và P6 để chạy đầy đủ |
+
+<a id="kiem-thu-p3"></a>
+
+## Kiểm thử P3 ngày 09/12/2026
+
+Codex chạy 14 test P3 trên DB test PostgreSQL. Các tên dưới đây thuộc [bộ test P3](../apps/reservations/tests.py). Đạt kỹ thuật cho phần đã chạy, chờ TV1/TV2 nghiệm thu giao diện và nghiệp vụ.
+
+| Quy tắc, ca gốc | Ca thực thi và kết quả quan sát |
+|---|---|
+| UC15–16, BR12, TC12-1…4 | `test_br12_create_edit_and_move` chặn 119 phút và nhận 120 phút khi tạo, sửa, đổi bàn. Giữ bàn và giờ cũ khi lỗi. `test_uc15_search_validation_and_calendar` kiểm tra lọc theo chỗ, lịch, điện thoại, giờ mở cửa. |
+| UC16, BR03/BR14 | `test_cancel_release_and_audit_atomic` hủy phiếu tương lai vẫn giữ chỗ của phiếu hiện tại. Hủy đúng phiếu trả bàn Trống. Lỗi ghi nhật ký hoàn tác, hủy lại thành công chỉ có một bản ghi. |
+| UC17, BR02/BR03, TC03, D1 | `test_br03_hold_grace_and_sweep_restart` kiểm tra trước và đúng −30 phút, đúng +15 phút và sau đó một micro giây. `test_worker_catches_up_after_process_restart` chạy hai tiến trình worker kế tiếp trên DB test. `test_d1_arrived_while_busy_then_reassign`, `test_arrived_wait_for_original_table` kiểm tra giữ thời điểm trình diện, xếp bàn khác hoặc chờ bàn cũ qua hạn. |
+| UC04/17/18, TC01-1…2, TC02-1…4 | `test_wrong_customer_blocked_open_and_checkin`, `test_br02_other_states` và `test_http_reserved_and_walkin_to_waiting` kiểm tra đúng khách, tách hai vai trò, xem sơ đồ và trạng thái cấm. `test_br01_independent_postgresql_sessions` kiểm tra hai PID backend, một lần mở thành công và đúng một order. |
+| UC05, TC01-3, phần P3 của TC11, BR11/BR14, NFR05/06 | `test_br11_partial_all_sold_replay_price` ghi món hợp lệ, trả cảnh báo món hết, giữ giá cũ, người và thời điểm gọi. Gửi lại sau đổi trạng thái trả kết quả gốc. Từ chối cùng mã khác nội dung hoặc người gửi. `test_batch_rollback_retry` gây lỗi giữa ghi dòng và lưu lượt, xác nhận hoàn tác rồi thử lại. Hai luồng HTTP có hai lượt riêng trên cùng order. |
+| BR14, MH01/02/10/11 | `test_http_roles_validation_csrf` kiểm tra endpoint theo vai trò, CSRF và dữ liệu sau thao tác bị từ chối. Kiểm tra giao diện và hồi quy ghi ở [mục 12](../PLAN.md). |
+
+MH20, nhánh thay thế/làm lại của UC06 và đo độ trễ NFR01/NFR05 trên thiết bị thật thuộc các mốc sau.

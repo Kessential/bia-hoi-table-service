@@ -21,7 +21,8 @@
     {% if request.GET.changed %}<p role="status">Đã đổi mật khẩu.</p>{% endif %}
     <h1 class="h3">{{ actor.ma_vai_tro.ten_vai_tro }}</h1>
     <p>{{ actor.ho_ten }}</p>
-    <p>Khu vực làm việc của bạn. Các chức năng nghiệp vụ đang được phát triển.</p>
+    {% if actor.ma_vai_tro_id == "LE_TAN" %}<p><a href="{% url 'calendar' %}">Lịch đặt bàn</a></p>{% endif %}
+    {% if actor.ma_vai_tro_id == "LE_TAN" or actor.ma_vai_tro_id == "PHUC_VU" %}<p><a href="{% url 'floor' %}">Sơ đồ bàn</a></p>{% endif %}
     <a href="{% url 'password' %}">Đổi mật khẩu</a>
     <form method="post" action="{% url 'logout' %}" class="mt-4">
       {% csrf_token %}<button class="btn btn-outline-dark">Đăng xuất</button>
