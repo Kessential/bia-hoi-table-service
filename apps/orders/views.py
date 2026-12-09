@@ -7,6 +7,7 @@ from django.views.decorators.http import require_POST
 
 from apps.kitchen.views import board_context
 from apps.accounts.services import require_role
+from apps.approvals.models import YeuCauDuyet
 from apps.menu.models import MonAn
 from apps.reservations.models import PhieuDat
 from apps.reservations.services import HOLD
@@ -36,6 +37,12 @@ def floor(request, error="", status=200):
     for ticket in active:
         if ticket.ma_ban_id not in held or ticket.trang_thai == "DA_CHECK_IN":
             held[ticket.ma_ban_id] = ticket
+    latest = {}
+    if actor.ma_vai_tro_id == "PHUC_VU":
+        history = YeuCauDuyet.objects.filter(nguoi_yeu_cau=actor,
+            ma_order_id__in=orders.values(), loai__in=["DONG_KHONG_THU_TIEN","BO_VE"]).select_related("ma_order").order_by("-pk")
+        for req in history:
+            latest.setdefault(req.ma_order.ma_ban_id,req)
     counts = dict.fromkeys(State.values, 0)
     heads = set(Ban.objects.exclude(ma_ban_chinh=None).values_list("ma_ban_chinh_id", flat=True))
     for table in tables:
@@ -43,6 +50,7 @@ def floor(request, error="", status=200):
         table.held = held.get(table.pk)
         table.ticket = table.held if table.held and table.held.trang_thai == "DA_CHECK_IN" else None
         table.order_id = orders.get(table.pk)
+        table.close_request = latest.get(table.pk)
         table.ready = ready.get(table.order_id, 0)
         table.can_open = table.trang_thai == State.TRONG or (
             table.trang_thai == State.DA_DAT and table.ticket)

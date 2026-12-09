@@ -1,0 +1,17 @@
+{% extends "billing_base.html" %}{% block content %}<span hidden id="live-state" data-role="THU_NGAN">{{ bill.trang_thai }}.{{ bill.tong_tien }}{% for r in pending %}.{{ r.pk }}{% endfor %}{% for r in blocked %}.{{ r.pk }}{% endfor %}</span><script src="/static/billing-live.js" defer></script><h1>Hóa đơn #{{ bill.pk }}</h1><p>Bàn {{ bill.ma_order.ma_ban_id }} · Order #{{ bill.ma_order_id }} · {{ bill.get_trang_thai_display }}{% if bill.ma_hoa_don_goc_id %} · Thay cho HĐ #{{ bill.ma_hoa_don_goc_id }}{% endif %}</p>
+{% if error %}<p class="alert alert-danger" role="alert">{{ error }}</p>{% endif %}
+<section>{% include "bill_rows.html" %}<a href="{% url 'receipt' bill.pk %}">Mở bản in K80</a></section>
+{% if bill.trang_thai == "TAM_TINH" %}<section><h2>Giảm giá</h2>
+<form method="post">{% csrf_token %}<label>Chương trình hoặc mã voucher <input name="code" maxlength="50"></label> hoặc
+<label>Số tiền giảm <input type="number" name="amount" min="1"></label><label>Lý do đề nghị <input name="reason" maxlength="255"></label>
+<button name="action" value="discount">Áp dụng</button></form>
+{% if bill.giam_gia %}<form method="post">{% csrf_token %}<button name="action" value="remove">Bỏ mức giảm</button></form>{% endif %}</section>
+<section><h2>Chia phần thanh toán</h2><form method="post">{% csrf_token %}<label>Số người <input name="count" required type="number" min="1" max="1000"></label><button name="action" value="equal">Chia đều</button></form>
+<form method="post">{% csrf_token %}<p>Nhập số nhóm để gán cả dòng, hoặc chia số lượng theo mẫu 1:2,2:1.</p>{% for row in rows %}<label>{{ row.ma_chi_tiet.ma_mon.ten_mon }} · nhóm <input name="group_{{ row.ma_chi_tiet_id }}" required maxlength="200" style="width:8rem"></label>{% endfor %}<button name="action" value="items">Chia theo món</button></form>
+{% if parts %}<ul>{% for n,v in parts %}<li>Phần {{ n }}: {{ v }} đ</li>{% endfor %}</ul>{% endif %}</section>
+<section><h2>Xác nhận thu</h2><p>{% if qr_demo %}VietQR demo dùng tài khoản giả. {% endif %}Nội dung chuyển khoản: SENVIET HD{{ bill.pk|stringformat:"04d" }} {{ bill.ma_order.ma_ban_id }}</p>
+{% if blocked %}<p role="alert">Món chặn thanh toán: {% for r in blocked %}{{ r.ma_mon.ten_mon }} ({{ r.get_trang_thai_display }}) {% endfor %}</p>{% endif %}
+{% for r in pending %}<p>Yêu cầu #{{ r.pk }} · {{ r.get_loai_display }} đang chờ quản lý duyệt.</p>{% endfor %}
+<form method="post" id="payment" {% if blocked or pending %}data-blocked="1"{% endif %} data-total="{{ bill.tong_tien }}" data-qr="{% url 'bill-qr' bill.pk %}">{% csrf_token %}{{ payment.as_p }}<p id="payment-info" role="status"></p><img id="qr" hidden width="200" height="200" alt="VietQR cho khoản chuyển"><button class="btn btn-success" name="action" value="pay">Xác nhận thanh toán</button></form><script src="/static/billing.js" defer></script></section>
+{% elif bill.trang_thai == "DA_THANH_TOAN" %}<form method="post">{% csrf_token %}<label>Lý do hủy <input required name="reason" maxlength="255"></label><button name="action" value="void">Đề nghị hủy hóa đơn</button></form>
+{% elif bill.thoi_gian_tt %}<form method="post">{% csrf_token %}<button name="action" value="replace">Mở chứng từ thay thế</button></form>{% endif %}{% endblock %}

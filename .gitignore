@@ -11,3 +11,11 @@ __pycache__/
 backups/
 data/
 *.log
+
+# Nguồn đặc tả và công cụ cục bộ
+/main-1.pdf
+/Kế-hoạch-bài-tập-lớn-Hệ-thống-quản-lý-phục-vụ-bàn.pdf
+/.agents/
+/.codex/
+/.impeccable/
+/.aws/

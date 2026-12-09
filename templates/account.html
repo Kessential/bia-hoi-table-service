@@ -25,6 +25,7 @@
     {% if actor.ma_vai_tro_id == "LE_TAN" or actor.ma_vai_tro_id == "PHUC_VU" %}<p><a href="{% url 'floor' %}">Sơ đồ bàn</a></p>{% endif %}
     {% if actor.ma_vai_tro_id == "BEP" %}<p><a href="/kitchen/">Danh sách bếp</a></p>{% endif %}
     {% if actor.ma_vai_tro_id == "QUAN_LY" %}<p><a href="/approvals/">Duyệt yêu cầu về món</a></p>{% endif %}
+    {% if actor.ma_vai_tro_id == "THU_NGAN" or actor.ma_vai_tro_id == "QUAN_LY" %}<p><a href="/billing/">Thanh toán và đối soát</a></p>{% endif %}
     <a href="{% url 'password' %}">Đổi mật khẩu</a>
     <form method="post" action="{% url 'logout' %}" class="mt-4">
       {% csrf_token %}<button class="btn btn-outline-dark">Đăng xuất</button>

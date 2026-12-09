@@ -96,6 +96,7 @@ class HoaDon(models.Model):
     tien_mat = models.DecimalField(
         null=True, blank=True, max_digits=12, decimal_places=0
     )
+    tien_khach_dua = models.PositiveBigIntegerField(null=True, blank=True)
     chuyen_khoan = models.DecimalField(
         null=True, blank=True, max_digits=12, decimal_places=0
     )

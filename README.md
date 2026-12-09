@@ -147,6 +147,33 @@ python3 smoke.py
 
 Đăng nhập vai trò Phục vụ, vào [sơ đồ bàn](http://localhost:8000/tables/). Tại bàn Có khách, chọn **Chuyển bàn** rồi chọn một bàn Trống đủ chỗ. Với **Gộp bàn**, mở order cho từng bàn phụ trước, chọn các bàn rồi đối chiếu tổng khách và số dòng món trước khi xác nhận. Sau gộp, thẻ bàn phụ dẫn tới bàn chính. Nếu mất phản hồi, mở lại sơ đồ và đối chiếu mã order. Gửi lại cùng lượt xác nhận không ghi thêm nhật ký hoặc cộng lại số khách.
 
-TC06-4 hiện kiểm ở mức dịch vụ. Sau P6 cần chạy qua UC10/UC19, kiểm tra toàn nhóm Đang dọn sau khi đóng order và thực hiện UC11 trước khi mở lại bàn.
+TC06-4 đã được chạy lại qua UC10/UC19 và UC11 ở P6.
 
 Ngày 09/12/2026 đã chạy 51/51 test PostgreSQL, smoke P1 và hai phiên Chrome. Xem [ca kiểm và kết quả P5](docs/traceability.md#kiem-thu-p5).
+
+## Thanh toán và chốt ca (P6)
+
+Trên volume P5 đã có tài khoản, chạy từ gốc repo. Hai migration chỉ thêm cột. Lệnh seed dùng lại tài khoản hiện có và bổ sung KM10. Với DB mới, làm bước cấp tài khoản P2 trước.
+
+```bash
+podman compose exec -T web python manage.py migrate --plan
+podman compose exec -T web python manage.py migrate
+podman compose exec -T web python manage.py seed_demo
+podman compose restart web
+podman compose exec -T web python manage.py check
+podman compose exec -T web python manage.py makemigrations --check --dry-run
+podman compose exec -T web python manage.py test apps.billing
+podman compose exec -T web python manage.py test
+python3 smoke.py
+```
+
+1. Phục vụ mở [MH10](http://localhost:8000/tables/), chọn **Yêu cầu thanh toán**. Xử lý các món Chờ, Đang làm hoặc Xong trước. Với order chưa từng có dòng, nhập lý do và đề nghị đóng ngay tại bàn.
+2. Thu ngân mở [MH30](http://localhost:8000/billing/). Nếu mọi dòng đã hủy, hết hoặc miễn phí, đề nghị đóng không thu tại đây. Nếu có món Đã phục vụ, lập tạm tính. Khi khách gọi thêm, chọn **Quay lại phục vụ**.
+3. Nhập KM10 cho nhóm từ 4 khách hoặc nhập mức giảm bằng đồng. Vượt 10% tiền món cần lý do và quản lý duyệt trên MH33 ở phiên đăng nhập riêng. Thu ngân có thể rút yêu cầu đang chờ. Sau khi thay đổi mức giảm, chia lại theo tổng mới. MH31 nhận số nhóm cho cả dòng hoặc `1:2,2:1` để giao hai phần cho nhóm 1 và một phần cho nhóm 2.
+4. Thu một lần trên hóa đơn chung. Với tiền mặt, nhập số khách đưa. Với chuyển khoản, đối chiếu số thực nhận trước khi xác nhận. Khi kết hợp, tổng hai khoản phải khớp. Nếu mất phản hồi, xem lịch sử theo mã hóa đơn. Sau khi đóng, phục vụ báo đã dọn từng bàn để trả về Trống.
+5. Mở bản in K80 từ hóa đơn để in tạm hoặc in lại. Trình duyệt mở hộp in sau khi thu. Chọn giấy 80 mm, tắt đầu và chân trang trình duyệt. Nếu máy in lỗi, mở lại bản sao trong lịch sử. Khi sai chứng từ, gửi lý do hủy, chờ quản lý quyết định rồi mở chứng từ thay thế từ bản đã hủy nếu cần.
+6. Quản lý xem [thống kê theo kỳ](http://localhost:8000/billing/revenue/). Ở [MH34](http://localhost:8000/billing/shifts/), đối chiếu theo thu ngân, giờ bắt đầu tính vào ca và giờ kết thúc thuộc ca kế tiếp. Nhập quỹ đầu, tiền đếm và ghi chú bàn giao. Quản lý xác nhận và in lại biên bản đã khóa.
+
+**Phạm vi demo.** VietQR được tạo cục bộ, mặc định dùng BIN giả. Hai biến tùy chọn trong `.env.example` cấu hình thông tin nhận. Khi đổi môi trường, tạo lại riêng web bằng `podman compose up -d --no-deps --force-recreate web`. Thu ngân xác nhận thủ công. Thông tin doanh nghiệp phục vụ XML demo và bản PDF qua hộp in. Phát hành hóa đơn điện tử và gửi email thật chưa tích hợp. Bộ mã hóa QR lấy từ ReportLab, có [giấy phép](apps/billing/vendor/LICENSE) và thông tin tác giả trong mã nguồn.
+
+Ngày 09/12/2026, bộ hồi quy PostgreSQL đạt 67/67, hai phiên Chrome và smoke P1 đạt. Sau khi bổ sung tổng hủy trên MH34, chạy lại riêng P6 đạt 16/16. Xem [kết quả P6 và câu hỏi TV4](docs/traceability.md#kiem-thu-p6).

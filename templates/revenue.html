@@ -1,0 +1,8 @@
+{% extends "billing_base.html" %}{% block title %}Thống kê doanh thu{% endblock %}{% block content %}
+<h1>Thống kê doanh thu</h1><p><a href="?">Hôm nay</a> · <a href="?start={{ week|date:'Y-m-d' }}&end={{ today|date:'Y-m-d' }}">Tuần này</a> · <a href="?start={{ month|date:'Y-m-d' }}&end={{ today|date:'Y-m-d' }}">Tháng này</a></p>
+<form method="get">{{ form.as_p }}<button>Xem thống kê</button></form>{% if form.is_valid %}
+<section><h2>Doanh thu {{ revenue }} đ</h2><ul>{% for d in daily %}<li>{{ d.day }} · {{ d.count }} hóa đơn · {{ d.amount }} đ</li>{% empty %}<li>Chưa có hóa đơn đã thu trong kỳ.</li>{% endfor %}</ul></section>
+<section><h2>Thất thu {{ loss }} đ</h2><ul>{% for o in lost_orders %}<li>Order #{{ o.pk }} · {{ o.tien_that_thu }} đ</li>{% empty %}<li>Chưa ghi nhận khách bỏ về.</li>{% endfor %}</ul></section>
+<p>Phiếu đặt không đến: {{ absent }}/{{ total }} ({{ ratio }}%)</p>
+<section><h2>Món bán chạy</h2><ul>{% for d in dishes %}<li>{{ d.ma_chi_tiet__ma_mon__ten_mon }} · {{ d.quantity }}</li>{% empty %}<li>Chưa có món đã thu.</li>{% endfor %}</ul></section>
+<section><h2>Món hủy theo lý do</h2><ul>{% for r in reasons %}<li>{{ r.ly_do_huy|default:"Chưa ghi lý do" }} · {{ r.quantity }}</li>{% empty %}<li>Chưa có món hủy.</li>{% endfor %}</ul></section>{% endif %}{% endblock %}

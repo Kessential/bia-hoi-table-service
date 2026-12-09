@@ -1,0 +1,22 @@
+{% extends "billing_base.html" %}{% block content %}
+<span hidden id="live-state" data-role="{{ actor.ma_vai_tro_id }}">{% for o in orders %}o{{ o.pk }}{% for line in o.lines %}.{{ line.pk }}.{{ line.trang_thai }}{% endfor %}{% endfor %}{% for r in requests %}r{{ r.pk }}.{{ r.trang_thai }}{% endfor %}{% for b in bills %}b{{ b.pk }}.{{ b.trang_thai }}.{{ b.tong_tien }}{% endfor %}</span><script src="/static/billing-live.js" defer></script>
+{% if actor.ma_vai_tro_id == "THU_NGAN" %}<h1>Bàn chờ thanh toán</h1>
+{% for o in orders %}<article><h2>Bàn {{ o.ma_ban_id }} · Order #{{ o.pk }}</h2>
+<ul>{% for r in o.lines %}<li>{{ r.ma_mon.ten_mon }} × {{ r.so_luong }} · {{ r.get_trang_thai_display }}</li>{% endfor %}</ul>
+{% if o.billable or o.blocked %}<form method="post" action="{% url 'billing-order' o.pk 'draft' %}">{% csrf_token %}<button>Lập hoặc mở tạm tính</button></form>{% endif %}
+<form method="post">{% csrf_token %}<label>Lý do <input name="reason" maxlength="255" required></label>
+{% if not o.billable and not o.blocked %}<button formaction="{% url 'billing-order' o.pk 'close' %}">Đề nghị đóng không thu</button>{% endif %}
+{% if o.billable and not o.blocked %}<button formaction="{% url 'billing-order' o.pk 'loss' %}">Báo khách bỏ về</button>{% endif %}</form>
+<form method="post" action="{% url 'billing-order' o.pk 'resume' %}">{% csrf_token %}<button>Quay lại phục vụ</button></form></article>
+{% empty %}<p>Chưa có bàn chờ thanh toán.</p>{% endfor %}
+{% else %}<h1>Duyệt thanh toán</h1><p><a href="{% url 'revenue' %}">Thống kê doanh thu theo kỳ</a></p><p>Doanh thu từ hóa đơn hiệu lực: <strong>{{ revenue }} đ</strong></p>{% endif %}
+<h2>Yêu cầu và kết quả duyệt</h2>{% for r in requests %}<article><h3>#{{ r.pk }} · {{ r.get_loai_display }} · {{ r.get_trang_thai_display }}</h3>
+<p>Bàn {{ r.ma_order.ma_ban_id }} · Order #{{ r.ma_order_id }}{% if r.outstanding %} · Còn phải thu {{ r.outstanding }} đ{% endif %}{% if r.ma_hoa_don_id %} · HĐ #{{ r.ma_hoa_don_id }} · Tổng {{ r.ma_hoa_don.tong_tien }} đ{% endif %}</p>
+<p>{{ r.nguoi_yeu_cau.ho_ten }} · {{ r.ly_do }} {% if r.tien_giam_de_xuat %}· Giảm đề xuất {{ r.tien_giam_de_xuat }} đ trên {{ r.ma_hoa_don.tien_mon }} đ tiền món{% endif %}</p>
+{% if r.trang_thai == 'CHO_DUYET' %}<ul>{% for row in r.lines %}<li>{{ row.ma_mon.ten_mon }} × {{ row.so_luong }} · {{ row.get_trang_thai_display }}</li>{% empty %}<li>Order chưa có dòng món.</li>{% endfor %}</ul>
+{% if actor.ma_vai_tro_id == "QUAN_LY" %}<form method="post">{% csrf_token %}<label>Lý do quyết định <input name="reason" required maxlength="255"></label>
+<button formaction="{% url 'billing-decision' r.pk 'approve' %}">Duyệt</button>
+<button formaction="{% url 'billing-decision' r.pk 'deny' %}">Từ chối</button></form>
+{% elif r.loai == "GIAM_GIA" and actor.pk == r.nguoi_yeu_cau_id %}<form method="post" action="{% url 'billing-decision' r.pk 'withdraw' %}">{% csrf_token %}<label>Lý do rút <input required name="reason" maxlength="255"></label><button>Rút yêu cầu</button></form>{% endif %}
+{% else %}<p>{{ r.ly_do_quyet_dinh }} · {{ r.thoi_gian_duyet }}</p>{% endif %}</article>{% empty %}<p>Chưa có yêu cầu.</p>{% endfor %}
+<h2>Lịch sử hóa đơn</h2><ul>{% for b in bills %}<li>{% if actor.ma_vai_tro_id == "THU_NGAN" %}<a href="{% url 'bill' b.pk %}">HĐ #{{ b.pk }}</a>{% else %}HĐ #{{ b.pk }}{% endif %} · Bàn {{ b.ma_order.ma_ban_id }} · {{ b.get_trang_thai_display }} · {{ b.tong_tien }} đ</li>{% empty %}<li>Chưa có hóa đơn.</li>{% endfor %}</ul>{% endblock %}

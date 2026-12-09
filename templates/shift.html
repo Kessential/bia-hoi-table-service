@@ -1,0 +1,9 @@
+{% extends "billing_base.html" %}{% block title %}Đối soát ca{% endblock %}{% block content %}<h1>Đối soát và chốt ca</h1>
+<section class="no-print">{% if waiting %}<p role="status">Bàn chờ thanh toán: {% for t in waiting %}{{ t.pk }} {% endfor %}. Hoàn tất thu hoặc ghi rõ nội dung bàn giao.</p>{% endif %}<p>Thu ngân: {% for c in cashiers %}{{ c.ho_ten }} (#{{ c.pk }}) {% endfor %}</p><form method="post">{% csrf_token %}{{ form.as_p }}
+<button name="action" value="preview">Tính đối soát</button>{% if actor.ma_vai_tro_id == "QUAN_LY" %} <button name="action" value="confirm">Xác nhận chốt ca</button>{% endif %}</form></section>
+{% if report %}<section><h2>{% if report.pk %}Biên bản #{{ report.pk }} · Đã chốt{% else %}Đối soát tạm{% endif %}</h2><p>{{ report.thu_ngan.ho_ten }} · {{ report.bat_dau_ca }} – {{ report.ket_thuc_ca }}</p>
+<p>{{ report.so_hoa_don_da_thu }} hóa đơn · Tiền mặt {{ report.tien_mat_he_thong }} đ · Chuyển khoản {{ report.tong_chuyen_khoan }} đ · Giảm giá {{ report.tong_giam_gia }} đ</p>
+<p>Hóa đơn đã thu bị hủy trong ca: {{ report.void_ids|join:", "|default:"Không có" }} · {{ report.void_ids|length }} hóa đơn · Tổng hủy {{ report.void_total }} đ</p><p>Hoàn khác ca: tiền mặt {{ report.hoan_tien_mat }} đ · chuyển khoản {{ report.hoan_chuyen_khoan }} đ · giảm giá đảo {{ report.hoan_giam_gia }} đ</p>
+<p>Quỹ đầu ca {{ report.quy_dau_ca }} đ · Cần có {{ report.expected_cash }} đ · Thực đếm {{ report.tien_mat_thuc_dem }} đ · <strong>Chênh lệch {{ report.chenh_lech }} đ</strong></p>
+{% if report.pk %}<p>{{ report.quan_ly.ho_ten }} · {{ report.thoi_diem_chot }} · {{ report.ghi_chu|default:"" }}</p><button onclick="window.print()">In biên bản</button>{% endif %}</section>{% endif %}
+<div class="no-print"><h2>Biên bản đã chốt</h2>{% for r in records %}<p><a href="?id={{ r.pk }}">#{{ r.pk }} · {{ r.thu_ngan.ho_ten }} · {{ r.ket_thuc_ca }}</a></p>{% empty %}<p>Chưa có biên bản.</p>{% endfor %}</div>{% endblock %}

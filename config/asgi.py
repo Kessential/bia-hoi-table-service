@@ -16,6 +16,7 @@ application = ProtocolTypeRouter({
     "http": http,
     "websocket": AllowedHostsOriginValidator(SessionMiddlewareStack(URLRouter([
         re_path(r"^ws/board/(?P<role>BEP|QUAN_LY|PHUC_VU)/$", BoardSession.as_asgi()),
+        re_path(r"^ws/billing/(?P<role>THU_NGAN|QUAN_LY)/$", BoardSession.as_asgi()),
         path("ws/service/<int:order_id>/", BoardSession.as_asgi(), {"role": "PHUC_VU"}),
         path("ws/work/<str:role>/", RoleSession.as_asgi()),
     ]))),

@@ -2,7 +2,7 @@
 
 **Bản 1 · 08/12/2026 · Người triển khai là Khánh (TV5)**
 
-**Trạng thái hiện tại:** P0 hoàn thành ngày 09/12/2026. Đã lập [ma trận](docs/traceability.md), [ánh xạ dữ liệu](docs/data-model.md) và [quyết định](docs/decisions.md). Khánh đã chốt các điểm nghiệp vụ cho demo. P1 hoàn thành ngày 09/12/2026. P2 đạt tiêu chí kỹ thuật ngày 09/12/2026. P3 đạt tiêu chí kỹ thuật ngày 09/12/2026, chờ TV1/TV2 nghiệm thu. P4 đạt tiêu chí kỹ thuật ngày 09/12/2026, chờ TV3 nghiệm thu. P5 đạt tiêu chí kỹ thuật trong phạm vi UC08 ngày 09/12/2026, chờ Khánh nghiệm thu. TC06-4 cần chạy lại sau P6. Xem mục 7–9 và 12.
+**Trạng thái hiện tại:** P0 hoàn thành ngày 09/12/2026. Đã lập [ma trận](docs/traceability.md), [ánh xạ dữ liệu](docs/data-model.md) và [quyết định](docs/decisions.md). Khánh đã chốt các điểm nghiệp vụ cho demo. P1 hoàn thành ngày 09/12/2026. P2 đạt tiêu chí kỹ thuật ngày 09/12/2026. P3 đạt tiêu chí kỹ thuật ngày 09/12/2026, chờ TV1/TV2 nghiệm thu. P4 đạt tiêu chí kỹ thuật ngày 09/12/2026, chờ TV3 nghiệm thu. P5 đạt tiêu chí kỹ thuật trong phạm vi UC08 ngày 09/12/2026, chờ Khánh nghiệm thu. P6 đã triển khai luồng demo và chạy lại TC06-4, chờ TV4 xác nhận. Xem mục 10, 12 và [kết quả P6](docs/traceability.md#kiem-thu-p6).
 
 ## 1. Cách dùng với Claude Code hoặc Codex
 
@@ -170,14 +170,16 @@ podman compose exec web python manage.py test
 
 ## 10. P6 — Thanh toán, đóng order và đối soát
 
-- [ ] TV4 xác nhận MH30–34, bảng 1.21 và ví dụ tính tiền. Chuyển từng dòng quyết định thành test trước khi viết service.
-- [ ] BR13 chặn cả yêu cầu, lập và xác nhận thanh toán khi còn Chờ, Đang làm hoặc Xong. Liệt kê món chặn.
-- [ ] BR07 chỉ có một hóa đơn hiệu lực mỗi order. Tách theo món hoặc chia đều phải bảo toàn tổng và xử lý phần dư. Không tạo nhiều hóa đơn hiệu lực trái BR07.
-- [ ] Phân biệt order chưa từng có món (UC10 nhánh 3b) với order chỉ có món đã hủy, hết hoặc miễn phí (UC19 nhánh 3a). Đóng có duyệt, không lập hóa đơn, không ghi doanh thu hay thất thu cho hai nhánh này.
-- [ ] BR08 kiểm tra điều kiện, hạn và lượt voucher. Test đúng 10% và vượt 10% tiền món. Vượt ngưỡng cần quản lý duyệt.
-- [ ] BR10 dùng công thức demo trong báo cáo. T là tiền món Đã phục vụ, P là phí 5% theo đặc tả, G là giảm giá. VAT mẫu bằng 8% × (T + P − G). Tổng bằng T + P − G + VAT. Đối chiếu cơ sở tính phí và quy tắc làm tròn với ví dụ gốc. Đây là tham số bài tập.
-- [ ] UC19 xác nhận thu, kiểm tra phương thức, tiền thừa và dữ liệu hóa đơn. Xử lý in K80 và in lại không thu lần hai. BR09 khóa hóa đơn đã thu, hủy có duyệt và lý do, bảo toàn lịch sử.
-- [ ] Đóng nhóm bàn theo BR06. Làm thống kê và biên bản chốt ca, đối chiếu tiền mặt, chuyển khoản, giảm giá, hủy và chênh lệch.
+- [ ] TV4 xác nhận MH30–34, bảng 1.21 và ví dụ tính tiền. Xem [câu hỏi đã soạn](docs/traceability.md#kiem-thu-p6).
+- [x] Viết sáu ca R1–R6 trước service.
+- [x] BR13 chặn cả yêu cầu, lập và xác nhận thanh toán khi còn Chờ, Đang làm hoặc Xong. Liệt kê món chặn.
+- [x] BR07 chỉ có một hóa đơn hiệu lực mỗi order. Tách theo món hoặc chia đều phải bảo toàn tổng và xử lý phần dư. Không tạo nhiều hóa đơn hiệu lực trái BR07.
+- [x] Phân biệt order chưa từng có món (UC10 nhánh 3b) với order chỉ có món đã hủy, hết hoặc miễn phí (UC19 nhánh 3a). Đóng có duyệt, không lập hóa đơn, không ghi doanh thu hay thất thu cho hai nhánh này.
+- [x] BR08 kiểm tra điều kiện, hạn và lượt voucher. Test đúng 10% và vượt 10% tiền món. Vượt ngưỡng cần quản lý duyệt.
+- [x] BR10 dùng công thức demo trong báo cáo. T là tiền món Đã phục vụ, P là phí 5% theo đặc tả, G là giảm giá. VAT mẫu bằng 8% × (T + P − G). Tổng bằng T + P − G + VAT. Đối chiếu cơ sở tính phí và quy tắc làm tròn với ví dụ gốc. Đây là tham số bài tập.
+- [x] UC19 xác nhận thu, kiểm tra phương thức, tiền thừa và dữ liệu hóa đơn. Xử lý in K80 và in lại không thu lần hai. BR09 khóa hóa đơn đã thu, hủy có duyệt và lý do, bảo toàn lịch sử.
+- [x] Đóng nhóm bàn theo BR06. Làm thống kê và biên bản chốt ca, đối chiếu tiền mặt, chuyển khoản, giảm giá, hủy và chênh lệch.
+- [ ] Xác nhận phạm vi TC10-2…3 với TV4. Đã thử QR, XML và bản in trong demo. Chưa thử máy in vật lý, giao dịch ngân hàng hoặc phát hành và gửi e-Invoice.
 
 **Đạt khi** số liệu khớp ví dụ tính tay, bấm thanh toán hai lần chỉ thu một lần, lỗi giữa giao dịch không tạo hóa đơn dở dang. Chạy cả ca không thu tiền và ca hủy có duyệt.
 
@@ -243,8 +245,9 @@ Chỉ đánh dấu hoàn thành sau khi có bằng chứng. Cập nhật ngay ph
 | P2 | Đạt tiêu chí kỹ thuật | Xem kết quả PostgreSQL và bàn giao bên dưới |
 | P3 | Đạt tiêu chí kỹ thuật, chờ nghiệm thu | Xem kiểm thử P3 cuối mục 12 |
 | P4 | Đạt tiêu chí kỹ thuật, chờ TV3 nghiệm thu | [Kiểm thử P4](docs/traceability.md#kiem-thu-p4) |
-| P5 | Đạt tiêu chí kỹ thuật trong phạm vi UC08, chờ TV5 nghiệm thu | [Kiểm thử P5](docs/traceability.md#kiem-thu-p5), TC06-4 tích hợp sau P6 |
-| P6–P7 | Chưa triển khai | Theo phụ thuộc mục 2 |
+| P5 | Đạt tiêu chí kỹ thuật trong phạm vi UC08, chờ TV5 nghiệm thu | [Kiểm thử P5](docs/traceability.md#kiem-thu-p5), TC06-4 đã tích hợp tại P6 |
+| P6 | Đã triển khai demo, chờ TV4 xác nhận | [Kiểm thử P6](docs/traceability.md#kiem-thu-p6) |
+| P7 | Chưa triển khai | Theo phụ thuộc mục 2 |
 
 Mẫu ghi cho mỗi phiên tiếp theo:
 
@@ -335,3 +338,18 @@ Sửa MH02 ở apps/reservations/views.py và static/availability.js để bàn 
 - Đã áp dụng orders.0002 và tables.0002 vào volume hiện có. Django check đạt, makemigrations --check --dry-run báo No changes detected. Smoke P1 đạt trang sức khỏe, PostgreSQL, Channels qua Redis và hai file Bootstrap. Trước/sau có 5 nhân viên, 8 bàn, 0 order và p1_probe = 42. Không seed DB demo.
 - Hai phiên Chrome độc lập trên DB PostgreSQL tạm, cùng vai trò phục vụ, kiểm tra chuyển/tranh đích, gửi lại nguyên POST, gộp và liên kết từ bàn phụ. Kiểm tra HTTP bằng web WSGI thử riêng, WebSocket nằm trong bộ hồi quy ASGI. Lần đầu chạy hồi quy song song với web tạm bị lỗi đọc source/static do mount SELinux :Z. Đã thu hồi DB thử trình duyệt, tạo lại riêng container web rồi chạy lại. Lần cuối `podman compose exec -T web python manage.py test` đạt 51/51 trong 197,197 giây (41 ca hồi quy và 10 ca P5). Ca tranh chấp PostgreSQL dùng hai nhân viên và hai kết nối thực. Đã dừng các container về trạng thái ban đầu, giữ volume. Kiểm tra diff và liên kết tài liệu đạt.
 - P5 chờ Khánh nghiệm thu từ sơ đồ bàn. Sau P6, bao giao dịch thu/đóng của UC10/UC19 trong `closing_group`, chạy lại TC06-4 cả nhánh từ chối, gửi lại và UC11. P3 tiếp tục chờ TV1/TV2, P4 chờ TV3. Khánh đã cho phép commit và push riêng P5 lên main.
+
+### 09/12/2026 · Codex · main tại 46a8e77 · P6, chưa commit
+
+- Đọc hai PDF, đối chiếu bảng 1.21, ví dụ trang 22–23, MH30–34, bảng 4.4, quy trình E và kịch bản nhóm với D2–D4. Viết sáu test quyết định trước service. Triển khai trong apps/billing, apps/reports, MH10, seed_demo, config, templates và static. Cập nhật README, ánh xạ, ma trận và quy tắc bỏ qua nguồn cục bộ.
+- UC10/19 dùng `closing_group` của P5 trong giao dịch đóng. TC06-4 bao gồm thu, từ chối và duyệt đóng R5/R6, gửi lại, dọn từng bàn qua UC11. Thử hai thu ngân tranh cùng order, rollback khi ghi nhật ký lỗi, hoàn lượt và thay hóa đơn sau khi mở lượt bàn mới. Đối chiếu ví dụ tính tay và ca MH34 trong [bảng truy vết](docs/traceability.md#kiem-thu-p6).
+- Đã kiểm tra `migrate --plan`, áp dụng billing.0002 và reports.0002 trên volume hiện có. `showmigrations` xác nhận cả hai cùng orders.0002 và tables.0002. `check` đạt, `makemigrations --check --dry-run` báo No changes detected. Seed bổ sung KM10. Trước và sau đều có 5 tài khoản, 8 bàn, 5 món, 0 phiếu, 0 order và p1_probe = 42. Web đã nạp P6, smoke P1 đạt. Giữ các dịch vụ đang chạy như đầu phiên.
+- Hai phiên Chrome trên ASGI và DB tạm kiểm tra cập nhật qua WebSocket, từ chối giảm, áp KM10, chia bốn, thu và trả thừa 66.818 đồng, in lại, duyệt hủy và chốt ca lệch 0. Lượt đầu tải lại thủ công trùng cập nhật tự động. Lượt cuối chờ thông tin mới trên màn hình và đọc lại biên bản khóa thành công. Đã xem PDF bản sao rộng khoảng 80 mm. DB thử trình duyệt của lượt cuối đã được thu hồi.
+- Lượt hồi quy đầu bị ngắt khi restart web. Lượt đầy đủ dùng Django `python manage.py test` trong web đạt 67/67 trong 212,719 giây, gồm 51 ca P2–P5 và 16 ca P6. Sau bổ sung tổng hủy trên MH34, chạy riêng lại 16/16 ca P6 đạt trong 14,485 giây. Đã restart riêng web và chạy lại `python3 smoke.py` đạt. PostgreSQL đã thu hồi các DB test. `git diff --check`, kiểm tra liên kết tương đối, cú pháp hai file JS và Ruff trên module nghiệp vụ P6 đều đạt.
+- Khánh chuyển [ba câu hỏi cho TV4](docs/traceability.md#kiem-thu-p6) khi phù hợp. Chờ xác nhận cách phân bổ lẻ, két ghi hoàn khác ca và phạm vi tích hợp TC10-2…3. Chưa liên hệ nhóm, stage, commit hoặc push. Chưa bắt đầu P7.
+
+### 09/12/2026 · Codex · rà lại P6 trước khi đưa lên main
+
+Khánh cho phép commit và push P6. Đã khởi động lại Compose để kiểm tra bản cuối sau thay đổi MH34. `podman compose exec -T web python manage.py test` đạt 67/67 trong 42,443 giây trên PostgreSQL, DB test được thu hồi. `makemigrations --check --dry-run`, smoke P1 và kiểm tra diff đã stage đều đạt. Hai PDF, môi trường riêng và công cụ cục bộ nằm ngoài commit. Bằng chứng Chrome và K80 dùng lượt đã ghi ở trên.
+
+Có thể bắt đầu phần kỹ thuật P7 theo mục 11 từ checkout riêng. Ưu tiên chạy xuyên suốt năm vai trò, lập bảng kết quả thực tế và đo NFR trong môi trường cô lập. Cần source Prism mới nhất cho báo cáo, thiết bị và kỳ đo cho các chỉ tiêu tương ứng, cùng xác nhận của nhóm trước khi kết luận nghiệm thu.

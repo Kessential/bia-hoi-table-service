@@ -3,17 +3,20 @@ from uuid import uuid4
 
 from asgiref.sync import sync_to_async
 from channels.layers import get_channel_layer
+from django.contrib.auth.views import LogoutView
 from django.db import DatabaseError, connection
 from django.shortcuts import render
 from django.urls import path
-from django.contrib.auth.views import LogoutView
-from apps.kitchen import views as kitchen
-from apps.tables.views import change
-from apps.orders import views as orders
-from apps.reservations import views as reservations
-from apps.accounts import views
 from django.views.decorators.cache import never_cache
 from redis.exceptions import RedisError
+
+from apps.accounts import views
+from apps.billing import views as billing
+from apps.kitchen import views as kitchen
+from apps.orders import views as orders
+from apps.reports.views import revenue
+from apps.reservations import views as reservations
+from apps.tables.views import change
 
 
 def database_ready():
@@ -44,7 +47,18 @@ async def health(request):
                   status=200 if db and events else 503)
 
 
+
 urlpatterns = [
+    path("billing/revenue/", revenue, name="revenue"),
+    path("billing/", billing.desk, name="billing"),
+    path("billing/shifts/", billing.shifts, name="shifts"),
+    path("billing/orders/<int:order_id>/<str:action>/", billing.order_action, name="billing-order"),
+    path("billing/clean/<str:table>/", billing.clean, name="clean"),
+    path("billing/requests/<int:pk>/<str:action>/", billing.decision, name="billing-decision"),
+    path("billing/bills/<int:pk>/", billing.bill, name="bill"),
+    path("billing/bills/<int:pk>/qr/", billing.qr, name="bill-qr"),
+    path("billing/bills/<int:pk>/xml/", billing.invoice_xml, name="invoice-xml"),
+    path("billing/bills/<int:pk>/print/", billing.receipt, name="receipt"),
     path("", health),
     path("kitchen/", kitchen.board, {"role": "BEP"}, name="kitchen"),
     path("approvals/", kitchen.board, {"role": "QUAN_LY"}, name="approvals"),

@@ -19,6 +19,9 @@ class BienBanChotCa(models.Model):
     tong_giam_gia = models.DecimalField(max_digits=12, decimal_places=0)
     so_hoa_don_da_thu = models.IntegerField()
     tien_mat_thuc_dem = models.DecimalField(max_digits=12, decimal_places=0)
+    hoan_tien_mat = models.PositiveBigIntegerField(default=0)
+    hoan_chuyen_khoan = models.PositiveBigIntegerField(default=0)
+    hoan_giam_gia = models.PositiveBigIntegerField(default=0)
     chenh_lech = models.DecimalField(max_digits=12, decimal_places=0)
     ghi_chu = models.CharField(null=True, blank=True, max_length=255)
 

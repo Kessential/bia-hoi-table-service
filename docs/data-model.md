@@ -762,3 +762,9 @@ kết quả cũ. Các chức năng nghiệp vụ chỉ được thêm bản ghi 
 ### UC08 (P5)
 
 `luot_doi_ban` lưu mã xác nhận UUID, nhân viên và lựa chọn bàn/order cùng giao dịch BR14. Gửi lại đúng mã và nội dung trả về kết quả thành công ban đầu. `chi_tiet_order.ma_order_nguon` là FK nullable tới order ban đầu khi chuyển dòng do gộp. Dòng chưa qua gộp dùng `ma_order` làm nguồn. Hai migration bổ sung cột và bảng, giữ nguyên dòng cũ. Phiếu gửi bếp tiếp tục dùng khóa order và mã gửi ban đầu.
+
+### P6 — tiền khách đưa và hoàn tiền khác ca
+
+Migration `billing.0002_tien_khach_dua` thêm `hoa_don.tien_khach_dua` để in tiền thừa và đối chiếu POST gửi lại. Bản ghi cũ giữ NULL. `tien_mat` là tiền mặt thực thu sau trả thừa. Lượt dùng tính từ hóa đơn Đã thanh toán dưới khóa chương trình. Hủy được duyệt giải phóng lượt và giữ mã trên bản cũ.
+
+Migration `reports.0002_hoan_khac_ca` thêm `hoan_tien_mat`, `hoan_chuyen_khoan`, `hoan_giam_gia` mặc định 0. Giữ các ràng buộc số thu không âm. D4 ghi điều chỉnh theo thời điểm duyệt hủy, quy về thu ngân trên hóa đơn. Chênh lệch bằng thực đếm trừ quỹ đầu, trừ tiền mặt thu trong ca còn hiệu lực tại cuối ca, cộng tiền hoàn khác ca. Biên bản cũ giữ nguyên khi hủy muộn.

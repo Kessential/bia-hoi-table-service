@@ -1,0 +1,480 @@
+from uuid import uuid4
+
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.test import TestCase, TransactionTestCase
+
+from apps.accounts.models import NhanVien
+from apps.accounts.tests import seed
+from apps.billing import services as svc
+from apps.billing.models import HoaDon
+from apps.menu.models import MonAn
+from apps.orders.models import ChiTietOrder
+from apps.orders.services import open_table, send_items
+from apps.tables.models import Ban
+from apps.tables.services import change_tables
+
+
+class DecisionTable(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        seed()
+        cls.waiter, cls.cashier, cls.manager = [
+            NhanVien.objects.get(ma_vai_tro_id=role) for role in ("PHUC_VU", "THU_NGAN", "QUAN_LY")
+        ]
+        cls.order = open_table(cls.waiter, "B03", 2)
+        sub = open_table(cls.waiter, "B06", 1)
+        change_tables(cls.waiter, "merge", "B03", cls.order.pk, [("B06", sub.pk)])
+
+    def line(self, state):
+        (pk,) = send_items(
+            self.waiter, self.order.pk, str(uuid4()), [(MonAn.objects.first().pk, "", 1)]
+        )["lines"]
+        ChiTietOrder.objects.filter(pk=pk).update(trang_thai=state, don_gia=1007000)
+        return pk
+
+    def draft(self):
+        self.line("DA_PHUC_VU")
+        svc.queue(self.waiter, self.order.pk)
+        return svc.draft(self.cashier, self.order.pk)
+
+    def test_r1(self):
+        line = self.line("CHO")
+        for state in ("CHO", "DANG_LAM", "XONG"):
+            ChiTietOrder.objects.filter(pk=line).update(trang_thai=state)
+            with self.assertRaises(ValidationError):
+                svc.queue(self.waiter, self.order.pk)
+        ChiTietOrder.objects.filter(pk=line).update(trang_thai="DA_PHUC_VU")
+        svc.queue(self.waiter, self.order.pk)
+        bill = svc.draft(self.cashier, self.order.pk)
+        ChiTietOrder.objects.filter(pk=line).update(trang_thai="XONG")
+        for operation in (
+            lambda: svc.draft(self.cashier, self.order.pk),
+            lambda: svc.pay(self.cashier, bill.pk, "TIEN_MAT", 2000000, 0),
+        ):
+            with self.assertRaises(ValidationError):
+                operation()
+        bill.refresh_from_db()
+        self.assertEqual(bill.trang_thai, "TAM_TINH")
+
+    def test_r2_tc10_1(self):
+        self.assertEqual((svc.dong("12.49"), svc.dong("12.50")), (12, 13))
+        bill = self.draft()
+        svc.discount(self.cashier, bill.pk, 100700)
+        bill.refresh_from_db()
+        self.assertEqual(
+            (bill.phi_phuc_vu, bill.giam_gia, bill.vat, bill.tong_tien),
+            (50350, 100700, 76532, 1033182),
+        )
+        self.assertEqual(svc.divide(bill, 4), [258295] * 3 + [258297])
+
+    def test_r3(self):
+        bill = self.draft()
+        req = svc.discount(self.cashier, bill.pk, 100701)
+        bill.refresh_from_db()
+        self.assertEqual(bill.giam_gia, 0)
+        svc.decide(self.manager, req.pk, False, "Không đủ điều kiện")
+        bill.refresh_from_db()
+        self.assertEqual(bill.giam_gia, 0)
+        req = svc.discount(self.cashier, bill.pk, 100701)
+        svc.decide(self.manager, req.pk, True, "Đồng ý")
+        bill.refresh_from_db()
+        self.assertEqual(bill.giam_gia, 100701)
+
+    def test_r4_tc06_4(self):
+        bill = self.draft()
+        with self.assertRaises(PermissionDenied):
+            svc.pay(self.waiter, bill.pk, "TIEN_MAT", 2000000, 0)
+        for _ in range(2):
+            svc.pay(self.cashier, bill.pk, "TIEN_MAT", 2000000, 0)
+        self.assertEqual(HoaDon.objects.filter(trang_thai="DA_THANH_TOAN").count(), 1)
+        with self.assertRaises(ValidationError):
+            svc.discount(self.cashier, bill.pk, 100)
+        req = svc.request_void(self.cashier, bill.pk, "Sai phương thức")
+        svc.decide(self.manager, req.pk, True, "Đã kiểm tra")
+        bill.refresh_from_db()
+        self.assertEqual(bill.trang_thai, "DA_HUY")
+        self.clean_group()
+
+    def clean_group(self):
+        for table in ["B03", "B06"]:
+            self.assertEqual(Ban.objects.get(pk=table).trang_thai, "DANG_DON")
+            self.client.force_login(self.waiter)
+            self.assertEqual(self.client.post(f"/billing/clean/{table}/").status_code, 302)
+            self.assertEqual(Ban.objects.get(pk=table).trang_thai, "TRONG")
+
+    def no_charge(self, actor):
+        for approve in (False, True):
+            req = svc.request_close(actor, self.order.pk, "Đóng không thu")
+            svc.decide(self.manager, req.pk, approve, "Đã kiểm tra")
+            self.order.refresh_from_db()
+            self.assertEqual(self.order.trang_thai, "DONG_KHONG_THU_TIEN" if approve else "DANG_MO")
+            if not approve:
+                expected = "CO_KHACH" if actor == self.waiter else "CHO_THANH_TOAN"
+                self.assertEqual(self.order.ma_ban.trang_thai, expected)
+                self.assertEqual(Ban.objects.get(pk="B06").trang_thai, "DA_GOP")
+        self.assertIsNone(self.order.tien_that_thu)
+        self.assertFalse(HoaDon.objects.exists())
+        self.clean_group()
+
+    def test_r5(self):
+        for state in ("DA_HUY", "HET_MON", "MIEN_PHI"):
+            self.line(state)
+        svc.queue(self.waiter, self.order.pk)
+        self.no_charge(self.cashier)
+
+    def test_r6(self):
+        self.no_charge(self.waiter)
+
+    def test_hand_calculation_and_split_quantities(self):
+        prices = [85000, 165000, 320000, 28000, 95000, 45000, 45000]
+        quantities = [1, 1, 1, 4, 2, 1, 2]
+        assigned = [0, 0, 1, 2, 2, 0, 1]
+        groups = [[], []]
+        for price, quantity, first in zip(prices, quantities, assigned):
+            key = self.line("DA_PHUC_VU")
+            ChiTietOrder.objects.filter(pk=key).update(don_gia=price, so_luong=quantity)
+            for group, count in zip(groups, (first, quantity - first)):
+                if count:
+                    group.append((key, count))
+        self.line("DA_HUY")
+        self.line("MIEN_PHI")
+        self.order.so_khach = 4
+        self.order.save(update_fields=["so_khach"])
+        svc.queue(self.waiter, self.order.pk)
+        bill = svc.draft(self.cashier, self.order.pk)
+        svc.discount(self.cashier, bill.pk, code="KM10")
+        bill.refresh_from_db()
+        self.assertEqual(bill.tong_tien, 1033182)
+        self.assertEqual(svc.divide_items(bill, groups), [626886, 406296])
+        with self.assertRaises(ValidationError):
+            svc.divide_items(bill, groups[:1])
+        with self.assertRaises(ValidationError):
+            svc.pay(self.cashier, bill.pk, "KET_HOP", 500001, 533182)
+        paid = svc.pay(self.cashier, bill.pk, "KET_HOP", 500000, 533182)
+        self.assertEqual((paid.tien_mat, paid.chuyen_khoan), (500000, 533182))
+
+    def test_rollback_retry_and_reprint(self):
+        from unittest.mock import patch
+
+        bill = self.draft()
+        with (
+            patch("apps.billing.services.record_event", side_effect=RuntimeError("Lỗi ghi nhật ký")),
+            self.assertRaises(RuntimeError),
+        ):
+            svc.pay(self.cashier, bill.pk, "TIEN_MAT", 2000000, 0)
+        bill.refresh_from_db()
+        self.order.refresh_from_db()
+        self.assertEqual((self.order.trang_thai, bill.trang_thai), ("DANG_MO", "TAM_TINH"))
+        self.assertEqual(Ban.objects.get(pk="B06").trang_thai, "DA_GOP")
+        self.client.force_login(self.waiter)
+        url = f"/billing/bills/{bill.pk}/"
+        self.assertEqual(self.client.post(url, {"action": "pay"}).status_code, 403)
+        self.client.force_login(self.cashier)
+        data = {
+            "action": "pay",
+            "method": "TIEN_MAT",
+            "cash": 2000000,
+            "transfer": 0,
+            "expected": bill.tong_tien,
+        }
+        for _ in range(2):
+            self.assertRedirects(self.client.post(url, data), url + "print/")
+            self.assertContains(self.client.get(url + "print/"), "Tiền thừa")
+        with self.assertRaises(ValidationError):
+            svc.pay(self.cashier, bill.pk, "TIEN_MAT", 2000001, 0)
+
+    def test_loss_and_return_to_service(self):
+        bill = self.draft()
+        svc.resume(self.cashier, self.order.pk)
+        bill.refresh_from_db()
+        self.assertEqual(bill.trang_thai, "DA_HUY")
+        svc.queue(self.waiter, self.order.pk)
+        req = svc.request_close(self.waiter, self.order.pk, "Khách rời quán", loss=True)
+        svc.decide(self.manager, req.pk, True, "Đã xác minh")
+        self.order.refresh_from_db()
+        self.assertEqual(
+            (self.order.trang_thai, self.order.tien_that_thu), ("BO_VE", bill.tong_tien)
+        )
+        self.clean_group()
+
+    def test_void_refund_next_shift_and_replace(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from apps.billing.models import KhuyenMai
+        from apps.reports.models import BienBanChotCa, HoaDonHuyTrongCa
+        from apps.reports.services import shift
+
+        start = timezone.now() - timedelta(minutes=5)
+        promo = KhuyenMai.objects.get(ma_chuong_trinh="KM10")
+        promo.so_khach_toi_thieu, promo.so_luot_toi_da, promo.dung_mot_lan = 1, 1, True
+        promo.save()
+        bill = self.draft()
+        svc.discount(self.cashier, bill.pk, code="KM10")
+        svc.pay(self.cashier, bill.pk, "TIEN_MAT", 1100000, 0)
+        end = timezone.now()
+        args = (self.cashier.pk, start, end, 2000000, 3033182)
+        with self.assertRaises(PermissionDenied):
+            shift(self.cashier, *args, confirm=True)
+        first = shift(self.manager, *args, confirm=True)
+        self.assertEqual(first.chenh_lech, 0)
+        self.assertEqual(shift(self.manager, *args, confirm=True).pk, first.pk)
+        req = svc.request_void(self.cashier, bill.pk, "Sai phương thức")
+        with self.assertRaises(ValidationError):
+            svc.decide(self.manager, req.pk, True, "")
+        svc.decide(self.manager, req.pk, False, "Chưa xác minh")
+        bill.refresh_from_db()
+        self.assertEqual(bill.trang_thai, "DA_THANH_TOAN")
+        req = svc.request_void(self.cashier, bill.pk, "Đã xác minh")
+        for _ in range(2):
+            svc.decide(self.manager, req.pk, True, "Hủy để lập thay")
+        second = shift(
+            self.manager, self.cashier.pk, end, timezone.now(), 3033182, 2000000, confirm=True
+        )
+        self.assertEqual((second.hoan_tien_mat, second.chenh_lech), (1033182, 0))
+        self.assertEqual(HoaDonHuyTrongCa.objects.filter(ma_bien_ban=second).count(), 1)
+        self.assertEqual(BienBanChotCa.objects.get(pk=first.pk).tien_mat_he_thong, 1033182)
+        self.clean_group()
+        new = open_table(self.waiter, "B03", 1)
+        replacement = svc.replace(self.cashier, bill.pk)
+        self.assertEqual(svc.replace(self.cashier, bill.pk).pk, replacement.pk)
+        svc.discount(self.cashier, replacement.pk, code="KM10")
+        svc.pay(self.cashier, replacement.pk, "CHUYEN_KHOAN", 0, 1033182)
+        new.refresh_from_db()
+        self.assertEqual((new.trang_thai, new.ma_ban.trang_thai), ("DANG_MO", "CO_KHACH"))
+
+    def test_voucher_conditions_and_final_recheck(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from apps.billing.models import KhuyenMai
+
+        promo = KhuyenMai.objects.get(ma_chuong_trinh="KM10")
+        bill = self.draft()
+        today = timezone.localdate()
+        for field, invalid, reset in (
+            ("so_khach_toi_thieu", 10, 1),
+            ("don_toi_thieu", 2000000, 0),
+            ("tu_ngay", today + timedelta(days=1), today - timedelta(days=2)),
+            ("den_ngay", today - timedelta(days=1), None),
+            (
+                "gio_ap_dung",
+                "00:01–00:02" if timezone.localtime().hour != 0 else "14:00–17:00",
+                None,
+            ),
+        ):
+            setattr(promo, field, invalid)
+            promo.save()
+            with self.assertRaises(ValidationError):
+                svc.discount(self.cashier, bill.pk, code="KM10")
+            setattr(promo, field, reset)
+            promo.save()
+        svc.discount(self.cashier, bill.pk, code="KM10")
+        with self.assertRaises(ValidationError):
+            svc.discount(self.cashier, bill.pk, code="KM10")
+        promo.den_ngay = today - timedelta(days=1)
+        promo.save()
+        with self.assertRaises(ValidationError):
+            svc.pay(self.cashier, bill.pk, "TIEN_MAT", 1100000, 0)
+        bill.refresh_from_db()
+        self.assertEqual(bill.trang_thai, "TAM_TINH")
+        svc.remove_discount(self.cashier, bill.pk)
+        bill.refresh_from_db()
+        self.assertEqual(bill.giam_gia, 0)
+
+    def test_last_voucher_refund_and_withdraw(self):
+        from unittest.mock import patch
+
+        from apps.billing.models import KhuyenMai
+
+        promo = KhuyenMai.objects.get(ma_chuong_trinh="KM10")
+        promo.so_khach_toi_thieu, promo.so_luot_toi_da, promo.dung_mot_lan = 1, 1, True
+        promo.save()
+        bill = self.draft()
+        req = svc.discount(self.cashier, bill.pk, 200000)
+        svc.withdraw(self.cashier, req.pk, "Khách đổi ý")
+        self.assertEqual(svc.decide(self.manager, req.pk, True, "Đồng ý").trang_thai, "DA_HUY")
+        svc.discount(self.cashier, bill.pk, code="KM10")
+        svc.pay(self.cashier, bill.pk, "TIEN_MAT", 1100000, 0)
+        other = open_table(self.waiter, "A02", 2)
+        (key,) = send_items(
+            self.waiter, other.pk, str(uuid4()), [(MonAn.objects.first().pk, "", 1)]
+        )["lines"]
+        ChiTietOrder.objects.filter(pk=key).update(trang_thai="DA_PHUC_VU")
+        svc.queue(self.waiter, other.pk)
+        second = svc.draft(self.cashier, other.pk)
+        req = svc.request_void(self.cashier, bill.pk, "Sai phương thức")
+        with (
+            patch("apps.billing.services.record_event", side_effect=RuntimeError),
+            self.assertRaises(RuntimeError),
+        ):
+            svc.decide(self.manager, req.pk, True, "Xác nhận")
+        with self.assertRaisesMessage(ValidationError, "hết lượt"):
+            svc.discount(self.cashier, second.pk, code="KM10")
+        svc.decide(self.manager, req.pk, True, "Xác nhận")
+        svc.discount(self.cashier, second.pk, code="KM10")
+
+    def test_tc06_4_http_no_charge(self):
+        from apps.approvals.models import YeuCauDuyet
+
+        self.line("DA_HUY")
+        order_url = f"/billing/orders/{self.order.pk}/"
+        self.client.force_login(self.waiter)
+        self.assertEqual(self.client.post(order_url + "queue/").status_code, 302)
+        self.client.force_login(self.cashier)
+        self.assertEqual(
+            self.client.post(order_url + "close/", {"reason": "Đã hủy hết"}).status_code, 302
+        )
+        req = YeuCauDuyet.objects.get(ma_order=self.order)
+        self.client.force_login(self.manager)
+        for _ in range(2):
+            self.assertEqual(
+                self.client.post(
+                    f"/billing/requests/{req.pk}/approve/", {"reason": "Đã kiểm tra"}
+                ).status_code,
+                302,
+            )
+        self.client.force_login(self.waiter)
+        for table in ["B03", "B06"]:
+            self.assertEqual(self.client.post(f"/billing/clean/{table}/").status_code, 302)
+            self.assertEqual(Ban.objects.get(pk=table).trang_thai, "TRONG")
+        self.assertFalse(HoaDon.objects.exists())
+
+    def test_qr_company_and_statistics(self):
+        from apps.billing.vietqr import payload
+
+        bill = self.draft()
+        self.client.force_login(self.cashier)
+        url = f"/billing/bills/{bill.pk}/"
+        with self.settings(VIETQR_BANK_BIN="000000", VIETQR_ACCOUNT="0000000000"):
+            result = self.client.get(url + "qr/", {"amount": 533182})
+            self.assertEqual(result["Content-Type"], "image/svg+xml")
+            self.assertContains(result, "<svg")
+            data = payload("000000", "0000000000", 533182, "SENVIET HD0042 B05")
+            self.assertIn("5406533182", data)
+            self.assertIn("SENVIET HD0042 B05", data)
+        data = {
+            "action": "pay",
+            "method": "TIEN_MAT",
+            "cash": 2000000,
+            "transfer": 0,
+            "expected": bill.tong_tien,
+            "ma_so_thue": "0100000000",
+            "ten_doanh_nghiep": "Công ty demo",
+            "dia_chi_doanh_nghiep": "Hà Nội",
+            "email_nhan": "demo@example.invalid",
+        }
+        self.assertRedirects(self.client.post(url, data), url + "print/")
+        self.assertContains(self.client.get(url + "print/"), "Bản sao")
+        self.assertContains(self.client.get(url + "xml/"), "HoaDonDemo")
+        self.assertEqual(self.client.get("/billing/revenue/").status_code, 403)
+        self.client.force_login(self.manager)
+        self.assertEqual(self.client.get("/billing/revenue/").context["revenue"], bill.tong_tien)
+        req = svc.request_void(self.cashier, bill.pk, "Sai số")
+        svc.decide(self.manager, req.pk, True, "Đã kiểm tra")
+        self.assertEqual(self.client.get("/billing/revenue/").context["revenue"], 0)
+
+    def test_tc09_5_shift_example(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from apps.orders.models import Order
+        from apps.reports.services import shift
+
+        now = timezone.now()
+        draft = self.draft()
+        svc.discount(self.cashier, draft.pk, 100700)
+        svc.pay(self.cashier, draft.pk, "TIEN_MAT", 1100000, 0)
+        original = HoaDon.objects.get(ma_order=self.order)
+        req = svc.request_void(self.cashier, original.pk, "Sai phương thức")
+        svc.decide(self.manager, req.pk, True, "Đã xác minh")
+        for i in range(28):
+            order = Order.objects.create(
+                ma_ban_id="B03",
+                nguoi_mo=self.waiter,
+                so_khach=2,
+                thoi_gian_mo=now,
+                thoi_gian_dong=now,
+                trang_thai="DA_THANH_TOAN",
+            )
+            cash = 500000 if i < 27 else 1150000
+            transfer = 650000 if i < 27 else 1370000
+            discount = 50000 if i < 27 else 70000
+            HoaDon.objects.create(
+                ma_order=order,
+                thu_ngan=self.cashier,
+                thoi_gian_tt=now,
+                tien_mat=cash,
+                chuyen_khoan=transfer,
+                giam_gia=discount,
+                tong_tien=cash + transfer,
+                tien_mon=cash + transfer + discount,
+                phi_phuc_vu=0,
+                vat=0,
+                hinh_thuc_tt="KET_HOP",
+                trang_thai="DA_THANH_TOAN",
+            )
+        report = shift(
+            self.manager,
+            self.cashier.pk,
+            now - timedelta(seconds=1),
+            timezone.now(),
+            2000000,
+            16650000,
+            confirm=True,
+        )
+        self.assertEqual(
+            (
+                report.so_hoa_don_da_thu,
+                report.tien_mat_he_thong,
+                report.tong_chuyen_khoan,
+                report.tong_giam_gia,
+                report.chenh_lech,
+            ),
+            (28, 14650000, 18920000, 1420000, 0),
+        )
+        self.assertEqual(report.void_ids, [original.pk])
+        self.client.force_login(self.manager)
+        saved = self.client.get("/billing/shifts/", {"id": report.pk})
+        self.assertContains(saved, "Tổng hủy 1033182 đ")
+        self.assertContains(saved, "Cần có 16650000 đ")
+
+
+class CashierContention(TransactionTestCase):
+    def test_two_cashiers_one_receipt(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+
+        from django.db import connections
+
+        seed()
+        waiter = NhanVien.objects.get(ma_vai_tro_id="PHUC_VU")
+        cashier = NhanVien.objects.get(ma_vai_tro_id="THU_NGAN")
+        other = NhanVien.objects.create(
+            ma_vai_tro_id="THU_NGAN", ten_dang_nhap="tn2", ho_ten="TN hai", trang_thai="HOAT_DONG"
+        )
+        order = open_table(waiter, "B03", 2)
+        (line,) = send_items(waiter, order.pk, str(uuid4()), [(MonAn.objects.first().pk, "", 1)])[
+            "lines"
+        ]
+        ChiTietOrder.objects.filter(pk=line).update(trang_thai="DA_PHUC_VU")
+        svc.queue(waiter, order.pk)
+        bill = svc.draft(cashier, order.pk)
+        barrier = Barrier(2)
+
+        def attempt(actor):
+            try:
+                barrier.wait(timeout=10)
+                svc.pay(actor, bill.pk, "TIEN_MAT", 2000000, 0)
+                return True
+            except ValidationError:
+                return False
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(2) as pool:
+            self.assertCountEqual(pool.map(attempt, [cashier, other]), [False, True])
+        self.assertEqual(HoaDon.objects.filter(trang_thai="DA_THANH_TOAN").count(), 1)

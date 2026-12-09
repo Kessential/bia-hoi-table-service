@@ -61,3 +61,6 @@ LOGIN_URL = "/login/"
 TEMPLATES[0]["OPTIONS"] = {"context_processors": ["django.template.context_processors.request"]}
 
 KITCHEN_PRINTER_URI = os.getenv("KITCHEN_PRINTER_URI", "")
+
+VIETQR_BANK_BIN = os.getenv("VIETQR_BANK_BIN", "")
+VIETQR_ACCOUNT = os.getenv("VIETQR_ACCOUNT", "")
