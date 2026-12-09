@@ -37,7 +37,7 @@ DATABASES = {"default": {
 }}
 CHANNEL_LAYERS = {"default": {
     "BACKEND": "channels_redis.core.RedisChannelLayer",
-    "CONFIG": {"hosts": [os.environ["REDIS_URL"]]},
+    "CONFIG": {"hosts": [{"address": os.environ["REDIS_URL"], "socket_timeout": 15}]},
 }}
 
 INSTALLED_APPS += [
@@ -59,3 +59,5 @@ SESSION_COOKIE_AGE = 1800
 SESSION_COOKIE_HTTPONLY = True
 LOGIN_URL = "/login/"
 TEMPLATES[0]["OPTIONS"] = {"context_processors": ["django.template.context_processors.request"]}
+
+KITCHEN_PRINTER_URI = os.getenv("KITCHEN_PRINTER_URI", "")

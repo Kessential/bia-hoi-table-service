@@ -1,8 +1,6 @@
 import json
 from collections import defaultdict
 
-from asgiref.sync import async_to_sync
-from channels.layers import get_channel_layer
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
@@ -12,7 +10,8 @@ from apps.accounts.services import require_role
 from apps.menu.models import MonAn
 from apps.reservations.services import reconcile
 from apps.tables.models import Ban
-from .models import ChiTietOrder, LuotGuiBep, Order
+from .events import notify
+from .models import ChiTietOrder, LuotGuiBep, Order, TacVuDongMon
 
 
 @transaction.atomic
@@ -39,7 +38,7 @@ def open_table(actor, table_id, guests, ticket_id=""):
 
 
 @transaction.atomic
-def send_items(actor, order_id, token, items):
+def send_items(actor, order_id, token, items, operation=None, source=None):
     actor = require_role(actor, states.MaVaiTro.PHUC_VU)
     table_id = Order.objects.values_list("ma_ban_id", flat=True).get(pk=order_id)
     table = Ban.objects.select_for_update().get(pk=table_id)
@@ -51,7 +50,9 @@ def send_items(actor, order_id, token, items):
             raise ValidationError("Số lượng không hợp lệ.")
     if not quantities:
         raise ValidationError("Chọn ít nhất một món.")
-    payload = json.dumps(items)
+    if bool(operation) != (source is not None):
+        raise ValidationError("Lượt thay thế cần cả mã thao tác và mã dòng gốc.")
+    payload = json.dumps({"items": items, "operation": operation, "source": source} if operation else items)
     previous = LuotGuiBep.objects.filter(ma_order=order, ma_gui=token).first()
     if previous:
         if previous.nguoi_gui_id != actor.pk or previous.noi_dung_gui != payload:
@@ -59,15 +60,32 @@ def send_items(actor, order_id, token, items):
         return json.loads(previous.ket_qua)
     if (order.ma_ban_id != table.pk or order.trang_thai != states.Orders.DANG_MO
             or table.trang_thai != states.Ban.CO_KHACH):
-        raise ValidationError("Cần mở bàn trước khi gọi món.")
-    dishes = MonAn.objects.select_related("ma_danh_muc").select_for_update().filter(
+        raise ValidationError("Xung đột: order đã đóng hoặc bàn không còn phục vụ. Kiểm tra lại lượt gửi.", code="closed")
+    op = None
+    if operation:
+        op = TacVuDongMon.objects.select_related("ma_chi_tiet").filter(
+            pk=operation, ma_order=order, ma_chi_tiet_id=source, nguoi_gui=actor).first()
+        if not op or len(items) != 1:
+            raise ValidationError("Liên kết thao tác và dòng gốc không hợp lệ.")
+        data = json.loads(op.noi_dung)
+        state = op.ma_chi_tiet.trang_thai
+        if (json.loads(op.ket_qua).get("duplicate")
+                or not ((data["action"] == "exchange" and state == "DA_HUY")
+                        or (data["action"] == "free" and state == "MIEN_PHI"))
+                or (op.ma_yeu_cau_id and op.ma_yeu_cau.trang_thai != "DA_DUYET")
+                or items[0][2] != data["quantity"]):
+            raise ValidationError("Thao tác chưa đủ điều kiện gửi món thay thế.")
+    dishes = MonAn.objects.select_related("ma_danh_muc").select_for_update(no_key=True).filter(
         pk__in=[dish for dish, note in quantities]
-    ).order_by("ma_danh_muc_id", "pk")
+    ).order_by("pk")
     menu = {dish.pk: dish for dish in dishes}
-    result = {"lines": [], "warnings": [], "rows": []}
+    result = {"lines": [], "warnings": [], "rows": [], "table": table.pk}
     now = timezone.now()
     for (key, note), count in quantities.items():
         dish = menu.get(key)
+        if op and op.ma_dong_thay_the_id:
+            result["rows"].append({"dish": key, "existing": op.ma_dong_thay_the_id})
+            continue
         if not dish or dish.het_mon or not dish.dang_ban or not dish.ma_danh_muc.dang_ban:
             name = dish.ten_mon if dish else str(key)
             warning = f"{name} đã hết hoặc ngừng bán."
@@ -75,15 +93,16 @@ def send_items(actor, order_id, token, items):
             result["rows"].append({"dish": key, "warning": warning})
             continue
         line = ChiTietOrder.objects.create(
-            ma_order=order, ma_mon=dish, don_gia=dish.don_gia, so_luong=count,
+            ma_order=order, ma_mon=dish, ma_chi_tiet_cu_id=source if op else None, don_gia=dish.don_gia, so_luong=count,
             ghi_chu=note, nguoi_goi=actor, thoi_gian_goi=now, trang_thai=states.ChiTietOrder.CHO,
         )
+        if op:
+            op.ma_dong_thay_the = line
+            op.save(update_fields=["ma_dong_thay_the"])
         result["lines"].append(line.pk)
-        result["rows"].append({"dish": key, "line": line.pk})
+        result["rows"].append({"dish": key, "line": line.pk, "name": dish.ten_mon, "quantity": count, "note": note})
     LuotGuiBep.objects.create(ma_order=order, ma_gui=token, nguoi_gui=actor,
                               noi_dung_gui=payload, ket_qua=json.dumps(result))
     if result["lines"]:
-        transaction.on_commit(lambda: async_to_sync(get_channel_layer().group_send)(
-            "kitchen", {"type": "order.items", "lines": result["lines"], "order": order.pk}
-        ), robust=True)
+        notify(order.pk, result["lines"])
     return result

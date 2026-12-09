@@ -12,6 +12,11 @@ article,fieldset,.panel{background:white;border:1px solid #c2ccc6;border-radius:
 .CHO_THANH_TOAN{border-top:6px solid #d76b24}.DANG_DON{border-top:6px solid #747474}.DA_GOP{border-top:6px solid #865697}
 .errorlist,[role=alert]{color:#923020}article p{margin-bottom:.5rem}form p input,form p select{width:min(100%,30rem)}
 .booking{display:block;padding:.5rem;color:#193d33}.DA_XAC_NHAN{background:#fff1b9}.DA_CHECK_IN{background:#cdeadd}.KHONG_DEN{background:#ffe0bc}.DA_HUY{background:#e9e9e9}
+[data-line]{border-inline-start:5px solid #707a75}[data-state="CHO"]{border-color:#927000}
+[data-state="DANG_LAM"]{border-color:#b85920}[data-state="XONG"]{border-color:#247348}
+[data-state="DA_PHUC_VU"]{border-color:#347590}[data-state="DA_HUY"] strong{text-decoration:line-through}
+#board section{margin-block:1rem}#board form button{border:1px solid #365e4d;border-radius:.45rem;background:#f5faf7;padding:.4rem .7rem;margin:.3rem .2rem .2rem 0}
+#board form label{margin-block:.35rem}#feedback:empty{display:none}
 </style></head><body><header class="p-3 d-flex flex-wrap align-items-center gap-3"><a href="/work/">Khu vực làm việc</a>
-<a href="{% url 'floor' %}">Sơ đồ bàn</a>{% if request.user.ma_vai_tro_id == 'LE_TAN' %}<a href="{% url 'calendar' %}">Lịch đặt bàn</a>{% endif %}
+{% if request.user.ma_vai_tro_id == 'PHUC_VU' or request.user.ma_vai_tro_id == 'LE_TAN' %}<a href="{% url 'floor' %}">Sơ đồ bàn</a>{% endif %}{% if request.user.ma_vai_tro_id == 'LE_TAN' %}<a href="{% url 'calendar' %}">Lịch đặt bàn</a>{% endif %}
 <span class="ms-auto">{{ request.user.ho_ten }}</span></header><main>{% block content %}{% endblock %}</main></body></html>

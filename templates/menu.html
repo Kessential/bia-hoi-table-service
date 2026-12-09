@@ -1,6 +1,6 @@
 {% extends "service.html" %}{% load static %}{% block content %}<h1>Gọi món · {{ order.ma_ban_id }}</h1>
 <p>Order #{{ order.pk }} · {{ order.so_khach }} khách</p><h2 class="h4">Món đã gọi</h2>
-<ul>{% for line in lines %}<li>{{ line.ma_mon.ten_mon }} × {{ line.so_luong }} · {{ line.ghi_chu|default:"" }} {{ line.get_trang_thai_display }}</li>{% empty %}<li>Chưa có món.</li>{% endfor %}</ul>
+{% include "live_board.html" %}
 {% regroup dishes by ma_danh_muc as categories %}
 <div class="d-flex flex-wrap gap-3"><label>Tìm tên hoặc mã món <input id="search" type="search"></label>
 <label>Danh mục <select id="category"><option value="">Tất cả</option>{% for group in categories %}<option value="{{ group.grouper.pk }}">{{ group.grouper.ten_danh_muc }}</option>{% endfor %}</select></label></div><div class="cards my-3">

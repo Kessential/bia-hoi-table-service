@@ -752,3 +752,9 @@ kết quả cũ. Các chức năng nghiệp vụ chỉ được thêm bản ghi 
 - BR01, BR07 có unique index có điều kiện. FR20 có khóa duy nhất theo thu ngân và khoảng ca. Có index cho FK, thời gian/đối tượng nhật ký và cặp bàn, giờ đến trên phiếu. Trạng thái và nhãn nằm ở apps/states.py. Quy tắc chuyển giữa hai trạng thái thuộc service của UC tương ứng.
 - Migration 0001 của accounts tạo NhanVien. accounts.0002 và approvals.0002 hoàn thiện các FK phụ thuộc vòng. accounts.0003 thêm trigger chặn UPDATE/DELETE nhật ký. Mỗi app dữ liệu còn lại có một migration 0001.
 - Django tạo django_migrations, django_content_type, django_session, auth_permission, auth_group và auth_group_permissions. VaiTro quyết định quyền nghiệp vụ. Không cài admin hoặc PermissionsMixin. DB bàn giao còn có p1_probe của P1.
+
+### Dữ liệu P4 trong schema P2
+
+- `tac_vu_dong_mon` lưu nội dung đã xác nhận, trạng thái và số lượng ban đầu. Với UC13, kết quả lưu trạng thái và thời điểm đã ghi. Khi hủy một phần, kết quả có mã dòng gốc, số lượng ban đầu, số lượng hủy và mã dòng còn làm. Gửi lại trả thêm trạng thái hiện tại, quyết định và mã dòng thay thế nếu có.
+- UC05 vẫn đọc nội dung lượt P3 dạng danh sách. Lượt thay thế mang thêm mã thao tác và mã dòng gốc. Lượt P4 lưu số bàn và từng dòng đã nhận với tên món, số lượng, ghi chú tại lúc gửi để in lại sau khi tách. Với lượt P3, phiếu dựng số lượng và ghi chú từ nội dung gửi ban đầu.
+- Khi UC07 duyệt hủy, `nhat_ky_kiem_toan` có DUYET trên yêu cầu và HUY trên dòng món, cùng mã yêu cầu và lý do quyết định. Khi từ chối chỉ có TU_CHOI trên yêu cầu. Trạng thái MIEN_PHI loại dòng khỏi tiền món và giữ đơn giá lúc gọi cùng dấu giao nếu đã giao.

@@ -7,6 +7,7 @@ from django.db import DatabaseError, connection
 from django.shortcuts import render
 from django.urls import path
 from django.contrib.auth.views import LogoutView
+from apps.kitchen import views as kitchen
 from apps.orders import views as orders
 from apps.reservations import views as reservations
 from apps.accounts import views
@@ -44,6 +45,13 @@ async def health(request):
 
 urlpatterns = [
     path("", health),
+    path("kitchen/", kitchen.board, {"role": "BEP"}, name="kitchen"),
+    path("approvals/", kitchen.board, {"role": "QUAN_LY"}, name="approvals"),
+    path("orders/<int:order_id>/board/", kitchen.board, {"role": "PHUC_VU"}, name="service-board"),
+    path("orders/<int:order_id>/lines/<int:key>/", kitchen.update, {"kind": "line"}, name="line-action"),
+    path("kitchen/menu/<int:key>/", kitchen.update, {"kind": "stock"}, name="stock"),
+    path("approvals/<int:key>/", kitchen.update, {"kind": "decision"}, name="decision"),
+    path("orders/<int:order_id>/slips/<uuid:token>/", kitchen.slip, name="slip"),
     path("login/", views.Login.as_view(), name="login"),
     path("logout/", LogoutView.as_view(next_page="/login/"), name="logout"),
     path("password/", views.Change.as_view(), name="password"),

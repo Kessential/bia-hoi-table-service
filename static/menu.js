@@ -3,9 +3,10 @@ const key = batch.dataset.key;
 const notice = document.querySelector("#notice");
 const cards = [...document.querySelectorAll("[data-dish]")];
 let pending = JSON.parse(localStorage.getItem(key));
-let cart = pending?.items || [];
+let cart = pending?.items || JSON.parse(localStorage.getItem(key + ".draft") || "[]");
 let sending = false;
 function draw() {
+  localStorage.setItem(key + ".draft", JSON.stringify(cart));
   const list = document.querySelector("#cart");
   list.replaceChildren();
   let total = 0n;
@@ -37,14 +38,6 @@ function draw() {
   batch.querySelector("button").textContent = pending ? "Gửi lại lượt đã xác nhận" : "Xác nhận và gửi bếp";
 }
 for (const card of cards) {
-  const alternatives = card.querySelector(".alternatives");
-  if (alternatives) {
-    const available = cards.filter(other => other.dataset.category === card.dataset.category
-      && !other.querySelector(".add").disabled);
-    alternatives.textContent = available.length
-      ? "Cùng danh mục còn " + available.map(other => other.dataset.name).join(", ") + "."
-      : "Danh mục này đã hết món.";
-  }
   card.querySelector(".add").onclick = () => {
     if (pending) return;
     const input = card.querySelector(".qty");
@@ -57,6 +50,23 @@ for (const card of cards) {
     draw();
   };
 }
+function updateStock() {
+  for (const card of cards) {
+    const mark = document.querySelector('#stock-state [data-id="' + card.dataset.dish + '"]');
+    const out = !mark || mark.dataset.out === "1";
+    card.querySelector(".add").disabled = out || Boolean(document.querySelector("#closed-order"));
+    card.querySelector(".add").textContent = out ? "Hết món" : "Thêm vào lượt";
+  }
+  for (const card of cards) {
+    let hint = card.querySelector(".alternatives");
+    if (!hint) { hint = document.createElement("p"); hint.className = "alternatives"; card.append(hint); }
+    const choices = cards.filter(c => c.dataset.category === card.dataset.category && !c.querySelector(".add").disabled);
+    hint.textContent = !card.querySelector(".add").disabled ? "" : choices.length
+      ? "Cùng danh mục còn " + choices.map(c => c.dataset.name).join(", ") : "Danh mục này đã hết món.";
+  }
+}
+document.addEventListener("stock-changed", updateStock);
+updateStock();
 function filterMenu() {
   const query = document.querySelector("#search").value.trim().toLocaleLowerCase("vi");
   const category = document.querySelector("#category").value;
@@ -68,7 +78,7 @@ function filterMenu() {
 document.querySelector("#search").oninput = filterMenu;
 document.querySelector("#category").onchange = filterMenu;
 async function send() {
-  if (sending || !cart.length) return;
+  if (sending || pending?.conflict || !cart.length) return;
   if (!pending) {
     pending = {token:crypto.randomUUID(), items:cart};
     localStorage.setItem(key, JSON.stringify(pending));
@@ -87,19 +97,23 @@ async function send() {
     const result = await response.json();
     if (!response.ok) {
       notice.textContent = result.error || "Chưa nhận được kết quả.";
-      if ([400,409].includes(response.status)) {
+      if (result.code === "closed") {
+        pending.conflict = result.error;
+        localStorage.setItem(key, JSON.stringify(pending));
+      } else if ([400,409].includes(response.status)) {
         localStorage.removeItem(key); pending = null; draw();
       }
       return;
     }
     sessionStorage.setItem(key, ["Đã ghi " + result.lines.length + " dòng Chờ.", ...result.warnings].join(" "));
     localStorage.removeItem(key);
+    localStorage.removeItem(key + ".draft");
     location.reload();
   } catch { notice.textContent = "Chưa nhận được phản hồi. Đang giữ lượt để gửi lại."; }
   finally { sending = false; }
 }
 batch.onsubmit = e => { e.preventDefault(); send(); };
-notice.textContent = sessionStorage.getItem(key) || "";
+notice.textContent = pending?.conflict || sessionStorage.getItem(key) || "";
 sessionStorage.removeItem(key);
 draw();
 if (pending) send();

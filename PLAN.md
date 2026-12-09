@@ -2,7 +2,7 @@
 
 **Bản 1 · 08/12/2026 · Người triển khai là Khánh (TV5)**
 
-**Trạng thái hiện tại:** P0 hoàn thành ngày 09/12/2026. Đã lập [ma trận](docs/traceability.md), [ánh xạ dữ liệu](docs/data-model.md) và [quyết định](docs/decisions.md). Khánh đã chốt các điểm nghiệp vụ cho demo. P1 hoàn thành ngày 09/12/2026. P2 đạt tiêu chí kỹ thuật ngày 09/12/2026. P3 đạt tiêu chí kỹ thuật ngày 09/12/2026, chờ TV1/TV2 nghiệm thu. Xem mục 7 và 12.
+**Trạng thái hiện tại:** P0 hoàn thành ngày 09/12/2026. Đã lập [ma trận](docs/traceability.md), [ánh xạ dữ liệu](docs/data-model.md) và [quyết định](docs/decisions.md). Khánh đã chốt các điểm nghiệp vụ cho demo. P1 hoàn thành ngày 09/12/2026. P2 đạt tiêu chí kỹ thuật ngày 09/12/2026. P3 đạt tiêu chí kỹ thuật ngày 09/12/2026, chờ TV1/TV2 nghiệm thu. P4 đạt tiêu chí kỹ thuật ngày 09/12/2026, chờ TV3 nghiệm thu. Xem mục 7, 8 và 12.
 
 ## 1. Cách dùng với Claude Code hoặc Codex
 
@@ -144,11 +144,13 @@ podman compose exec web python manage.py test
 
 ## 8. P4 — Bếp, phục vụ và phê duyệt
 
-- [ ] TV3 xác nhận luồng Chờ → Đang làm → Xong → Đã phục vụ. Kiểm tra đúng người được chuyển từng bước. Cập nhật màn hình bếp và phục vụ theo thời gian thực.
-- [ ] BR11 xử lý báo hết và mở bán lại. Phân biệt trạng thái Hết món trên dòng cũ với khả năng gọi món mới.
-- [ ] BR04 cho hủy món Chờ theo quyền. Món Đang làm giữ nguyên khi chờ duyệt. Chặn hủy thông thường khi Xong hoặc Đã phục vụ. Xử lý miễn phí, đổi và làm lại theo UC. Giữ liên kết dòng cũ.
-- [ ] Tạo cơ chế phê duyệt dùng chung, chống duyệt hai lần, lưu người yêu cầu, người duyệt, thời điểm, lý do và kết quả.
-- [ ] NFR05 lưu tạm lượt gọi ở thiết bị, đề xuất IndexedDB. Giữ cùng mã gửi khi thử lại, tách theo nhân viên và order. Xóa bản chờ khi server xác nhận. Nếu order đã đóng, hiển thị xung đột. Chuẩn bị in phiếu bếp dự phòng.
+- [x] Đã kiểm thử luồng Chờ → Đang làm → Xong → Đã phục vụ. Kiểm tra đúng người được chuyển từng bước. Cập nhật màn hình bếp và phục vụ theo thời gian thực.
+- [x] BR11 xử lý báo hết và mở bán lại. Phân biệt trạng thái Hết món trên dòng cũ với khả năng gọi món mới.
+- [x] BR04 cho hủy món Chờ theo quyền. Món Đang làm giữ nguyên khi chờ duyệt. Chặn hủy thông thường khi Xong hoặc Đã phục vụ. Xử lý miễn phí, đổi và làm lại theo UC. Giữ liên kết dòng cũ.
+- [x] Tạo cơ chế phê duyệt dùng chung, chống duyệt hai lần, lưu người yêu cầu, người duyệt, thời điểm, lý do và kết quả.
+- [x] NFR05 lưu bản nháp và lượt xác nhận bằng localStorage trên thiết bị. Giữ cùng mã gửi khi thử lại, tách theo nhân viên và order. Xóa bản chờ khi server xác nhận. Nếu order đã đóng, hiển thị xung đột. Chuẩn bị in phiếu bếp dự phòng.
+
+- [ ] TV3 nghiệm thu MH20–22 và đối chiếu với phục vụ trên MH11.
 
 **Đạt khi** hai trình duyệt thấy cùng trạng thái, từ chối duyệt giữ đúng món, ngắt mạng sau khi server đã ghi rồi kết nối lại vẫn chỉ có một lượt gọi.
 
@@ -240,7 +242,8 @@ Chỉ đánh dấu hoàn thành sau khi có bằng chứng. Cập nhật ngay ph
 | P1 | Hoàn thành | Xem nhật ký cuối mục 12 |
 | P2 | Đạt tiêu chí kỹ thuật | Xem kết quả PostgreSQL và bàn giao bên dưới |
 | P3 | Đạt tiêu chí kỹ thuật, chờ nghiệm thu | Xem kiểm thử P3 cuối mục 12 |
-| P4–P7 | Chưa triển khai | Theo phụ thuộc mục 2 |
+| P4 | Đạt tiêu chí kỹ thuật, chờ TV3 nghiệm thu | [Kiểm thử P4](docs/traceability.md#kiem-thu-p4) |
+| P5–P7 | Chưa triển khai | Theo phụ thuộc mục 2 |
 
 Mẫu ghi cho mỗi phiên tiếp theo:
 
@@ -307,3 +310,19 @@ Bước tiếp theo khi Khánh giao P3 là §7, bắt đầu với phiếu đặ
 ### 09/12/2026 — Codex · main · Rà soát cuối P3
 
 Sửa MH02 ở apps/reservations/views.py và static/availability.js để bàn vừa đủ điều kiện xuất hiện lại sau khi đổi giờ trên form đã lọc. Bổ sung kiểm tra trong apps/reservations/tests.py cho mốc 120 phút. Kiểm tra JavaScript bằng Node xác nhận thêm lại bàn và khóa lựa chọn đã hết hiệu lực. Django check đạt, makemigrations --check --dry-run báo No changes detected, bộ test PostgreSQL P3/P2 đạt 26/26 trong 16,751 giây, smoke.py đạt. Khánh cho phép commit và push P3 lên main. TV1/TV2 còn nghiệm thu theo mục 7.
+
+### 09/12/2026 — Codex · main tại 0c322da · P4 đạt tiêu chí kỹ thuật
+
+- Đối chiếu báo cáo UC05/06/07/09/12/13/14, bảng 3.12–13, 3.18–19, nhật ký trang 147, hình 3.27–29, TC14-3, TC-TV3-01…16 và TC-NFR05. Kế hoạch nhóm mục 7, 9 và phân công TV3 mô tả luồng demo. Kế hoạch liệt kê miễn phí sau giao, báo cáo UC06 (4b) còn cho miễn phí khi Xong trước giao. Đã áp dụng D3 hiện có cho cả hai trường hợp và giữ dấu giao tương ứng.
+- Thêm dịch vụ, forms, HTTP, WebSocket và test trong apps/kitchen, dịch vụ quyết định trong apps/approvals. Mở rộng UC05 trong apps/orders, config, static và templates cho MH10/11/20–22. Giao tác duyệt hủy ghi DUYET trên yêu cầu và HUY trên dòng theo trang 147. Dùng lại schema P2 và hàng đợi theo nhân viên/order bằng localStorage của P3. Hướng dẫn chạy và cấu hình in ở [README](README.md#chạy-demo-p4), dữ liệu JSON tại [ánh xạ](docs/data-model.md), ca kiểm tra tại [ma trận P4](docs/traceability.md#kiem-thu-p4).
+- `podman compose exec -T web python manage.py check` đạt. `showmigrations` cho thấy các migration hiện có đã áp dụng. `makemigrations --check --dry-run` báo No changes detected. Lệnh `podman compose exec -T web python manage.py test` đạt 40/40 trong 35,612 giây trên PostgreSQL (14 P4, 14 P3, 12 P2). Đã kiểm tra hai kết nối tranh cùng mã, quản lý quyết định đồng thời, hoàn tất tranh với duyệt hủy, báo hết tranh với tách dòng. Gây lỗi khi lưu thao tác và khi ghi nhật ký để kiểm tra rollback.
+- Firefox headless, ba hồ sơ riêng với Daphne, PostgreSQL và Redis. Giả lập mất phản hồi sau commit, chuyển riêng Firefox phục vụ sang ngoại tuyến 30 giây. Sau khi bật mạng, nhận kết quả bằng mã gửi cũ trong 32 ms ở lần đo này. DB thử có đúng 1 lượt. Quản lý từ chối lần đầu, duyệt hủy 1/3 ở yêu cầu sau. Bếp và phục vụ cùng hiển thị hai mã dòng với 1 phần Đã hủy và 2 phần Đã phục vụ. Phiếu dự phòng vẫn in nội dung ban đầu 3 phần. Có 2 yêu cầu và 2 quyết định.
+- Kịch bản Firefox độc lập thứ hai đi qua báo hết, mở lại, đổi món Chờ, duyệt miễn phí trước giao và gửi làm lại. DB thử cuối có 4 lượt, bốn dòng lần lượt Hết món, Đã hủy, Miễn phí và Chờ. Đã xem kết xuất MH11/20/22 và kiểm tra chiều rộng giao diện tablet. Lỗi URL nút thao tác trên MH20 phát hiện ở lượt thử đầu đã được sửa và kiểm tra lại. Test phiếu dự phòng nhận được nội dung UTF-8 bằng hàng đợi IPP mô phỏng. Chưa thử máy in hoặc tablet vật lý.
+- Đã restart riêng web để nạp bản P4. `python3 smoke.py` đạt với Bootstrap, PostgreSQL và Redis. DB demo trước/sau đều có p1_probe = 42, 5 nhân viên, 8 bàn, 5 món, 0 order, 0 phiếu đặt. DB kiểm thử được runner thu hồi. Không seed lại demo. Hai PDF ngoài Git, .env và .env.demo được bỏ qua. Chưa stage, commit hay push.
+- Bước tiếp theo của Khánh là cùng TV3 nghiệm thu mảng bếp và duyệt theo README, đối chiếu kết quả với TC-TV3 và thử máy in bếp thực tế nếu có. TV1/TV2 còn nghiệm thu P3. Chưa liên hệ thành viên nhóm.
+
+### 09/12/2026 — Codex · rà soát P4 trước khi đưa lên main
+
+- Sửa UC05 ở apps/orders/services.py để từ chối lượt thay thế thiếu một trong hai mã thao tác và dòng gốc. Test hồi quy xác nhận không phát sinh lượt hoặc dòng món. Sửa static/board.js để khi mất phản hồi UC14, bếp đọc lại trạng thái bán, tránh gửi lại lệnh cũ sau khi đồng nghiệp vừa mở bán lại. Kiểm tra JavaScript bằng Node cho cả báo hết, mở lại và gửi lại UC13.
+- Django check đạt, makemigrations --check --dry-run báo No changes detected. Bộ test PostgreSQL đạt 41/41 trong 178,844 giây, gồm 15 P4 và 26 hồi quy P2/P3. Smoke P1 đạt trước và sau bộ test. Các container đang dừng lúc bắt đầu đã được khởi động qua systemd người dùng để kiểm tra rồi dừng lại, giữ volume.
+- Khánh cho phép commit và push riêng P4. P4 chờ TV3 nghiệm thu, P3 chờ TV1/TV2. P5 có thể bắt đầu theo phụ thuộc mục 2 và phạm vi mục 9.

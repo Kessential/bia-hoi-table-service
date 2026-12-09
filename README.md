@@ -110,3 +110,24 @@ Kiểm tra tự động cả hai luồng bằng DB test PostgreSQL riêng:
 podman compose exec -T web python manage.py test apps.reservations apps.accounts
 python3 smoke.py
 ```
+
+## Chạy demo P4
+
+P4 dùng lại migration và bảng của P2. Trên môi trường P3 đang chạy, nạp code Python mới bằng `podman compose restart web`. Mở ba hồ sơ trình duyệt độc lập để đăng nhập phục vụ, bếp và quản lý.
+
+1. Phục vụ mở bàn từ MH10, thêm 3 phần cùng món và gửi bếp trên MH11. Bếp mở [Danh sách bếp](http://localhost:8000/kitchen/), có thể lọc theo bàn hoặc khu vực. Chọn **Bắt đầu làm** trên dòng Chờ.
+2. Phục vụ chọn số lượng hủy và nhập lý do ngay dưới dòng Đang làm. Quản lý vào [Duyệt yêu cầu về món](http://localhost:8000/approvals/), đối chiếu bàn, số lượng, lý do rồi duyệt hoặc từ chối. Khi duyệt hủy 1/3, bếp thấy dòng gốc Đã hủy 1 phần và dòng Đang làm 2 phần. Khi từ chối, phục vụ thấy lý do và số lượng đang làm vẫn giữ nguyên.
+3. Bếp chọn **Hoàn tất**. Phục vụ đối chiếu món và bàn rồi **Xác nhận đã giao**. Với món lỗi đang Xong hoặc Đã phục vụ, nhập lỗi và đề nghị miễn phí. Sau khi duyệt miễn phí, hoặc sau khi hủy hợp lệ để đổi món, phục vụ chọn món và xác nhận lượt gửi thay thế riêng. Hai dòng hiển thị mã liên kết.
+4. Bếp nhập lý do và **Báo hết**. Kiểm tra MH11 khóa món và gợi ý món cùng danh mục. Dòng Chờ chuyển Hết món, dòng Đang làm giữ nguyên. **Mở bán lại** rồi gọi lượt mới để đối chiếu với dòng Hết món cũ.
+5. Trên MH11, lượt đã xác nhận nằm trong bộ nhớ trình duyệt theo nhân viên và order. Sau khi nối mạng, giữ nguyên hồ sơ trình duyệt và tài khoản để tự tra lại lượt. Với order đã đóng, mở lại đường dẫn order để xem kết quả đã ghi hoặc thông báo xung đột.
+6. Trong **Phiếu bếp dự phòng**, mở đúng mã lượt. Trước khi làm, bếp đối chiếu bàn, mã gửi, mã dòng, số lượng và ghi chú. Khi MH20 kết nối lại, đối chiếu phần đã chế biến trên phiếu với trạng thái hiện hành.
+
+Phiếu có thể in bằng trình duyệt. Để phục vụ gửi phiếu trực tiếp từ server khi MH20 mất kết nối, cấu hình `KITCHEN_PRINTER_URI` trong môi trường web trỏ tới hàng đợi IPP hoặc IPPS nhận `text/plain` UTF-8 (ví dụ `ipp://may-in-bep:631/printers/bep`). Khi thay đổi `.env`, tạo lại riêng web bằng `podman compose up -d --no-deps --force-recreate web`. Sau khi bấm **Gửi tới máy in bếp**, nếu mất phản hồi, kiểm tra hàng đợi và mã lượt trước khi in lại.
+
+Chạy kiểm tra trên DB test PostgreSQL từ gốc repository.
+
+```bash
+podman compose exec -T web python manage.py test apps.kitchen
+podman compose exec -T web python manage.py test
+python3 smoke.py
+```

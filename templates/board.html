@@ -1,0 +1,8 @@
+{% extends "service.html" %}{% load static %}{% block content %}
+{% if order_id %}<h1>Theo dõi món</h1><a href="{% url 'menu-order' order_id %}">Gọi món</a>
+{% elif actor.ma_vai_tro_id == 'BEP' %}<h1>Danh sách bếp</h1>
+<form><label>Khu vực <select name="area"><option value="">Tất cả</option>{% for area in areas %}<option {% if area.ten_khu_vuc == request.GET.area %}selected{% endif %}>{{ area.ten_khu_vuc }}</option>{% endfor %}</select></label>
+<label>Bàn <select name="table"><option value="">Tất cả</option>{% for table in tables %}<option {% if table.pk == request.GET.table %}selected{% endif %}>{{ table.pk }}</option>{% endfor %}</select></label><button>Lọc danh sách</button></form>
+{% else %}<h1>Duyệt yêu cầu về món</h1>{% endif %}
+{% include "live_board.html" %}
+{% endblock %}

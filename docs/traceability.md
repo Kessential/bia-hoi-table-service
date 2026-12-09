@@ -11,17 +11,17 @@ Có 28 UC. Danh mục bỏ qua UC21. Giữ tách tiền dưới UC19/20, chốt 
 | BR14 | UC03 Đổi mật khẩu, từ chối mật khẩu cũ sai | Tất cả | chung | nhan_vien | P03 thử lại | TV5 | — |
 | BR01/BR02 | UC04 Mở bàn Trống hoặc đúng phiếu đã check-in → Có khách, một order mở | PV | 10 | ban, orders | 01-1…2,02-1…4 | TV2 | [Code](../apps/orders/services.py), [test P3](../apps/reservations/tests.py), [kết quả](#kiem-thu-p3) |
 | BR01/BR11 | UC05 Gọi thêm cùng order, gửi lại cùng lượt, cảnh báo món vừa hết | PV | 11 | D, luot_gui_bep, tac_vu_dong_mon nếu thay | 01-3,11-1…4, TC-TV3-13…16 | TV2/TV3 | [Code](../apps/orders/services.py), [test P3](../apps/reservations/tests.py), [kết quả](#kiem-thu-p3) |
-| BR04 | UC06 Hủy Chờ trực tiếp, Đang làm chờ duyệt, đổi qua UC05, 4b miễn phí món lỗi Xong hoặc Đã phục vụ khi duyệt | PV/Q | 21/22/11 | D,Y,J,tac_vu_dong_mon | TC-TV3-01…12 (nhóm UC06/07/13) | TV3 | — |
-| BR04/BR14 | UC07 Duyệt → Đã hủy, từ chối giữ món, chặn nếu đã Xong | Q | 22 | D,Y,J,tac_vu_dong_mon | 14-3, P07 tranh với bếp | TV3 | — |
+| BR04 | UC06 Hủy Chờ trực tiếp, Đang làm chờ duyệt, đổi qua UC05, 4b miễn phí món lỗi Xong hoặc Đã phục vụ khi duyệt | PV/Q | 21/22/11 | D,Y,J,tac_vu_dong_mon | TC-TV3-01…12 (nhóm UC06/07/13) | TV3 | [P4](#kiem-thu-p4) |
+| BR04/BR14 | UC07 Duyệt → Đã hủy, từ chối giữ món, chặn nếu đã Xong | Q | 22 | D,Y,J,tac_vu_dong_mon | 14-3, P07 tranh với bếp | TV3 | [P4](#kiem-thu-p4) |
 | BR05 | UC08 Chuyển sang Trống đủ chỗ, nguồn Đang dọn, cấm chuyển nhóm | PV | 10/41 | ban,orders,J | 05-1…5 | TV5 | — |
 | BR06 | UC08 Gộp bàn Có khách, phụ Đã gộp, sai một bàn giữ cả nhóm | PV | 10/42 | ban,orders,D,J | 06-1…5 | TV5 | — |
-| BR04/BR13 | UC09 Xong → Đã phục vụ, ghi người và giờ một lần | PV | 11 | D | P09 giao lặp | TV2/TV3 | — |
+| BR04/BR13 | UC09 Xong → Đã phục vụ, ghi người và giờ một lần | PV | 11 | D | P09 giao lặp | TV2/TV3 | [P4](#kiem-thu-p4) |
 | BR13 | UC10 Yêu cầu → Chờ thanh toán, liệt kê món chặn | PV | 10 | ban | 13-1…2 | TV2/TV4 | — |
 | BR09/BR14 | UC10 3b đóng order chưa từng có món theo R6 | PV/Q | 10/33 | Y,J,orders,ban | P10 duyệt và từ chối | TV2/TV4 | — |
 | BR06 | UC11 Đang dọn → Trống, từ chối bàn còn khách | PV | 10 | ban | 06-4 + P11 | TV2 | — |
-| BR11 | UC12 Xem hàng bếp, tải lại khi nối mạng | B | 20 | đọc | P12 so với server | TV3 | — |
-| BR04 | UC13 Chờ → Đang làm → Xong, chặn nhảy bước | B | 20 | D,tac_vu_dong_mon | P13 gửi lặp | TV3 | — |
-| BR11 | UC14 Báo hết, dòng Chờ bị ảnh hưởng → Hết món, mở lại cờ bán | B | 20 | mon_an,D | 11-2…4 | TV3 | — |
+| BR11 | UC12 Xem hàng bếp, tải lại khi nối mạng | B | 20 | đọc | P12 so với server | TV3 | [P4](#kiem-thu-p4) |
+| BR04 | UC13 Chờ → Đang làm → Xong, chặn nhảy bước | B | 20 | D,tac_vu_dong_mon | P13 gửi lặp | TV3 | [P4](#kiem-thu-p4) |
+| BR11 | UC14 Báo hết, dòng Chờ bị ảnh hưởng → Hết món, mở lại cờ bán | B | 20 | mon_an,D | 11-2…4 | TV3 | [P4](#kiem-thu-p4) |
 | BR03/BR12 | UC15 Đặt, giữ từ −30 phút, từ chối cùng bàn cách dưới 2 giờ | LT/hệ thống | 01/02 | phieu_dat,ban | 03-5,12-1…3 | TV1 | [Code](../apps/reservations/services.py), [test P3](../apps/reservations/tests.py), [kết quả](#kiem-thu-p3) |
 | BR03/BR12 | UC16 Sửa hoặc hủy phiếu đã xác nhận, giữ cũ nếu xung đột | LT | 01/02 | phieu_dat,ban,J | 12-4, P16 hủy | TV1 | [Code](../apps/reservations/services.py), [test P3](../apps/reservations/tests.py), [kết quả](#kiem-thu-p3) |
 | BR02/BR03 | UC17 Check-in đúng phiếu, quá +15 phút chưa trình diện → Không đến, 3a bàn bận | LT/hệ thống | 01/10 | phieu_dat,ban nếu hết hạn | 03-1…4,02-1 | TV1/TV2 | [Code](../apps/reservations/services.py), [test P3](../apps/reservations/tests.py), [kết quả](#kiem-thu-p3) |
@@ -42,7 +42,7 @@ Có 28 UC. Danh mục bỏ qua UC21. Giữ tách tiền dưới UC19/20, chốt 
 
 ## Phi chức năng
 
-TV5 đo và lưu bằng chứng cho từng TC-NFR cùng số theo bảng 4.5. Vai trò và bảng ghi kế thừa các UC tương ứng. Tất cả chưa chạy.
+TV5 đo và lưu bằng chứng cho từng TC-NFR cùng số theo bảng 4.5. Vai trò và bảng ghi kế thừa các UC tương ứng. Kết quả kỹ thuật NFR05 ghi ở [kiểm thử P4](#kiem-thu-p4).
 
 | Mã | Luồng và phép kiểm | Ngưỡng |
 |---|---|---|
@@ -80,7 +80,7 @@ Các ca dưới đây ở apps/accounts/tests.py. Hai lớp Foundation và Concu
 | BR14, TC14-2 | /work/THU_NGAN/, require_role, record_event | test_tc14_2_denied nhận 403 và từ chối ghi từ phục vụ. Đạt ở màn hình điều hướng P2. Kiểm tra lại endpoint thu tiền tại P6 |
 | BR14, NFR07 | RoleSession, socket_actor, nhat_ky_kiem_toan | test_br14_websocket kiểm tra origin, vai trò, đăng xuất và heartbeat. test_br14_audit kiểm tra lý do và nhật ký chỉ ghi thêm. Đạt |
 | BR01, NFR05, nền dữ liệu | Order, LuotGuiBep, Ban, seed_demo | test_br01_nfr05, test_seed_repeat kiểm tra khóa ghép, order mở duy nhất, sức chứa, mật khẩu băm và seed giữ dữ liệu đã sửa. Đạt |
-| TC14-3, TC14-4 | UC07 hủy món đang làm, UC giảm giá vượt quyền | Chờ chức năng P4 và P6 để chạy đầy đủ |
+| TC14-3, TC14-4 | UC07 hủy món đang làm, UC giảm giá vượt quyền | TC14-3 có kết quả ở [P4](#kiem-thu-p4). TC14-4 chờ P6. |
 
 <a id="kiem-thu-p3"></a>
 
@@ -97,4 +97,17 @@ Codex chạy 14 test P3 trên DB test PostgreSQL. Các tên dưới đây thuộ
 | UC05, TC01-3, phần P3 của TC11, BR11/BR14, NFR05/06 | `test_br11_partial_all_sold_replay_price` ghi món hợp lệ, trả cảnh báo món hết, giữ giá cũ, người và thời điểm gọi. Gửi lại sau đổi trạng thái trả kết quả gốc. Từ chối cùng mã khác nội dung hoặc người gửi. `test_batch_rollback_retry` gây lỗi giữa ghi dòng và lưu lượt, xác nhận hoàn tác rồi thử lại. Hai luồng HTTP có hai lượt riêng trên cùng order. |
 | BR14, MH01/02/10/11 | `test_http_roles_validation_csrf` kiểm tra endpoint theo vai trò, CSRF và dữ liệu sau thao tác bị từ chối. Kiểm tra giao diện và hồi quy ghi ở [mục 12](../PLAN.md). |
 
-MH20, nhánh thay thế/làm lại của UC06 và đo độ trễ NFR01/NFR05 trên thiết bị thật thuộc các mốc sau.
+Phần tích hợp MH20, đổi/làm lại và phục hồi sau commit có kết quả ở [P4](#kiem-thu-p4).
+
+<a id="kiem-thu-p4"></a>
+
+## Kiểm thử P4 ngày 09/12/2026
+
+| BR/NFR và ca đối chiếu | UC, màn hình và code | Bằng chứng kỹ thuật |
+|---|---|---|
+| BR04, BR14 · TC-TV3-01…09, 15–16, TC14-3 | UC05/06/07, MH11/21/22 · [thao tác dòng](../apps/kitchen/services.py), [quyết định](../apps/approvals/services.py), [gửi thay thế](../apps/orders/services.py) | Hủy, đổi, tách một phần, từ chối, chặn duyệt khi bếp đã báo Xong. Miễn phí trước/sau giao và làm lại. Thử cùng mã, hai quyết định tranh chấp và lỗi ghi nhật ký. Kiểm tra cặp HUY trên dòng và DUYET trên yêu cầu có chung mã và lý do. |
+| BR04, BR14 · P09, P12, P13 | UC09/12/13, MH10/11/20 · [HTTP](../apps/kitchen/views.py), [WebSocket](../apps/kitchen/consumers.py) | Chặn sai vai trò và lệnh ghi trên WebSocket. Kiểm tra người, thời điểm và kết quả khi gửi lại. Ba hồ sơ Firefox chạy qua bắt đầu, từ chối hủy, duyệt hủy một phần, hoàn tất và giao món. |
+| BR11 · TC11-2…4, TC-TV3-10…14 | UC05/13/14, MH11/20 · [tình trạng bán](../apps/kitchen/services.py), [thực đơn](../static/menu.js) | Báo hết chỉ chuyển dòng Chờ, giữ dòng Đang làm và ghi cảnh báo cho quản lý. Lượt hỗn hợp ghi dòng còn bán. Mở lại cho lượt mới, giữ dòng Hết món cũ. |
+| NFR05 · TC-NFR05 | UC05/06/12/13, MH11/20/21 · [lượt gửi](../apps/orders/services.py), [đồng bộ](../static/board.js), [phiếu dự phòng](../templates/slip.html) | Firefox mất phản hồi sau commit, ngoại tuyến 30 giây rồi nhận kết quả cùng mã. DB có một lượt duy nhất. Phiếu giữ số lượng ban đầu sau tách dòng. Kiểm thử hàng đợi IPP giả lập. |
+
+Bộ [test P4 trên PostgreSQL](../apps/kitchen/tests.py) và [nhật ký chạy trong mục 12](../PLAN.md) ghi bằng chứng kỹ thuật. TV3 phụ trách nghiệm thu nghiệp vụ.

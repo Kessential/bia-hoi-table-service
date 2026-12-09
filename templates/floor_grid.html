@@ -7,5 +7,5 @@
 {% if waiter and table.can_open %}<form method="post" action="{% url 'table-open' table.pk %}">{% csrf_token %}
 <input type="hidden" name="ticket" value="{{ table.ticket.pk }}"><label>Số khách thực tế <input name="guests" type="number" required min="1" max="{{ table.so_cho }}" value="{{ table.ticket.so_nguoi }}"></label>
 <button class="btn btn-success mt-2">Mở bàn</button></form>
-{% elif waiter and table.order_id and table.trang_thai == "CO_KHACH" %}<p><a class="btn btn-primary mt-2" href="{% url 'table-menu' table.pk %}">Gọi món · #{{ table.order_id }}</a></p>
+{% elif waiter and table.order_id and table.trang_thai == "CO_KHACH" %}<p><a class="btn btn-primary mt-2" href="{% url 'table-menu' table.pk %}">Gọi món · #{{ table.order_id }}</a></p>{% if table.ready %}<p><a href="{% url 'service-board' table.order_id %}">{{ table.ready }} dòng Xong chờ giao</a></p>{% endif %}
 {% elif waiter and table.trang_thai == "DA_DAT" %}<p>Chờ lễ tân check-in.</p>{% endif %}</article>{% endfor %}</div>

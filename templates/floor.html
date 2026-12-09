@@ -18,4 +18,13 @@ async function refresh() {
 }
 grid.addEventListener("input", e => { e.target.form.dataset.edited = "1"; });
 setInterval(refresh, 5000);
+{% if waiter %}
+function watchKitchen() {
+  const socket = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws/board/PHUC_VU/");
+  socket.onopen = refresh;
+  socket.onmessage = refresh;
+  socket.onclose = e => { if (e.code !== 4403) setTimeout(watchKitchen, 2000); };
+}
+watchKitchen();
+{% endif %}
 </script>{% endblock %}

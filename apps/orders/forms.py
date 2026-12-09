@@ -13,6 +13,8 @@ class Item(forms.Form):
 
 
 class Batch(forms.Form):
+    operation = forms.UUIDField(required=False)
+    source = forms.IntegerField(required=False, min_value=1)
     token = forms.UUIDField()
     items = forms.JSONField()
 
