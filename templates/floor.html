@@ -1,7 +1,7 @@
 {% extends "service.html" %}{% block content %}<h1>Sơ đồ bàn</h1>
 <nav class="mb-3"><a class="btn btn-outline-dark" href="{% url 'floor' %}">Tất cả</a> {% for a in areas %}
 <a class="btn btn-outline-dark" href="?area={{ a.ten_khu_vuc|urlencode }}">{{ a.ten_khu_vuc }}</a> {% endfor %}</nav>
-{% if error %}<p role="alert">{{ error }}</p>{% endif %}<section id="grid">{% include "floor_grid.html" %}</section>
+{% if notice %}<p role="status">{{ notice }}</p>{% endif %}{% if error %}<p role="alert">{{ error }}</p>{% endif %}<section id="grid">{% include "floor_grid.html" %}</section>
 <script>
 const grid = document.querySelector("#grid");
 const url = new URL(location.href); url.searchParams.set("fragment","1");

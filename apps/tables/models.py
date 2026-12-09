@@ -47,3 +47,12 @@ class Ban(models.Model):
                 condition=Q(trang_thai__in=states.Ban.values), name="ban_check_2"
             ),
         ]
+
+
+class LuotDoiBan(models.Model):
+    ma_luot = models.UUIDField(primary_key=True)
+    nguoi_gui = models.ForeignKey("accounts.NhanVien", models.PROTECT, db_column="nguoi_gui")
+    noi_dung = models.JSONField()
+
+    class Meta:
+        db_table = "luot_doi_ban"

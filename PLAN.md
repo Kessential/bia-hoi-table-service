@@ -2,7 +2,7 @@
 
 **Bản 1 · 08/12/2026 · Người triển khai là Khánh (TV5)**
 
-**Trạng thái hiện tại:** P0 hoàn thành ngày 09/12/2026. Đã lập [ma trận](docs/traceability.md), [ánh xạ dữ liệu](docs/data-model.md) và [quyết định](docs/decisions.md). Khánh đã chốt các điểm nghiệp vụ cho demo. P1 hoàn thành ngày 09/12/2026. P2 đạt tiêu chí kỹ thuật ngày 09/12/2026. P3 đạt tiêu chí kỹ thuật ngày 09/12/2026, chờ TV1/TV2 nghiệm thu. P4 đạt tiêu chí kỹ thuật ngày 09/12/2026, chờ TV3 nghiệm thu. Xem mục 7, 8 và 12.
+**Trạng thái hiện tại:** P0 hoàn thành ngày 09/12/2026. Đã lập [ma trận](docs/traceability.md), [ánh xạ dữ liệu](docs/data-model.md) và [quyết định](docs/decisions.md). Khánh đã chốt các điểm nghiệp vụ cho demo. P1 hoàn thành ngày 09/12/2026. P2 đạt tiêu chí kỹ thuật ngày 09/12/2026. P3 đạt tiêu chí kỹ thuật ngày 09/12/2026, chờ TV1/TV2 nghiệm thu. P4 đạt tiêu chí kỹ thuật ngày 09/12/2026, chờ TV3 nghiệm thu. P5 đạt tiêu chí kỹ thuật trong phạm vi UC08 ngày 09/12/2026, chờ Khánh nghiệm thu. TC06-4 cần chạy lại sau P6. Xem mục 7–9 và 12.
 
 ## 1. Cách dùng với Claude Code hoặc Codex
 
@@ -162,9 +162,9 @@ podman compose exec web python manage.py test
 | MH42, BR06 | Bàn chính và mọi bàn phụ còn hợp lệ, không lặp, không gộp vòng. Kiểm tra lại toàn bộ danh sách | Gộp dòng món và khách theo UC08, lưu liên kết order, bàn phụ Đã gộp và trỏ bàn chính |
 | Đóng nhóm bàn | Order chính đóng theo UC10 hoặc UC19 | Cả nhóm Đang dọn. Hoàn tất dọn mới trả Trống |
 
-- [ ] Khóa cả nguồn và đích trước khi xác nhận. Nếu một bàn vừa đổi trạng thái, hủy toàn bộ thao tác và tải lại lựa chọn.
-- [ ] Chặn gọi riêng trên bàn phụ, chỉ dẫn tới bàn chính. Đối chiếu điều kiện cấm chuyển bàn đang thuộc nhóm.
-- [ ] Chạy TC05-1…5 và TC06-1…5. Bổ sung hai nhân viên tranh cùng đích, một bàn phụ không hợp lệ trong nhóm và thử lại sau khi mất phản hồi.
+- [x] Khóa cả nguồn và đích trước khi xác nhận. Nếu một bàn vừa đổi trạng thái, hủy toàn bộ thao tác và tải lại lựa chọn.
+- [x] Chặn gọi riêng trên bàn phụ, chỉ dẫn tới bàn chính. Đối chiếu điều kiện cấm chuyển bàn đang thuộc nhóm.
+- [x] Chạy TC05-1…5 và TC06-1…5. Bổ sung hai nhân viên tranh cùng đích, một bàn phụ không hợp lệ trong nhóm và thử lại sau khi mất phản hồi.
 
 **Đạt khi** không mất hoặc nhân đôi món, không còn hai order mở cùng bàn, truy được nguồn và giải phóng đúng nhóm. Kiểm tra lại ca đóng bàn sau P6.
 
@@ -243,7 +243,8 @@ Chỉ đánh dấu hoàn thành sau khi có bằng chứng. Cập nhật ngay ph
 | P2 | Đạt tiêu chí kỹ thuật | Xem kết quả PostgreSQL và bàn giao bên dưới |
 | P3 | Đạt tiêu chí kỹ thuật, chờ nghiệm thu | Xem kiểm thử P3 cuối mục 12 |
 | P4 | Đạt tiêu chí kỹ thuật, chờ TV3 nghiệm thu | [Kiểm thử P4](docs/traceability.md#kiem-thu-p4) |
-| P5–P7 | Chưa triển khai | Theo phụ thuộc mục 2 |
+| P5 | Đạt tiêu chí kỹ thuật trong phạm vi UC08, chờ TV5 nghiệm thu | [Kiểm thử P5](docs/traceability.md#kiem-thu-p5), TC06-4 tích hợp sau P6 |
+| P6–P7 | Chưa triển khai | Theo phụ thuộc mục 2 |
 
 Mẫu ghi cho mỗi phiên tiếp theo:
 
@@ -326,3 +327,11 @@ Sửa MH02 ở apps/reservations/views.py và static/availability.js để bàn 
 - Sửa UC05 ở apps/orders/services.py để từ chối lượt thay thế thiếu một trong hai mã thao tác và dòng gốc. Test hồi quy xác nhận không phát sinh lượt hoặc dòng món. Sửa static/board.js để khi mất phản hồi UC14, bếp đọc lại trạng thái bán, tránh gửi lại lệnh cũ sau khi đồng nghiệp vừa mở bán lại. Kiểm tra JavaScript bằng Node cho cả báo hết, mở lại và gửi lại UC13.
 - Django check đạt, makemigrations --check --dry-run báo No changes detected. Bộ test PostgreSQL đạt 41/41 trong 178,844 giây, gồm 15 P4 và 26 hồi quy P2/P3. Smoke P1 đạt trước và sau bộ test. Các container đang dừng lúc bắt đầu đã được khởi động qua systemd người dùng để kiểm tra rồi dừng lại, giữ volume.
 - Khánh cho phép commit và push riêng P4. P4 chờ TV3 nghiệm thu, P3 chờ TV1/TV2. P5 có thể bắt đầu theo phụ thuộc mục 2 và phạm vi mục 9.
+
+### 09/12/2026 · Codex · P5 UC08
+
+- Xuất phát từ main tại b6ca3e8. Đối chiếu UC08 trang 62–64, hình 3.13–14, 3.34–35, bảng 4.3 và mục E của kế hoạch nhóm. Áp dụng D3 cho trạng thái sau khi đóng nhóm và dùng hai fixture sức chứa riêng cho B07.
+- Triển khai MH41/MH42 từ MH10. `apps/tables/` khóa các bàn rồi khóa các order theo PK, kiểm lại mã order đã chọn, ghi trạng thái, BR14 và lượt xác nhận trong cùng giao dịch. Dòng món giữ PK và lưu order nguồn khi gộp. Các yêu cầu duyệt và thao tác đổi/làm lại đi theo order chính. Phiếu bếp cũ giữ khóa gốc. Cập nhật views, routes, templates, [ánh xạ dữ liệu](docs/data-model.md), [truy vết](docs/traceability.md#kiem-thu-p5) và README.
+- Đã áp dụng orders.0002 và tables.0002 vào volume hiện có. Django check đạt, makemigrations --check --dry-run báo No changes detected. Smoke P1 đạt trang sức khỏe, PostgreSQL, Channels qua Redis và hai file Bootstrap. Trước/sau có 5 nhân viên, 8 bàn, 0 order và p1_probe = 42. Không seed DB demo.
+- Hai phiên Chrome độc lập trên DB PostgreSQL tạm, cùng vai trò phục vụ, kiểm tra chuyển/tranh đích, gửi lại nguyên POST, gộp và liên kết từ bàn phụ. Kiểm tra HTTP bằng web WSGI thử riêng, WebSocket nằm trong bộ hồi quy ASGI. Lần đầu chạy hồi quy song song với web tạm bị lỗi đọc source/static do mount SELinux :Z. Đã thu hồi DB thử trình duyệt, tạo lại riêng container web rồi chạy lại. Lần cuối `podman compose exec -T web python manage.py test` đạt 51/51 trong 197,197 giây (41 ca hồi quy và 10 ca P5). Ca tranh chấp PostgreSQL dùng hai nhân viên và hai kết nối thực. Đã dừng các container về trạng thái ban đầu, giữ volume. Kiểm tra diff và liên kết tài liệu đạt.
+- P5 chờ Khánh nghiệm thu từ sơ đồ bàn. Sau P6, bao giao dịch thu/đóng của UC10/UC19 trong `closing_group`, chạy lại TC06-4 cả nhánh từ chối, gửi lại và UC11. P3 tiếp tục chờ TV1/TV2, P4 chờ TV3. Khánh đã cho phép commit và push riêng P5 lên main.

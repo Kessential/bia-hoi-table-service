@@ -37,7 +37,9 @@ def floor(request, error="", status=200):
         if ticket.ma_ban_id not in held or ticket.trang_thai == "DA_CHECK_IN":
             held[ticket.ma_ban_id] = ticket
     counts = dict.fromkeys(State.values, 0)
+    heads = set(Ban.objects.exclude(ma_ban_chinh=None).values_list("ma_ban_chinh_id", flat=True))
     for table in tables:
+        table.group_head = table.pk in heads
         table.held = held.get(table.pk)
         table.ticket = table.held if table.held and table.held.trang_thai == "DA_CHECK_IN" else None
         table.order_id = orders.get(table.pk)
@@ -48,6 +50,7 @@ def floor(request, error="", status=200):
     if not request.GET.get("fragment"):
         request.session.modified = True
     return render(request, "floor_grid.html" if request.GET.get("fragment") else "floor.html", {
+        "notice": request.session.pop("uc08_result", "") if not request.GET.get("fragment") else "",
         "tables": tables, "areas": KhuVuc.objects.order_by("pk"), "area": area,
         "counts": [(label, counts[key]) for key, label in State.choices],
         "waiter": actor.ma_vai_tro_id == MaVaiTro.PHUC_VU, "error": error,
@@ -73,6 +76,8 @@ def opening(request, table_id):
 def table_menu(request, table_id):
     require_role(request.user, MaVaiTro.PHUC_VU)
     table = get_object_or_404(Ban, pk=table_id)
+    if table.ma_ban_chinh_id:
+        return redirect("table-menu", table_id=table.ma_ban_chinh_id)
     order = Order.objects.filter(ma_ban=table, trang_thai="DANG_MO").first()
     if table.trang_thai != State.CO_KHACH or not order:
         return floor(request, "Cần mở bàn trước khi gọi món.", 409)
@@ -84,6 +89,8 @@ def menu(request, order_id):
     actor = require_role(request.user, MaVaiTro.PHUC_VU)
     order = get_object_or_404(Order.objects.select_related("ma_ban"), pk=order_id)
     request.session.modified = True
+    if order.ma_order_gop_id:
+        return redirect("menu-order", order_id=order.ma_order_gop_id)
     dishes = MonAn.objects.select_related("ma_danh_muc").filter(
         dang_ban=True, ma_danh_muc__dang_ban=True).order_by("ma_danh_muc__thu_tu_hien_thi", "pk")
     context = board_context(actor, order_id)

@@ -13,8 +13,8 @@ Có 28 UC. Danh mục bỏ qua UC21. Giữ tách tiền dưới UC19/20, chốt 
 | BR01/BR11 | UC05 Gọi thêm cùng order, gửi lại cùng lượt, cảnh báo món vừa hết | PV | 11 | D, luot_gui_bep, tac_vu_dong_mon nếu thay | 01-3,11-1…4, TC-TV3-13…16 | TV2/TV3 | [Code](../apps/orders/services.py), [test P3](../apps/reservations/tests.py), [kết quả](#kiem-thu-p3) |
 | BR04 | UC06 Hủy Chờ trực tiếp, Đang làm chờ duyệt, đổi qua UC05, 4b miễn phí món lỗi Xong hoặc Đã phục vụ khi duyệt | PV/Q | 21/22/11 | D,Y,J,tac_vu_dong_mon | TC-TV3-01…12 (nhóm UC06/07/13) | TV3 | [P4](#kiem-thu-p4) |
 | BR04/BR14 | UC07 Duyệt → Đã hủy, từ chối giữ món, chặn nếu đã Xong | Q | 22 | D,Y,J,tac_vu_dong_mon | 14-3, P07 tranh với bếp | TV3 | [P4](#kiem-thu-p4) |
-| BR05 | UC08 Chuyển sang Trống đủ chỗ, nguồn Đang dọn, cấm chuyển nhóm | PV | 10/41 | ban,orders,J | 05-1…5 | TV5 | — |
-| BR06 | UC08 Gộp bàn Có khách, phụ Đã gộp, sai một bàn giữ cả nhóm | PV | 10/42 | ban,orders,D,J | 06-1…5 | TV5 | — |
+| BR05 | UC08 Chuyển sang Trống đủ chỗ, nguồn Đang dọn, cấm chuyển nhóm | PV | 10/41 | ban,orders,J | 05-1…5 | TV5 | [P5](#kiem-thu-p5) |
+| BR06 | UC08 Gộp bàn Có khách, phụ Đã gộp, sai một bàn giữ cả nhóm | PV | 10/42 | ban,orders,D,J | 06-1…5 | TV5 | [P5](#kiem-thu-p5) |
 | BR04/BR13 | UC09 Xong → Đã phục vụ, ghi người và giờ một lần | PV | 11 | D | P09 giao lặp | TV2/TV3 | [P4](#kiem-thu-p4) |
 | BR13 | UC10 Yêu cầu → Chờ thanh toán, liệt kê món chặn | PV | 10 | ban | 13-1…2 | TV2/TV4 | — |
 | BR09/BR14 | UC10 3b đóng order chưa từng có món theo R6 | PV/Q | 10/33 | Y,J,orders,ban | P10 duyệt và từ chối | TV2/TV4 | — |
@@ -111,3 +111,23 @@ Phần tích hợp MH20, đổi/làm lại và phục hồi sau commit có kết
 | NFR05 · TC-NFR05 | UC05/06/12/13, MH11/20/21 · [lượt gửi](../apps/orders/services.py), [đồng bộ](../static/board.js), [phiếu dự phòng](../templates/slip.html) | Firefox mất phản hồi sau commit, ngoại tuyến 30 giây rồi nhận kết quả cùng mã. DB có một lượt duy nhất. Phiếu giữ số lượng ban đầu sau tách dòng. Kiểm thử hàng đợi IPP giả lập. |
 
 Bộ [test P4 trên PostgreSQL](../apps/kitchen/tests.py) và [nhật ký chạy trong mục 12](../PLAN.md) ghi bằng chứng kỹ thuật. TV3 phụ trách nghiệm thu nghiệp vụ.
+
+<a id="kiem-thu-p5"></a>
+
+### Kiểm thử P5 · UC08
+
+Nguồn là UC08 trang 62–64, hình 3.13–14 và 3.34–35, BR14 trang 132, bảng 4.3 và mục E của kế hoạch nhóm. Áp dụng [D3](decisions.md). [Giao dịch](../apps/tables/services.py), [MH41/42](../apps/tables/views.py), [test PostgreSQL](../apps/tables/tests.py).
+
+| Ca | Điều kiện và bằng chứng |
+|---|---|
+| TC05-1, BR14 | B03 có 4 khách sang B07 có 6 chỗ. Giữ mã order và số khách, B03 Đang dọn. Gửi lại cùng mã chỉ có một nhật ký. |
+| TC05-2…5 | B09 thiếu chỗ, B10 Có khách, B11 Đã đặt, B15 Chờ thanh toán đều bị chặn. Bộ MH41 riêng dùng B07 chỉ có 2 chỗ. |
+| TC06-1 | Gộp 3 dòng và 2 dòng, đối chiếu cả 5 mã. Kiểm riêng dòng đã hủy, đổi món, yêu cầu miễn phí chờ duyệt và làm lại sau gộp. |
+| TC06-2/3/5 | Một bàn phụ Trống hủy cả lượt. Bàn phụ chỉ dẫn về order chính, POST gọi riêng bị chặn. Bàn chính chỉ gộp thêm, bị chặn khi chọn làm phụ của nhóm khác. |
+| TC06-4, D3 | Trong giao dịch đóng thử order, kiểm tra bàn chính và phụ cùng Đang dọn, xóa liên kết nhóm hiện hành và giữ liên kết order lịch sử. |
+| BR14, UC08 6a/7a | Hai nhân viên, hai kết nối PostgreSQL tranh một đích. Thử sai vai trò qua HTTP/service, chọn lặp, chọn chính mình, sai mã order và lỗi khi ghi nhật ký. |
+| Hai phiên Chrome | Hai phiên đăng nhập độc lập cùng chọn A02 từ B03 và B06. Chuyển từ B03 thành công, gửi lại đúng POST nhận 302. B06 nhận 409 và danh sách mới. Gộp B06 vào A02, mở thực đơn từ bàn phụ tới order chính. Phiên di động 390 × 844 không tràn ngang. |
+
+**Sau P6.** Chạy lại TC06-4 qua thu tiền UC19 và đóng không thu UC10/UC19, cả nhánh duyệt, từ chối và gửi lại. Kiểm tra đúng số lần thu, trạng thái order, hóa đơn và mọi bàn trong nhóm. Chạy UC11 để trả bàn về Trống sau dọn, kiểm tra lịch sử gộp sau khi mở lượt mới.
+
+Ngày 09/12/2026, bộ Django/PostgreSQL đạt 51/51, gồm 10 test P5 và 41 test P2–P4. Smoke P1 đạt. Chi tiết môi trường tại [nhật ký bàn giao](../PLAN.md#12-nhật-ký-bàn-giao-giữa-các-phiên).

@@ -131,3 +131,22 @@ podman compose exec -T web python manage.py test apps.kitchen
 podman compose exec -T web python manage.py test
 python3 smoke.py
 ```
+
+## Chuyển và gộp bàn (P5)
+
+Trên volume P4, kiểm tra kế hoạch rồi áp dụng hai migration bổ sung. Giữ nguyên dữ liệu seed. Từ thư mục gốc chạy:
+
+```bash
+podman compose exec web python manage.py migrate --plan
+podman compose exec web python manage.py migrate
+podman compose restart web
+podman compose exec web python manage.py test apps.tables
+podman compose exec web python manage.py test
+python3 smoke.py
+```
+
+Đăng nhập vai trò Phục vụ, vào [sơ đồ bàn](http://localhost:8000/tables/). Tại bàn Có khách, chọn **Chuyển bàn** rồi chọn một bàn Trống đủ chỗ. Với **Gộp bàn**, mở order cho từng bàn phụ trước, chọn các bàn rồi đối chiếu tổng khách và số dòng món trước khi xác nhận. Sau gộp, thẻ bàn phụ dẫn tới bàn chính. Nếu mất phản hồi, mở lại sơ đồ và đối chiếu mã order. Gửi lại cùng lượt xác nhận không ghi thêm nhật ký hoặc cộng lại số khách.
+
+TC06-4 hiện kiểm ở mức dịch vụ. Sau P6 cần chạy qua UC10/UC19, kiểm tra toàn nhóm Đang dọn sau khi đóng order và thực hiện UC11 trước khi mở lại bàn.
+
+Ngày 09/12/2026 đã chạy 51/51 test PostgreSQL, smoke P1 và hai phiên Chrome. Xem [ca kiểm và kết quả P5](docs/traceability.md#kiem-thu-p5).

@@ -79,6 +79,10 @@ class LuotGuiBep(models.Model):
 
 
 class ChiTietOrder(models.Model):
+    ma_order_nguon = models.ForeignKey(
+        "orders.Order", models.PROTECT, db_column="ma_order_nguon",
+        related_name="+", null=True, blank=True,
+    )
     ma_chi_tiet = models.AutoField(primary_key=True)
     ma_order = models.ForeignKey(
         "orders.Order", models.PROTECT, db_column="ma_order", related_name="+"

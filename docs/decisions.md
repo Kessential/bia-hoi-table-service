@@ -40,3 +40,7 @@ Dùng [ma trận](traceability.md) thay các ô trống trang 188–189. Ưu ti�
 - Với BR14, guard dùng VaiTro ở server. WebSocket kiểm tra origin, phiên trong PostgreSQL và vai trò khi mở cũng như mỗi lần nhận thông điệp. Heartbeat chỉ trả lời và không gia hạn phiên. Sự kiện duyệt/hủy phải đi qua service nghiệp vụ, ghi cùng giao dịch với thay đổi. Nhật ký được giữ vô thời hạn trong demo, trigger PostgreSQL chặn cập nhật và xóa thông thường. Sao lưu và phục hồi thuộc P7.
 - Seed dùng khóa giao dịch PostgreSQL để tuần tự hóa hai lần chạy. Dữ liệu giả ban đầu có bàn B05, B06 và menu cho kịch bản bảng 4.6. Mật khẩu ngẫu nhiên từng vai trò được cấp riêng trên máy.
 - Đây là các lựa chọn kỹ thuật trong phạm vi P2. Các quyết định nghiệp vụ D1–D5 tiếp tục theo phần P0.
+
+### Áp dụng D3 tại P5
+
+Mục E của kế hoạch nhóm mô tả bàn phụ về Trống sau thanh toán. Theo D3 đã chốt, P5 chuyển đồng thời bàn chính và các bàn phụ sang Đang dọn. UC11 trả từng bàn về Trống sau khi dọn. P6 cần gọi `closing_group` trong luồng đóng order và chạy lại TC06-4.

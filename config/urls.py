@@ -8,6 +8,7 @@ from django.shortcuts import render
 from django.urls import path
 from django.contrib.auth.views import LogoutView
 from apps.kitchen import views as kitchen
+from apps.tables.views import change
 from apps.orders import views as orders
 from apps.reservations import views as reservations
 from apps.accounts import views
@@ -63,6 +64,8 @@ urlpatterns = [
     path("reservations/<str:key>/edit/", reservations.ticket, name="ticket-edit"),
     path("reservations/<str:key>/cancel/", reservations.ticket, {"action": "cancel"}, name="ticket-cancel"),
     path("reservations/<str:key>/arrive/", reservations.ticket, {"action": "arrive"}, name="ticket-arrive"),
+    path("tables/<str:table_id>/move/", change, {"action": "move"}, name="table-move"),
+    path("tables/<str:table_id>/merge/", change, {"action": "merge"}, name="table-merge"),
     path("tables/", orders.floor, name="floor"),
     path("tables/<str:table_id>/menu/", orders.table_menu, name="table-menu"),
     path("tables/<str:table_id>/open/", orders.opening, name="table-open"),

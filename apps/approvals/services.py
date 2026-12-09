@@ -18,6 +18,8 @@ def decide(actor, request_id, approve, reason):
     order_id = requests.values_list("ma_order_id", flat=True).get(pk=request_id)
     order = Order.objects.select_for_update().get(pk=order_id)
     req = requests.select_for_update().get(pk=request_id)
+    if req.ma_order_id != order.pk:
+        raise ValidationError("Order vừa gộp bàn. Tải lại yêu cầu trước khi quyết định.")
     if req.trang_thai != "CHO_DUYET":
         return req
     if not reason.strip():

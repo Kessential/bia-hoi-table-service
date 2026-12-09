@@ -1,0 +1,189 @@
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+from unittest.mock import patch
+from uuid import uuid4
+
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import connections
+from django.test import TestCase, TransactionTestCase
+
+from apps.accounts.models import NhanVien, NhatKyKiemToan
+from apps.accounts.tests import seed
+from apps.approvals.services import decide
+from apps.kitchen.services import operate
+from apps.menu.models import MonAn
+from apps.orders.models import ChiTietOrder, Order
+from apps.orders.services import open_table, send_items
+from .models import Ban
+from .services import change_tables, closing_group
+
+
+class Rules(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        seed()
+        cls.actor = NhanVien.objects.get(ma_vai_tro_id="PHUC_VU")
+        cls.order = open_table(cls.actor, "B03", 4)
+        for key, seats in [("B04", 4), ("B07", 6), ("B09", 2), ("B10", 6),
+                           ("B11", 6), ("B15", 6)]:
+            Ban.objects.create(pk=key, ma_khu_vuc_id=cls.order.ma_ban.ma_khu_vuc_id,
+                               so_cho=seats, trang_thai="TRONG")
+
+    def change(self, action, selections):
+        change_tables(self.actor, action, "B03", self.order.pk, selections)
+
+    def test_tc05_1_move_and_lost_response(self):
+        dest = [("B07", None)]
+        token = uuid4()
+        for _ in range(2):
+            change_tables(self.actor, "move", "B03", self.order.pk, dest, token)
+        with self.assertRaises(ValidationError):
+            self.change("move", dest)
+        self.order.refresh_from_db()
+        self.assertEqual((self.order.ma_ban_id, self.order.so_khach), ("B07", 4))
+        self.assertEqual(Ban.objects.get(pk="B03").trang_thai, "DANG_DON")
+        self.assertEqual(NhatKyKiemToan.objects.filter(thao_tac="CHUYEN_BAN").count(), 1)
+
+    def test_mh41_two_seat_fixture_and_stale_snapshot(self):
+        Ban.objects.filter(pk="B07").update(so_cho=2)
+        self.client.force_login(self.actor)
+        url = "/tables/B03/move/"
+        page = self.client.get(url)
+        choices = {t.pk: t.enabled for t in page.context["choices"]}
+        self.assertFalse(choices["B07"])
+        self.assertTrue(choices["A02"])
+        open_table(self.actor, "A02", 1)
+        response = self.client.post(url, {"snapshot": page.context["snapshot"], "table": "A02"})
+        self.assertContains(response, "A02 không còn Trống", status_code=409)
+        self.assertFalse(next(t.enabled for t in response.context["choices"] if t.pk == "A02"))
+
+    def test_tc05_2_to_5(self):
+        open_table(self.actor, "B10", 2)
+        Ban.objects.filter(pk="B11").update(trang_thai="DA_DAT")
+        for key in ["B09", "B10", "B11"]:
+            with self.assertRaisesMessage(ValidationError, key):
+                self.change("move", [(key, None)])
+        pending = open_table(self.actor, "B15", 2)
+        Ban.objects.filter(pk="B15").update(trang_thai="CHO_THANH_TOAN")
+        with self.assertRaisesMessage(ValidationError, "B15"):
+            change_tables(self.actor, "move", "B15", pending.pk, [("B07", None)])
+
+    def test_tc06_1_all_five_lines_and_additional_table(self):
+        sub = open_table(self.actor, "B04", 2)
+        dish = MonAn.objects.first()
+        expected = []
+        for order, count in [(self.order, 3), (sub, 2)]:
+            items = [(dish.pk, str(i), 1) for i in range(count)]
+            expected.extend(send_items(self.actor, order.pk, str(uuid4()), items)["lines"])
+        self.change("merge", [("B04", sub.pk)])
+        self.assertCountEqual(ChiTietOrder.objects.filter(ma_order=self.order)
+                              .values_list("pk", flat=True), expected)
+        other = open_table(self.actor, "B06", 1)
+        with self.assertRaisesMessage(ValidationError, "nhóm khác"):
+            change_tables(self.actor, "merge", "B06", other.pk, [("B03", self.order.pk)])
+        self.change("merge", [("B06", other.pk)])
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.so_khach, 7)
+        self.assertEqual(Ban.objects.filter(ma_ban_chinh_id="B03").count(), 2)
+
+    def test_tc06_preserves_exchange_and_release(self):
+        sub = open_table(self.actor, "B06", 1)
+        dish = MonAn.objects.first()
+        items = [(dish.pk, "", 1)]
+        line = send_items(self.actor, sub.pk, str(uuid4()), items)["lines"][0]
+        token = str(uuid4())
+        operate(self.actor, sub.pk, line, token, dict(action="exchange", expected="CHO",
+                quantity=1, original=1, reason="Khách đổi", dish=dish.pk))
+        self.change("merge", [("B06", sub.pk)])
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.so_khach, 5)
+        row = ChiTietOrder.objects.get(pk=line)
+        self.assertEqual((row.ma_order_id, row.ma_order_nguon_id, row.trang_thai),
+                         (self.order.pk, sub.pk, "DA_HUY"))
+        replacement = send_items(self.actor, self.order.pk, str(uuid4()), items, token, line)
+        self.assertEqual(ChiTietOrder.objects.get(pk=replacement["lines"][0]).ma_chi_tiet_cu_id, line)
+        with self.assertRaisesMessage(ValidationError, "bàn chính B03"):
+            send_items(self.actor, sub.pk, str(uuid4()), items)
+        with self.assertRaises(ValidationError):
+            self.change("merge", [("B06", sub.pk)])
+        with self.assertRaises(ValidationError):
+            self.change("move", [("A02", None)])
+        with self.assertRaises(ValidationError):
+            with closing_group(self.order.pk):
+                pass
+        with closing_group(self.order.pk) as locked:
+            locked.trang_thai = "DA_THANH_TOAN"
+            locked.save(update_fields=["trang_thai"])
+        self.assertEqual(Ban.objects.filter(pk__in=["B03", "B06"], ma_ban_chinh=None,
+                         trang_thai="DANG_DON").count(), 2)
+        sub.refresh_from_db()
+        self.assertEqual((sub.ma_order_gop_id, sub.trang_thai), (self.order.pk, "DA_GOP"))
+
+    def test_pending_remake_after_merge(self):
+        sub = open_table(self.actor, "B04", 2)
+        dish = MonAn.objects.first()
+        items = [(dish.pk, "", 1)]
+        line = send_items(self.actor, sub.pk, str(uuid4()), items)["lines"][0]
+        cook = NhanVien.objects.get(ma_vai_tro_id="BEP")
+        for action, expected in [("start", "CHO"), ("finish", "DANG_LAM")]:
+            operate(cook, sub.pk, line, str(uuid4()), dict(action=action, expected=expected, original=1))
+        token = str(uuid4())
+        result = operate(self.actor, sub.pk, line, token, dict(action="free", expected="XONG",
+                         quantity=1, original=1, reason="Món lỗi"))
+        self.change("merge", [("B04", sub.pk)])
+        manager = NhanVien.objects.get(ma_vai_tro_id="QUAN_LY")
+        decide(manager, result["approval"], True, "Đã kiểm tra")
+        sent = send_items(self.actor, self.order.pk, str(uuid4()), items, token, line)
+        self.assertEqual(ChiTietOrder.objects.get(pk=sent["lines"][0]).ma_chi_tiet_cu_id, line)
+
+    def test_duplicate_stale_and_cyclic_selection(self):
+        sub = open_table(self.actor, "B04", 2)
+        for choices in [[("B04", sub.pk)] * 2, [("B04", self.order.pk)], [("B03", self.order.pk)]]:
+            with self.assertRaises(ValidationError):
+                self.change("merge", choices)
+        self.assertFalse(Ban.objects.filter(trang_thai="DA_GOP").exists())
+
+    def test_tc06_2_group_rejected_and_audit_failure_rolls_back(self):
+        sub = open_table(self.actor, "B06", 1)
+        with self.assertRaisesMessage(ValidationError, "A01"):
+            self.change("merge", [("B06", sub.pk), ("A01", None)])
+        with patch("apps.tables.services.record_event", side_effect=RuntimeError):
+            with self.assertRaises(RuntimeError):
+                self.change("merge", [("B06", sub.pk)])
+        self.assertEqual(Order.objects.filter(trang_thai="DANG_MO").count(), 2)
+        self.assertEqual(Ban.objects.get(pk="B06").trang_thai, "CO_KHACH")
+        self.assertFalse(NhatKyKiemToan.objects.filter(thao_tac="GOP_BAN").exists())
+
+    def test_role(self):
+        cook = NhanVien.objects.get(ma_vai_tro_id="BEP")
+        self.client.force_login(cook)
+        for action in ["move", "merge"]:
+            self.assertEqual(self.client.post(f"/tables/B03/{action}/").status_code, 403)
+            with self.assertRaises(PermissionDenied):
+                change_tables(cook, action, "B03", self.order.pk, [("A02", None)])
+
+
+class Contention(TransactionTestCase):
+    def test_two_waiters_one_target(self):
+        seed()
+        a = NhanVien.objects.get(ma_vai_tro_id="PHUC_VU")
+        b = NhanVien.objects.create(ma_vai_tro_id="PHUC_VU", trang_thai="HOAT_DONG",
+                                    ho_ten="Phục vụ hai", ten_dang_nhap="pv2")
+        orders = [open_table(a, "B03", 2), open_table(b, "B06", 1)]
+        barrier = Barrier(2)
+
+        def attempt(pair):
+            actor, order = pair
+            try:
+                barrier.wait(timeout=5)
+                change_tables(actor, "move", order.ma_ban_id, order.pk, [("A02", None)])
+                return True
+            except ValidationError:
+                return False
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(2) as pool:
+            self.assertCountEqual(pool.map(attempt, zip([a, b], orders)), [True, False])
+        self.assertEqual(Order.objects.filter(trang_thai="DANG_MO").count(), 2)
+        self.assertEqual(Order.objects.filter(ma_ban_id="A02").count(), 1)

@@ -4,6 +4,7 @@ from collections import defaultdict
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
+from django.db.models import Q
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_http_methods, require_POST
@@ -67,7 +68,7 @@ def board_context(actor, order_id=None, filters=None):
                 dishes=MonAn.objects.filter(dang_ban=True, ma_danh_muc__dang_ban=True).order_by("pk"),
                 alerts=NhatKyKiemToan.objects.filter(thao_tac="BAO_THIEU").order_by("-pk")[:30]
                 if role == "QUAN_LY" else [],
-                batches=LuotGuiBep.objects.filter(ma_order_id=order_id) if order_id else [])
+                batches=LuotGuiBep.objects.filter(Q(ma_order_id=order_id) | Q(ma_order__ma_order_gop_id=order_id)) if order_id else [])
 
 
 @login_required

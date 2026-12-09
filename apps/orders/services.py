@@ -19,6 +19,8 @@ def open_table(actor, table_id, guests, ticket_id=""):
     actor = require_role(actor, states.MaVaiTro.PHUC_VU)
     table = Ban.objects.select_for_update().get(pk=table_id)
     now = timezone.now()
+    if table.ma_ban_chinh_id:
+        raise ValidationError(f"Bàn đã gộp. Gọi món tại bàn chính {table.ma_ban_chinh_id}.")
     owner = reconcile(table, now)
     if Order.objects.filter(ma_ban=table, trang_thai=states.Orders.DANG_MO).exists():
         raise ValidationError("Bàn đang có order mở. Xem order trên sơ đồ bàn.")
@@ -58,6 +60,8 @@ def send_items(actor, order_id, token, items, operation=None, source=None):
         if previous.nguoi_gui_id != actor.pk or previous.noi_dung_gui != payload:
             raise ValidationError("Mã gửi đã dùng cho người hoặc nội dung khác.")
         return json.loads(previous.ket_qua)
+    if order.ma_order_gop_id:
+        raise ValidationError(f"Bàn đã gộp. Gọi món tại bàn chính {order.ma_order_gop.ma_ban_id}.", code="closed")
     if (order.ma_ban_id != table.pk or order.trang_thai != states.Orders.DANG_MO
             or table.trang_thai != states.Ban.CO_KHACH):
         raise ValidationError("Xung đột: order đã đóng hoặc bàn không còn phục vụ. Kiểm tra lại lượt gửi.", code="closed")

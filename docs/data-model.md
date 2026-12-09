@@ -758,3 +758,7 @@ kết quả cũ. Các chức năng nghiệp vụ chỉ được thêm bản ghi 
 - `tac_vu_dong_mon` lưu nội dung đã xác nhận, trạng thái và số lượng ban đầu. Với UC13, kết quả lưu trạng thái và thời điểm đã ghi. Khi hủy một phần, kết quả có mã dòng gốc, số lượng ban đầu, số lượng hủy và mã dòng còn làm. Gửi lại trả thêm trạng thái hiện tại, quyết định và mã dòng thay thế nếu có.
 - UC05 vẫn đọc nội dung lượt P3 dạng danh sách. Lượt thay thế mang thêm mã thao tác và mã dòng gốc. Lượt P4 lưu số bàn và từng dòng đã nhận với tên món, số lượng, ghi chú tại lúc gửi để in lại sau khi tách. Với lượt P3, phiếu dựng số lượng và ghi chú từ nội dung gửi ban đầu.
 - Khi UC07 duyệt hủy, `nhat_ky_kiem_toan` có DUYET trên yêu cầu và HUY trên dòng món, cùng mã yêu cầu và lý do quyết định. Khi từ chối chỉ có TU_CHOI trên yêu cầu. Trạng thái MIEN_PHI loại dòng khỏi tiền món và giữ đơn giá lúc gọi cùng dấu giao nếu đã giao.
+
+### UC08 (P5)
+
+`luot_doi_ban` lưu mã xác nhận UUID, nhân viên và lựa chọn bàn/order cùng giao dịch BR14. Gửi lại đúng mã và nội dung trả về kết quả thành công ban đầu. `chi_tiet_order.ma_order_nguon` là FK nullable tới order ban đầu khi chuyển dòng do gộp. Dòng chưa qua gộp dùng `ma_order` làm nguồn. Hai migration bổ sung cột và bảng, giữ nguyên dòng cũ. Phiếu gửi bếp tiếp tục dùng khóa order và mã gửi ban đầu.
