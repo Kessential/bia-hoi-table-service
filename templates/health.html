@@ -1,0 +1,21 @@
+{% load static %}
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kiểm tra kết nối</title>
+  <link rel="stylesheet" href="{% static 'bootstrap.min.css' %}">
+  <script defer src="{% static 'bootstrap.bundle.min.js' %}"></script>
+</head>
+<body class="bg-light">
+<main class="container py-5">
+  <h1 class="h3">Kiểm tra kết nối</h1>
+  <ul class="list-group my-3">
+    <li class="list-group-item">PostgreSQL · {{ db|yesno:"Đọc được,Không kết nối được" }}</li>
+    <li class="list-group-item">Channels qua Redis · {{ events|yesno:"Gửi và nhận được,Kiểm tra thất bại" }}</li>
+  </ul>
+  <a class="btn btn-primary" href="/">Kiểm tra lại</a>
+</main>
+</body>
+</html>

@@ -2,7 +2,7 @@
 
 **Bản 1 · 08/12/2026 · Người triển khai là Khánh (TV5)**
 
-**Trạng thái hiện tại:** P0 hoàn thành ngày 09/12/2026. Đã lập [ma trận](docs/traceability.md), [ánh xạ dữ liệu](docs/data-model.md) và [quyết định](docs/decisions.md). Khánh đã chốt các điểm nghiệp vụ cho demo. Có thể bắt đầu P1. Chưa có ứng dụng hay test.
+**Trạng thái hiện tại:** P0 hoàn thành ngày 09/12/2026. Đã lập [ma trận](docs/traceability.md), [ánh xạ dữ liệu](docs/data-model.md) và [quyết định](docs/decisions.md). Khánh đã chốt các điểm nghiệp vụ cho demo. P1 hoàn thành ngày 09/12/2026. P2 chưa bắt đầu. Xem mục 4 và 12.
 
 ## 1. Cách dùng với Claude Code hoặc Codex
 
@@ -72,44 +72,16 @@ Giữ kiến trúc ba lớp mục 3.1. Một ứng dụng Django phục vụ gia
 
 Kiểm tra phiên bản bản vá tương thích lúc triển khai, khóa phụ thuộc đã test. Tham khảo [Django](https://docs.djangoproject.com/en/5.2/), [custom user](https://docs.djangoproject.com/en/5.2/topics/auth/customizing/), [Channels](https://channels.readthedocs.io/en/stable/topics/channel_layers.html) và [Podman Compose](https://docs.podman.io/en/latest/markdown/podman-compose.1.html).
 
-### 4.2 Kiểm tra máy Fedora
+### 4.2 Checklist triển khai
 
-Chạy trong terminal người dùng thường tại gốc repo. Lúc lập kế hoạch, sandbox chặn ghi thư mục runtime Podman, chưa xác nhận engine chạy được. Không thấy podman-compose trong PATH.
+Lệnh cài đặt, chạy và xử lý lỗi ở [README](README.md).
 
-```bash
-git status --short
-python3 --version
-podman info
-podman compose version
-# Chỉ khi thiếu Compose provider trên Fedora
-sudo dnf install podman-compose
-podman compose version
-```
-
-Nếu Podman báo lỗi thư mục runtime, thử trong phiên terminal đăng nhập bình thường và kiểm tra quyền của XDG_RUNTIME_DIR. Tránh trộn container chạy bằng sudo với container rootless.
-
-### 4.3 Các file cần tạo theo thứ tự
-
-1. `.gitignore`, `.env.example`, `README.md`. Bỏ qua .env, cache, dữ liệu và bản sao lưu. Mẫu env gồm SECRET_KEY, DEBUG, ALLOWED_HOSTS, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, DB_HOST=db, DB_PORT=5432, REDIS_URL=redis://redis:6379/0. Dùng giá trị giả.
-2. `requirements.in` khai báo Django>=5.2,<5.3, psycopg[binary], channels[daphne], channels-redis, bcrypt. Giải phụ thuộc trong Python 3.13 và lưu bản khóa vào requirements.txt.
-3. `Dockerfile` dùng python:3.13-slim, WORKDIR /app, cài requirements.txt, sao chép source, chạy bằng người dùng thường. Thêm .dockerignore để loại .env, .git, PDF và backup khỏi image.
-4. `compose.yaml` khai báo web, db, redis. Mount source vào /app cho dev, xử lý nhãn SELinux nếu cần trên Fedora. Dùng volume riêng cho PostgreSQL tại /var/lib/postgresql/data. Thêm healthcheck pg_isready, redis-cli ping và cơ chế thử lại khi DB chưa sẵn sàng. Chỉ mở web tại 127.0.0.1:8000 khi phát triển.
-5. Tạo project config trong thư mục gốc bằng lệnh bên dưới. Thiết lập settings đọc env, TIME_ZONE Asia/Ho_Chi_Minh, USE_TZ, static, templates, ASGI và channel layer. Tạo trang kiểm tra kết nối. Dùng runserver với Daphne trong dev hoặc cấu hình phục vụ static riêng nếu chạy Daphne trực tiếp.
-
-```bash
-# Sau khi tạo các file cấu hình, chỉ tạo .env nếu chưa có
-test -f .env || cp .env.example .env
-# Điền bí mật cục bộ trước khi chạy tiếp
-podman compose build web
-podman compose up -d db redis
-# Chỉ chạy một lần khi chưa có manage.py, với source mount ghi được
-podman compose run --rm web django-admin startproject config .
-# Sau khi cấu hình Django
-podman compose run --rm web python manage.py check
-podman compose up -d web
-podman compose ps
-podman compose logs --tail=60 web
-```
+- [x] Kiểm tra Fedora, Podman rootless và Compose provider.
+- [x] Tạo mẫu env, sinh bí mật riêng, loại dữ liệu cục bộ khỏi Git và image.
+- [x] Khóa phụ thuộc Python 3.13, cấu hình Django ASGI, Templates và Bootstrap cục bộ.
+- [x] Khai báo mạng mặc định Compose, volume PostgreSQL, healthcheck thử lại và cổng web loopback.
+- [x] Kiểm tra truy vấn DB, gửi nhận Channels qua Redis và HTTP 503 khi mất từng dịch vụ trên môi trường tạm.
+- [x] Build và kiểm tra cả ba container, HTTP, static và dữ liệu sau khi dừng rồi chạy lại.
 
 **Chưa chạy migrate** cho đến khi cấu hình AUTH_USER_MODEL ở P2. Khi chia sẻ demo qua LAN, giới hạn mạng, cấu hình host/origin cụ thể, tắt DEBUG, bảo vệ phiên và chỉ cho thiết bị cần thiết truy cập. Không công khai cổng DB hoặc Redis.
 
@@ -263,7 +235,7 @@ Chỉ đánh dấu hoàn thành sau khi có bằng chứng. Cập nhật ngay ph
 | Mốc | Trạng thái | Bằng chứng hoặc việc kế tiếp |
 |---|---|---|
 | P0 | Hoàn thành | Khánh chốt phạm vi demo. Xem mục 3 và D1–D6 |
-| P1 | Chưa triển khai | Kiểm tra Podman trong terminal Fedora |
+| P1 | Hoàn thành | Xem nhật ký cuối mục 12 |
 | P2–P7 | Chưa triển khai | Theo phụ thuộc mục 2 |
 
 Mẫu ghi cho mỗi phiên tiếp theo:
@@ -296,3 +268,13 @@ Cập nhật PLAN.md và docs/decisions.md theo phản hồi TV5 về D1, D2 A, 
 ### 09/12/2026 — Codex · main · Hoàn thành P0
 
 Khánh xác nhận ba điểm còn lại ở D1, D2, D4. Cập nhật PLAN.md và docs/{decisions,data-model,traceability}.md. Bổ sung ca dự kiến và đề xuất trường thời điểm đến cho P2. Kiểm tra liên kết, khoảng trắng bằng Python, git diff --check và git status --short. Không lỗi tài liệu. Chưa chạy test ứng dụng, chưa commit. Không còn quyết định chặn P1. Khi được giao P1, bắt đầu từ §4.2 và hoãn migrate đến P2. Việc đồng bộ Prism và nghiệm thu nhóm vẫn ở P7.
+
+### 09/12/2026 — Codex, main, chưa commit
+
+P1 đạt tiêu chí §4. Tạo Dockerfile, compose.yaml, requirements.in và requirements.txt, .gitignore, .dockerignore, .env.example, init_env.py, manage.py, config/, templates/, static/ và smoke.py. Cập nhật README và PLAN. Dùng WhiteNoise để Daphne phục vụ Bootstrap khi tắt DEBUG. Đây là lựa chọn triển khai của Codex. .env chỉ có trên máy.
+
+Fedora 45, Podman rootless 6.2.1, podman-compose 1.6.0 cài qua uv. Phiên trực tiếp bị chặn newuidmap. Chạy qua systemd người dùng, giữ unit khi khởi động theo README vì dịch vụ từng nhận SIGTERM khi phiên ngắn kết thúc.
+
+podman compose build web và up -d đạt. Web chạy uid 1000. pip check và python manage.py check đạt. DB và Redis healthy. curl localhost:8000 và python3 smoke.py đạt trước hoặc sau khi khởi động lại, riêng smoke.py đạt cả hai lần. Sau compose stop và up -d, TABLE p1_probe vẫn trả 42. Đây là bảng thử duy nhất trong public, giữ lại để đối chiếu. Không tạo migration hay migrate. Trên môi trường tạm riêng với PostgreSQL 17.6 và Redis 7.4.2, khi dừng từng dịch vụ trang trả 503. Đã dừng môi trường tạm. Phiên bản container ở README.
+
+git diff --check đạt, đã xem git status và file mới, .env được bỏ qua. Chưa nghiệm thu nhóm. Khi được giao P2, bắt đầu §5 với accounts.NhanVien và AUTH_USER_MODEL trước migration đầu. Chưa có WebSocket nghiệp vụ.

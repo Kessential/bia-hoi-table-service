@@ -1,0 +1,7 @@
+**
+!requirements.txt
+!manage.py
+!config/
+!templates/
+!static/
+**/__pycache__/
