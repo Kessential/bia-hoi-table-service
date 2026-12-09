@@ -1,0 +1,39 @@
+{% load static %}
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Phục vụ bàn</title>
+  <link rel="stylesheet" href="{% static 'bootstrap.min.css' %}">
+  <style>
+    main {max-width: 30rem; border-top: .35rem solid #17604e}
+    input {display:block; width:100%; padding:.6rem; border:1px solid #63746e; border-radius:.4rem}
+    label {font-weight:600; margin-bottom:.3rem}
+    .errorlist {color:#a22226}
+    .helptext {display:block; font-size:.9rem}
+  </style>
+</head>
+<body class="bg-body-tertiary px-3">
+<main class="mx-auto my-5 bg-white rounded shadow-sm p-4">
+  <p class="text-success fw-bold">HỆ THỐNG PHỤC VỤ BÀN</p>
+  {% if actor %}
+    {% if request.GET.changed %}<p role="status">Đã đổi mật khẩu.</p>{% endif %}
+    <h1 class="h3">{{ actor.ma_vai_tro.ten_vai_tro }}</h1>
+    <p>{{ actor.ho_ten }}</p>
+    <p>Khu vực làm việc của bạn. Các chức năng nghiệp vụ đang được phát triển.</p>
+    <a href="{% url 'password' %}">Đổi mật khẩu</a>
+    <form method="post" action="{% url 'logout' %}" class="mt-4">
+      {% csrf_token %}<button class="btn btn-outline-dark">Đăng xuất</button>
+    </form>
+  {% else %}
+    <h1 class="h3 mb-4">{% if form.old_password %}Đổi mật khẩu{% else %}Đăng nhập{% endif %}</h1>
+    <form method="post">
+      {% csrf_token %}{{ form.as_p }}
+      <button class="btn btn-success w-100">{% if form.old_password %}Lưu mật khẩu{% else %}Đăng nhập{% endif %}</button>
+    </form>
+    {% if form.old_password %}<a class="d-block mt-3" href="/work/">Quay lại</a>{% endif %}
+  {% endif %}
+</main>
+</body>
+</html>

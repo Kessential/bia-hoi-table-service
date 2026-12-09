@@ -6,6 +6,8 @@ from channels.layers import get_channel_layer
 from django.db import DatabaseError, connection
 from django.shortcuts import render
 from django.urls import path
+from django.contrib.auth.views import LogoutView
+from apps.accounts import views
 from django.views.decorators.cache import never_cache
 from redis.exceptions import RedisError
 
@@ -38,4 +40,11 @@ async def health(request):
                   status=200 if db and events else 503)
 
 
-urlpatterns = [path("", health)]
+urlpatterns = [
+    path("", health),
+    path("login/", views.Login.as_view(), name="login"),
+    path("logout/", LogoutView.as_view(next_page="/login/"), name="logout"),
+    path("password/", views.Change.as_view(), name="password"),
+    path("work/", views.work, name="work"),
+    path("work/<str:role>/", views.work, name="role"),
+]
