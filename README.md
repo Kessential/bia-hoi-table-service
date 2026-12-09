@@ -177,3 +177,52 @@ python3 smoke.py
 **Phạm vi demo.** VietQR được tạo cục bộ, mặc định dùng BIN giả. Hai biến tùy chọn trong `.env.example` cấu hình thông tin nhận. Khi đổi môi trường, tạo lại riêng web bằng `podman compose up -d --no-deps --force-recreate web`. Thu ngân xác nhận thủ công. Thông tin doanh nghiệp phục vụ XML demo và bản PDF qua hộp in. Phát hành hóa đơn điện tử và gửi email thật chưa tích hợp. Bộ mã hóa QR lấy từ ReportLab, có [giấy phép](apps/billing/vendor/LICENSE) và thông tin tác giả trong mã nguồn.
 
 Ngày 09/12/2026, bộ hồi quy PostgreSQL đạt 67/67, hai phiên Chrome và smoke P1 đạt. Sau khi bổ sung tổng hủy trên MH34, chạy lại riêng P6 đạt 16/16. Xem [kết quả P6 và câu hỏi TV4](docs/traceability.md#kiem-thu-p6).
+
+## Dựng và phục hồi môi trường nghiệm thu P7
+
+Dùng một clone riêng và tên project Compose mới. Mỗi project có mạng, PostgreSQL và Redis riêng. Lệnh dưới đây dùng Bash, chạy từ gốc repo có bản P7. Cổng 18770 phải còn trống. Máy đã chạy lượt P7 ngày 09/12 đang dùng cổng này, chọn cổng trống khác cho lượt mới.
+
+```bash
+p7_clone=$(mktemp -d)
+git clone --local --no-hardlinks . "$p7_clone/src"
+cd "$p7_clone/src"
+export COMPOSE_PROJECT_NAME="biap7$(date +%s)"
+export WEB_PORT=18770
+python3 init_env.py
+python3 init_demo.py
+podman compose build web reservations-clock
+podman compose up -d db redis web
+podman compose exec -T web python manage.py migrate --plan
+podman compose exec -T web python manage.py migrate
+podman compose exec -T web python manage.py seed_demo < .env.demo
+podman compose up -d --no-deps reservations-clock
+podman compose ps
+podman compose exec -T web python manage.py migrate --check
+podman compose exec -T web python manage.py makemigrations --check --dry-run
+podman compose exec -T web python manage.py check
+podman compose exec -T web python manage.py test
+python3 smoke.py
+```
+
+Nếu clone đúng commit P6 `dc98fba`, phiên bản đó cố định cổng 8000. Trong **clone tạm**, trước khi chạy Compose, dùng `sed -i "s/127.0.0.1:8000:8000/127.0.0.1:${WEB_PORT}:8000/" compose.yaml` và `sed -i "s/127.0.0.1:8000/127.0.0.1:${WEB_PORT}/" smoke.py`. Đây là cách đã dùng cho lần dựng sạch. Với file Compose và smoke của P7, đặt cùng biến `WEB_PORT` cho cả hai lệnh.
+
+Đăng nhập năm hồ sơ riêng tại `/login/` trên cổng vừa chọn. Làm theo [bảng ca và số tiền đối chứng](docs/traceability.md#kiem-thu-p7). Ghi mã order và hóa đơn của lượt mới. Chạy các nhánh hủy trên order riêng. Nạp bộ đo tải sau khi đã chốt và sao lưu kết quả ca.
+
+### Thử khôi phục logic trên chính project P7
+
+Từ thư mục clone, giữ nguyên `COMPOSE_PROJECT_NAME`. Tạo DB đích mới. Cả hai công cụ sao lưu và phục hồi đều chạy trong image PostgreSQL của project. Pipeline dưới đây dùng tư cách DB mặc định của `.env.example`, truyền bản sao trực tiếp và dừng khi có lỗi.
+
+```bash
+set -eo pipefail
+p7_restore="p7_restore_$(date +%s)"
+podman compose exec -T db createdb -U bia "$p7_restore"
+podman compose exec -T db pg_dump -U bia -Fc bia |
+  podman compose exec -T db pg_restore -U bia -d "$p7_restore" --exit-on-error --single-transaction
+for p7_db in bia "$p7_restore"; do
+  podman compose exec -T db psql -X -v ON_ERROR_STOP=1 -U bia -d "$p7_db" \
+    -c 'SELECT trang_thai, count(*), sum(tong_tien) FROM hoa_don GROUP BY 1 ORDER BY 1' \
+    -c 'SELECT so_hoa_don_da_thu, tien_mat_he_thong, tong_chuyen_khoan, chenh_lech FROM bien_ban_chot_ca ORDER BY ma_bien_ban'
+done
+```
+
+Nếu `createdb` báo trùng tên, chọn tên mới và chạy lại. Khi dừng buổi thử, chạy `podman compose stop` **từ clone với đúng tên project** sau khi các phép đo và tác vụ sao lưu đã kết thúc. Giữ clone cùng file môi trường để mở lại bằng `podman compose up -d`. Xem [phép thử WAL, lịch 23:00 và giới hạn thiết bị](docs/p7/nghiem-thu.md).

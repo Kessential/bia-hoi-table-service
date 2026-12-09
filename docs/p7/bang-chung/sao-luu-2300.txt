@@ -1,0 +1,28 @@
+TC-NFR09 · Codex · 09/12/2026 · Giờ Việt Nam
+Đối chiếu từng dòng COPY đã sắp xếp giữa pg_restore --data-only và DB đích.
+Cột hóa đơn: trạng thái | số lượng | tổng tiền | tiền mặt | chuyển khoản.
+Cột biên bản: mã | số HĐ đã thu | quỹ đầu | tiền mặt | chuyển khoản | giảm | thực đếm | lệch.
+Dòng cuối đối soát: mã biên bản | số HĐ hủy | tổng tiền hủy.
+
+service=biap7zt-night.service
+start=2026-12-09T23:00:00.314638+07:00
+result=success
+archive=p7-night-aKFIEAgA.dump
+sha256=516a5a7a2e01f6a191ca46b312eda247b45912971823d6571d810ba003fffc5f
+bytes=112978 mode=600 mtime=2026-12-09 23:00:00.475162005 +0700
+; Archive created at 2026-12-09 16:00:00 UTC
+;     dbname: bia
+;     Dumped from database version: 17.12 (Debian 17.12-1.pgdg13+1)
+target=p7_night_restore_230348
+matched=hoa_don rows=3
+matched=chi_tiet_hoa_don rows=18
+matched=bien_ban_chot_ca rows=1
+matched=hoa_don_huy_trong_ca rows=1
+DA_HUY|1|11340|11340|0
+DA_THANH_TOAN|1|50220|20000|30220
+TAM_TINH|1|170100||
+1|1|2000000|20000|30220|6000|2020000|0
+1|1|11340
+restore_ms=276
+restore_and_verify_ms=1054
+demo_p1_probe=42

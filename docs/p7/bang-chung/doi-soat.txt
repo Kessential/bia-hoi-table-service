@@ -1,0 +1,42 @@
+ ma_order | ma_ban | so_khach |     trang_thai      | tien_that_thu
+----------+--------+----------+---------------------+---------------
+        1 | B05    |        6 | DA_THANH_TOAN       |
+        2 | B06    |        2 | DA_GOP              |
+        3 | A02    |        2 | DONG_KHONG_THU_TIEN |
+        4 | B02    |        2 | DONG_KHONG_THU_TIEN |
+        5 | A03    |        2 | DA_THANH_TOAN       |
+(5 rows)
+
+ ma_hoa_don |  trang_thai   | tien_mon | phi_phuc_vu | giam_gia | vat  | tong_tien | tien_mat | chuyen_khoan
+------------+---------------+----------+-------------+----------+------+-----------+----------+--------------
+          1 | DA_THANH_TOAN |    50000 |        2500 |     6000 | 3720 |     50220 |    20000 |        30220
+          2 | DA_HUY        |    10000 |         500 |        0 |  840 |     11340 |    11340 |            0
+(2 rows)
+
+        loai         | trang_thai | ma_order
+---------------------+------------+----------
+ HUY_MON             | DA_DUYET   |        1
+ GIAM_GIA            | DA_DUYET   |        1
+ DONG_KHONG_THU_TIEN | TU_CHOI    |        3
+ DONG_KHONG_THU_TIEN | DA_DUYET   |        3
+ DONG_KHONG_THU_TIEN | DA_DUYET   |        4
+ GIAM_GIA            | TU_CHOI    |        5
+ HUY_HOA_DON         | DA_DUYET   |        5
+(7 rows)
+
+ so_hoa_don_da_thu | quy_dau_ca | tien_mat_he_thong | tong_chuyen_khoan | tong_giam_gia | tien_mat_thuc_dem | chenh_lech
+-------------------+------------+-------------------+-------------------+---------------+-------------------+------------
+                 1 |    2000000 |             20000 |             30220 |          6000 |           2020000 |          0
+(1 row)
+
+ ma_ban | trang_thai | ma_ban_chinh
+--------+------------+--------------
+ A01    | TRONG      |
+ A02    | TRONG      |
+ A03    | TRONG      |
+ B01    | TRONG      |
+ B02    | TRONG      |
+ B03    | TRONG      |
+ B05    | TRONG      |
+ B06    | TRONG      |
+(8 rows)

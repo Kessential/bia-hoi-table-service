@@ -6,12 +6,12 @@ Có 28 UC. Danh mục bỏ qua UC21. Giữ tách tiền dưới UC19/20, chốt 
 
 | Quy tắc | UC và nhánh, xử lý dự kiến | Vai trò | MH | Bảng ghi | TC hoặc ca bổ sung | TV | Code, test, kết quả |
 |---|---|---|---|---|---|---|---|
-| BR14 | UC01 Đăng nhập, chặn tài khoản khóa trước kiểm tra khóa tạm | Tất cả | 40 | nhan_vien, phiên | 14-1…2 | TV5 | — |
-| BR14 | UC02 Đăng xuất, từ chối phiên cũ | Tất cả | chung | phiên | P02 tải lại | TV5 | — |
-| BR14 | UC03 Đổi mật khẩu, từ chối mật khẩu cũ sai | Tất cả | chung | nhan_vien | P03 thử lại | TV5 | — |
+| BR14 | UC01 Đăng nhập, chặn tài khoản khóa trước kiểm tra khóa tạm | Tất cả | 40 | nhan_vien, phiên | 14-1…2 | TV5 | [Tài khoản](../apps/accounts/views.py), [hồi quy P7](p7/bang-chung/hoi-quy.txt) |
+| BR14 | UC02 Đăng xuất, từ chối phiên cũ | Tất cả | chung | phiên | P02 tải lại | TV5 | [Tài khoản](../apps/accounts/views.py), [hồi quy P7](p7/bang-chung/hoi-quy.txt) |
+| BR14 | UC03 Đổi mật khẩu, từ chối mật khẩu cũ sai | Tất cả | chung | nhan_vien | P03 thử lại | TV5 | [Tài khoản](../apps/accounts/views.py), [hồi quy P7](p7/bang-chung/hoi-quy.txt) |
 | BR01/BR02 | UC04 Mở bàn Trống hoặc đúng phiếu đã check-in → Có khách, một order mở | PV | 10 | ban, orders | 01-1…2,02-1…4 | TV2 | [Code](../apps/orders/services.py), [test P3](../apps/reservations/tests.py), [kết quả](#kiem-thu-p3) |
-| BR01/BR11 | UC05 Gọi thêm cùng order, gửi lại cùng lượt, cảnh báo món vừa hết | PV | 11 | D, luot_gui_bep, tac_vu_dong_mon nếu thay | 01-3,11-1…4, TC-TV3-13…16 | TV2/TV3 | [Code](../apps/orders/services.py), [test P3](../apps/reservations/tests.py), [kết quả](#kiem-thu-p3) |
-| BR04 | UC06 Hủy Chờ trực tiếp, Đang làm chờ duyệt, đổi qua UC05, 4b miễn phí món lỗi Xong hoặc Đã phục vụ khi duyệt | PV/Q | 21/22/11 | D,Y,J,tac_vu_dong_mon | TC-TV3-01…12 (nhóm UC06/07/13) | TV3 | [P4](#kiem-thu-p4) |
+| BR01/BR11 | UC05 Gọi thêm cùng order, gửi lại cùng lượt, cảnh báo món vừa hết | PV | 11 | D, luot_gui_bep, tac_vu_dong_mon nếu thay | 01-3,11-1…4, TC-TV3-10…14,16 | TV2/TV3 | [Code](../apps/orders/services.py), [test P3](../apps/reservations/tests.py), [kết quả](#kiem-thu-p3) |
+| BR04 | UC06 Hủy Chờ trực tiếp, Đang làm chờ duyệt, đổi qua UC05, 4b miễn phí món lỗi Xong hoặc Đã phục vụ khi duyệt | PV/Q | 21/22/11 | D,Y,J,tac_vu_dong_mon | TC-TV3-01…09,14…16 (nhóm UC06/07/13) | TV3 | [P4](#kiem-thu-p4) |
 | BR04/BR14 | UC07 Duyệt → Đã hủy, từ chối giữ món, chặn nếu đã Xong | Q | 22 | D,Y,J,tac_vu_dong_mon | 14-3, P07 tranh với bếp | TV3 | [P4](#kiem-thu-p4) |
 | BR05 | UC08 Chuyển sang Trống đủ chỗ, nguồn Đang dọn, cấm chuyển nhóm | PV | 10/41 | ban,orders,J | 05-1…5 | TV5 | [P5](#kiem-thu-p5) |
 | BR06 | UC08 Gộp bàn Có khách, phụ Đã gộp, sai một bàn giữ cả nhóm | PV | 10/42 | ban,orders,D,J | 06-1…5 | TV5 | [P5](#kiem-thu-p5) |
@@ -42,7 +42,7 @@ Có 28 UC. Danh mục bỏ qua UC21. Giữ tách tiền dưới UC19/20, chốt 
 
 ## Phi chức năng
 
-TV5 đo và lưu bằng chứng cho từng TC-NFR cùng số theo bảng 4.5. Vai trò và bảng ghi kế thừa các UC tương ứng. Kết quả kỹ thuật NFR05 ghi ở [kiểm thử P4](#kiem-thu-p4).
+Kết quả thực thi P7 có ở [biên bản chín ca](p7/nghiem-thu.md). TV5 đo và lưu bằng chứng cho từng TC-NFR cùng số theo bảng 4.5. Vai trò và bảng ghi kế thừa các UC tương ứng. Kết quả kỹ thuật NFR05 ghi ở [kiểm thử P4](#kiem-thu-p4).
 
 | Mã | Luồng và phép kiểm | Ngưỡng |
 |---|---|---|
@@ -160,3 +160,26 @@ Ngày 09/12/2026, bộ Django/PostgreSQL đạt 51/51, gồm 10 test P5 và 41 t
 1. TV4 xác nhận R1–R6 và MH30–34 theo D2–D4 được chứ? MH31 đang chia theo tỷ trọng tiền món, làm tròn tổng lũy kế từng nhóm đến đồng rồi lấy hiệu. Cách này giữ đúng tổng kể cả khi chia số lượng một dòng.
 2. Khi hoàn ở ca sau, demo ghi điều chỉnh tại thời điểm duyệt hủy cho thu ngân trên hóa đơn gốc. Nếu người trả tiền ở két khác, nhóm muốn ghi nhận ở két nào?
 3. Với TC10-2…3, nhóm có nghiệm thu VietQR dữ liệu giả, xác nhận thủ công, XML demo và PDF qua hộp in không? Nếu cần phát hành và gửi thật, nhóm dùng môi trường thử của nhà cung cấp nào?
+
+<a id="kiem-thu-p7"></a>
+
+## Nghiệm thu kỹ thuật P7 ngày 09/12/2026
+
+Người chạy tất cả các dòng dưới đây là **Codex**, trên PostgreSQL P7. Năm vai trò dùng năm browser context đăng nhập thật. Lệnh ghi qua HTTP có phiên và CSRF, Chrome hiển thị kết quả. Hồi quy chạy trên DB test khác. Nguồn nghiệp vụ là bảng 4.4, bảy bước bảng 4.6, bảng 4.7, phụ lục A và mục 9 kế hoạch nhóm. Kịch bản dùng giờ hẹn sắp tới trong giờ mở cửa, cùng 4 khách trên B05 thay cho mốc minh họa 19:00. Áp dụng D1–D4. [Số liệu SQL sau ca](p7/bang-chung/doi-soat.txt) · [67 ca hồi quy](p7/bang-chung/hoi-quy.txt).
+
+| Mã gốc / bước | Dữ liệu, mong đợi | Thực tế và trạng thái | Bằng chứng |
+|---|---|---|---|
+| E2E-1 · TC12, BR12 | LT đặt B05, 4 khách rồi gửi trùng giờ. Chỉ một phiếu hợp lệ | Đạt. Phiếu Đã xác nhận, lần sau báo cách dưới 2 giờ | [MH01](p7/hinh/MH01.png), [phiếu](p7/hinh/MH02.png) |
+| E2E-2 · TC02-1, TC03-1, BR01–03 | LT xác minh số thử, PV mở đúng phiếu B05 | Đạt. Order #1 gắn B05, ban đầu 4 khách. Hồi quy kiểm một order khi tranh mở | [MH11](p7/hinh/MH11.png), [test P3](../apps/reservations/tests.py) |
+| E2E-3 · TC11, TC-TV3, BR11 | B05 gọi Đậu chiên, Gà rang và Rau xào. A01 gọi Nước suối. Bếp báo hết rau | Đạt. MH20 hiện dòng Chờ, rau chuyển Hết món và bị loại khỏi tiền món | [MH20](p7/hinh/MH20.png), [HĐ #1](p7/hinh/MH32.png) |
+| E2E-4 · TC14-3, BR04/14 | Bếp bắt đầu gà. PV xin hủy, Q duyệt, giữ đậu để thu | Đạt. Yêu cầu HUY_MON của #1 đã duyệt, gà không tính tiền. Ca ghi đủ người, giờ và lý do ở mẫu nhật ký | [MH22](p7/hinh/MH22.png), [đối soát](p7/bang-chung/doi-soat.txt) |
+| E2E-5 · TC05, TC06, BR05/06 | Chuyển A01 sang B05 đang có khách phải bị chặn. Chuyển sang B06, rồi gộp B06 vào B05 | Đạt. Đích sai trả 409. Order #2 giữ 2 khách khi chuyển, sau gộp #2 Đã gộp, #1 có 6 khách, mang cả nước suối sang | [MH41](p7/hinh/MH41.png), [MH42](p7/hinh/MH42.png), [MH10](p7/hinh/MH10.png) |
+| E2E-6a · TC13-1…2, BR13 | Yêu cầu thu khi còn món chưa giao. Sau đó bếp hoàn tất và PV giao đậu, nước | Đạt. Yêu cầu sớm nhận 409. Sau giao, lập HĐ #1 với 2 dòng, tiền món 50.000 đồng | [MH30](p7/hinh/MH30.png) |
+| E2E-6b · TC07-2, TC08-2…3, BR07/08/10 | Chia hai, đề nghị giảm 6.000 trên 50.000 (>10%), duyệt rồi chia lại | Đạt theo D2. Phí 2.500, VAT 3.720. Hai phần 25.110, tổng 50.220. Một hóa đơn hiệu lực trên #1 | [MH33](p7/hinh/MH33.png), [MH31](p7/hinh/MH31.png) |
+| E2E-6c · TC09-1…2, TC10-2, TC06-4 | Tiền mặt 20.000 + chuyển khoản 30.220. Mở bản in, kiểm cả nhóm và dọn | Đạt trong demo. VietQR giả, K80 PDF một trang. B05/B06 cùng Đang dọn. PV dọn cả hai và bàn chuyển đi A01, hết liên kết nhóm | [MH32](p7/hinh/MH32.png), [trước dọn](p7/hinh/MH10-don.png), [sau dọn](p7/bang-chung/doi-soat.txt) |
+| P7-R6 · UC10/11 | A02 #3 chưa có món. Q từ chối đề nghị đầu, duyệt đề nghị tiếp | Đạt. Lưu cả hai quyết định. #3 đóng không thu, dọn được, không phát sinh HĐ hoặc thất thu | [đối soát](p7/bang-chung/doi-soat.txt) |
+| P7-R5 · UC19/11 | B02 #4 có một dòng đã hủy. TN đề nghị đóng không thu | Đạt. Q duyệt, #4 đóng không thu, B02 về Trống, không phát sinh HĐ hoặc thất thu | [đối soát](p7/bang-chung/doi-soat.txt) |
+| P7-HUY · TC08-4, TC09-3…4 | A03 #5, nước 10.000. Q từ chối giảm 2.000, thu rồi hủy HĐ #2 riêng | Đạt. HĐ #2 giữ lịch sử 11.340 đồng, giảm 0 và Đã hủy. HĐ #1 vẫn hiệu lực | [đối soát](p7/bang-chung/doi-soat.txt) |
+| E2E-7 · TC09-5, UC29, FR20 | TN đối soát, Q xem doanh thu và chốt. Quỹ 2.000.000, đếm 2.020.000 | Đạt. 1 hóa đơn hiệu lực, 1 hủy, doanh thu 50.220, tiền mặt 20.000, chuyển 30.220, giảm 6.000, lệch 0 | [MH06](p7/hinh/MH06.png), [MH34](p7/hinh/MH34.png) |
+
+Kết quả trên là một bộ dữ liệu E2E riêng. Bộ bảy dòng với tổng 1.033.182 đồng của bảng 4.4 được chạy lại qua hồi quy P6. Mã gốc TC07-1 yêu cầu thu từng hóa đơn con, nghiệm thu demo dùng một lần thu theo D2. Bảng 4.7 thống kê mã ca thiết kế, còn 67 là số phương thức test Django thực thi. Xem [TC-NFR01…09, lỗi và câu hỏi nghiệm thu](p7/nghiem-thu.md) và [gói ghép báo cáo](p7/bao-cao.md).

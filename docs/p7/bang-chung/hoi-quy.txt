@@ -1,0 +1,85 @@
+dc98fba · PostgreSQL · 09/12/2026 · Codex
+Ran 67 tests in 45.994s
+
+OK
+Destroying test database for alias 'default' ('test_bia')...
+
+test_br01_nfr05 (apps.accounts.tests.Foundation.test_br01_nfr05) — OK
+test_br14_audit (apps.accounts.tests.Foundation.test_br14_audit) — OK
+test_csrf (apps.accounts.tests.Foundation.test_csrf) — OK
+test_disabled (apps.accounts.tests.Foundation.test_disabled) — OK
+test_seed_repeat (apps.accounts.tests.Foundation.test_seed_repeat) — OK
+test_tc14_1_roles (apps.accounts.tests.Foundation.test_tc14_1_roles) — OK
+test_tc14_2_denied (apps.accounts.tests.Foundation.test_tc14_2_denied) — OK
+test_uc01_lock (apps.accounts.tests.Foundation.test_uc01_lock) — OK
+test_uc02_uc03 (apps.accounts.tests.Foundation.test_uc02_uc03) — OK
+test_hand_calculation_and_split_quantities (apps.billing.tests.DecisionTable.test_hand_calculation_and_split_quantities) — OK
+test_last_voucher_refund_and_withdraw (apps.billing.tests.DecisionTable.test_last_voucher_refund_and_withdraw) — OK
+test_loss_and_return_to_service (apps.billing.tests.DecisionTable.test_loss_and_return_to_service) — OK
+test_qr_company_and_statistics (apps.billing.tests.DecisionTable.test_qr_company_and_statistics) — OK
+test_r1 (apps.billing.tests.DecisionTable.test_r1) — OK
+test_r2_tc10_1 (apps.billing.tests.DecisionTable.test_r2_tc10_1) — OK
+test_r3 (apps.billing.tests.DecisionTable.test_r3) — OK
+test_r4_tc06_4 (apps.billing.tests.DecisionTable.test_r4_tc06_4) — OK
+test_r5 (apps.billing.tests.DecisionTable.test_r5) — OK
+test_r6 (apps.billing.tests.DecisionTable.test_r6) — OK
+test_rollback_retry_and_reprint (apps.billing.tests.DecisionTable.test_rollback_retry_and_reprint) — OK
+test_tc06_4_http_no_charge (apps.billing.tests.DecisionTable.test_tc06_4_http_no_charge) — OK
+test_tc09_5_shift_example (apps.billing.tests.DecisionTable.test_tc09_5_shift_example) — OK
+test_void_refund_next_shift_and_replace (apps.billing.tests.DecisionTable.test_void_refund_next_shift_and_replace) — OK
+test_voucher_conditions_and_final_recheck (apps.billing.tests.DecisionTable.test_voucher_conditions_and_final_recheck) — OK
+test_approval_rollback_split_and_duplicate (apps.kitchen.tests.Rules.test_approval_rollback_split_and_duplicate) — OK
+test_br11_only_waiting_and_new_batches (apps.kitchen.tests.Rules.test_br11_only_waiting_and_new_batches) — OK
+test_closed_replay_and_role (apps.kitchen.tests.Rules.test_closed_replay_and_role) — OK
+test_exchange_partial_retry_print_original (apps.kitchen.tests.Rules.test_exchange_partial_retry_print_original) — OK
+test_fallback_slip_to_ipp_queue (apps.kitchen.tests.Rules.test_fallback_slip_to_ipp_queue) — OK
+test_free_before_delivery (apps.kitchen.tests.Rules.test_free_before_delivery) — OK
+test_free_finished_and_delivered (apps.kitchen.tests.Rules.test_free_finished_and_delivered) — OK
+test_incomplete_replacement_cannot_become_an_ordinary_batch (apps.kitchen.tests.Rules.test_incomplete_replacement_cannot_become_an_ordinary_batch) — OK
+test_invalid_inputs_and_duplicate_identity (apps.kitchen.tests.Rules.test_invalid_inputs_and_duplicate_identity) — OK
+test_rollback_does_not_publish_or_keep_operation (apps.kitchen.tests.Rules.test_rollback_does_not_publish_or_keep_operation) — OK
+test_stale_and_reject (apps.kitchen.tests.Rules.test_stale_and_reject) — OK
+test_arrived_wait_for_original_table (apps.reservations.tests.P3.test_arrived_wait_for_original_table) — OK
+test_batch_rollback_retry (apps.reservations.tests.P3.test_batch_rollback_retry) — OK
+test_br02_other_states (apps.reservations.tests.P3.test_br02_other_states) — OK
+test_br03_hold_grace_and_sweep_restart (apps.reservations.tests.P3.test_br03_hold_grace_and_sweep_restart) — OK
+test_br11_partial_all_sold_replay_price (apps.reservations.tests.P3.test_br11_partial_all_sold_replay_price) — OK
+test_br12_create_edit_and_move (apps.reservations.tests.P3.test_br12_create_edit_and_move) — OK
+test_cancel_release_and_audit_atomic (apps.reservations.tests.P3.test_cancel_release_and_audit_atomic) — OK
+test_d1_arrived_while_busy_then_reassign (apps.reservations.tests.P3.test_d1_arrived_while_busy_then_reassign) — OK
+test_http_reserved_and_walkin_to_waiting (apps.reservations.tests.P3.test_http_reserved_and_walkin_to_waiting) — OK
+test_http_roles_validation_csrf (apps.reservations.tests.P3.test_http_roles_validation_csrf) — OK
+test_uc15_search_validation_and_calendar (apps.reservations.tests.P3.test_uc15_search_validation_and_calendar) — OK
+test_wrong_customer_blocked_open_and_checkin (apps.reservations.tests.P3.test_wrong_customer_blocked_open_and_checkin) — OK
+test_duplicate_stale_and_cyclic_selection (apps.tables.tests.Rules.test_duplicate_stale_and_cyclic_selection) — OK
+test_mh41_two_seat_fixture_and_stale_snapshot (apps.tables.tests.Rules.test_mh41_two_seat_fixture_and_stale_snapshot) — OK
+test_pending_remake_after_merge (apps.tables.tests.Rules.test_pending_remake_after_merge) — OK
+test_role (apps.tables.tests.Rules.test_role) — OK
+test_tc05_1_move_and_lost_response (apps.tables.tests.Rules.test_tc05_1_move_and_lost_response) — OK
+test_tc05_2_to_5 (apps.tables.tests.Rules.test_tc05_2_to_5) — OK
+test_tc06_1_all_five_lines_and_additional_table (apps.tables.tests.Rules.test_tc06_1_all_five_lines_and_additional_table) — OK
+test_tc06_2_group_rejected_and_audit_failure_rolls_back (apps.tables.tests.Rules.test_tc06_2_group_rejected_and_audit_failure_rolls_back) — OK
+test_tc06_preserves_exchange_and_release (apps.tables.tests.Rules.test_tc06_preserves_exchange_and_release) — OK
+test_br14_websocket (apps.accounts.tests.ConcurrentLogin.test_br14_websocket) — OK
+test_nfr07_socket_idle (apps.accounts.tests.ConcurrentLogin.test_nfr07_socket_idle) — OK
+test_uc01_parallel (apps.accounts.tests.ConcurrentLogin.test_uc01_parallel) — OK
+test_two_cashiers_one_receipt (apps.billing.tests.CashierContention.test_two_cashiers_one_receipt) — OK
+test_board_socket_role_and_read_only (apps.kitchen.tests.Contention.test_board_socket_role_and_read_only) — OK
+test_duplicate_commands_and_competing_decisions (apps.kitchen.tests.Contention.test_duplicate_commands_and_competing_decisions) — OK
+test_kitchen_finish_races_approval (apps.kitchen.tests.Contention.test_kitchen_finish_races_approval) — OK
+test_stock_races_partial_cancellation (apps.kitchen.tests.Contention.test_stock_races_partial_cancellation) — OK
+test_worker_catches_up_after_process_restart (apps.reservations.tests.ClockRestart.test_worker_catches_up_after_process_restart) — OK
+test_br01_independent_postgresql_sessions (apps.reservations.tests.OpeningRace.test_br01_independent_postgresql_sessions) — OK
+test_two_waiters_one_target (apps.tables.tests.Contention.test_two_waiters_one_target) — OK
+
+Sau sửa MH30/MH32
+Ran 67 tests in 47.516s
+
+OK
+Destroying test database for alias 'default'...
+
+Sau sửa bổ sung MH40 và khu vực làm việc
+Ran 67 tests in 47.483s
+
+OK
+Destroying test database for alias 'default'...

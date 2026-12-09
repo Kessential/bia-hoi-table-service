@@ -4,6 +4,8 @@
 
 **Trạng thái hiện tại:** P0 hoàn thành ngày 09/12/2026. Đã lập [ma trận](docs/traceability.md), [ánh xạ dữ liệu](docs/data-model.md) và [quyết định](docs/decisions.md). Khánh đã chốt các điểm nghiệp vụ cho demo. P1 hoàn thành ngày 09/12/2026. P2 đạt tiêu chí kỹ thuật ngày 09/12/2026. P3 đạt tiêu chí kỹ thuật ngày 09/12/2026, chờ TV1/TV2 nghiệm thu. P4 đạt tiêu chí kỹ thuật ngày 09/12/2026, chờ TV3 nghiệm thu. P5 đạt tiêu chí kỹ thuật trong phạm vi UC08 ngày 09/12/2026, chờ Khánh nghiệm thu. P6 đã triển khai luồng demo và chạy lại TC06-4, chờ TV4 xác nhận. Xem mục 10, 12 và [kết quả P6](docs/traceability.md#kiem-thu-p6).
 
+**P7 ngày 09/12/2026.** Đã chạy nghiệm thu kỹ thuật trên stack riêng, sửa lỗi nút và hoàn tất hồi quy. Đã xác minh phục hồi từ bản sao theo lịch 23:00. Chờ thiết bị, kỳ quan sát, source tương ứng PDF 08/12 và TV1–TV4. [Biên bản kỹ thuật](docs/p7/nghiem-thu.md).
+
 ## 1. Cách dùng với Claude Code hoặc Codex
 
 Quy tắc làm việc chung nằm trong [AGENTS.md](AGENTS.md). Claude Code nạp file này qua [CLAUDE.md](CLAUDE.md). Mở terminal tại gốc repository. Khi muốn bắt đầu, gửi cho trợ lý đoạn sau.
@@ -185,6 +187,8 @@ podman compose exec web python manage.py test
 
 ## 11. P7 — Nghiệm thu và báo cáo
 
+Đã chạy luồng năm vai trò, đóng/thu trên các order độc lập và đo TC-NFR01…09 theo phạm vi ghi trong [biên bản](docs/p7/nghiem-thu.md). [Mã ca và đối soát](docs/traceability.md#kiem-thu-p7) · [ảnh và nội dung ghép báo cáo](docs/p7/bao-cao.md).
+
 ### Kiểm thử phi chức năng
 
 Đọc nguyên văn bảng 1.25 và TC-NFR01…09 khi đo. Ghi môi trường, cỡ mẫu, thời gian, số đo và bằng chứng. Phân biệt mô phỏng với kiểm thử trên thiết bị thật.
@@ -199,7 +203,7 @@ podman compose exec web python manage.py test
 | NFR06 | Gây lỗi có kiểm soát giữa giao dịch trên DB test, kiểm tra rollback và thử lại |
 | NFR07 | Kiểm tra bcrypt, khóa, hết phiên, quyền, nội dung và thời hạn lưu nhật ký |
 | NFR08 | Thử trên tablet 8–11 inch, nút tối thiểu 44 × 44 px, kiểm tra các tiêu chí còn lại của bảng |
-| NFR09 | Lên lịch sao lưu 23 giờ, phục hồi vào DB riêng, đối chiếu số liệu và đo RTO tối đa 30 phút |
+| NFR09 | Lượt 23:00 ngày 09/12 đã sao lưu và phục hồi vào DB riêng. Hóa đơn, chi tiết và biên bản khớp từng dòng trong 1,054 giây kể cả đối chiếu. Chờ xác minh lịch hằng ngày và RPO trên thiết bị độc lập. [Bằng chứng](docs/p7/bang-chung/sao-luu-2300.txt) |
 
 ### Buổi chạy thử
 
@@ -211,12 +215,12 @@ podman compose exec web python manage.py test
 
 ### Điều kiện bàn giao
 
-- [ ] Chạy từ DB sạch trong môi trường test riêng. Không xóa volume đang dùng. Kiểm tra migration và bộ test.
-- [ ] Mỗi dòng test ghi mã gốc, dữ liệu đầu vào, mong đợi, thực tế, trạng thái, người chạy và bằng chứng. Phân biệt Chưa chạy, Bị chặn, Đạt, Không đạt. Không tự điền Đạt.
+- [x] Chạy từ DB sạch trong môi trường test riêng. Không xóa volume đang dùng. Kiểm tra migration và bộ test.
+- [x] Các ca thực thi P7 ghi mã gốc, dữ liệu đầu vào, mong đợi, thực tế, trạng thái, người chạy và bằng chứng. Phân biệt Chưa chạy, Bị chặn, Đạt, Không đạt. Không tự điền Đạt.
 - [ ] TV1–TV4 nghiệm thu từng phần. TV5 rà chéo phần TV1 theo phân công. Sửa và chạy lại lỗi cùng các luồng liên quan.
 - [ ] Mục 4.1 ghi công nghệ, phiên bản thực tế, lý do, công cụ AI đã dùng và liên hệ mục 3.1. Mục 4.2 đặt ảnh thật trong Khanh/hinh/ của source Prism, chú thích MH và UC. Mục 4.3 cập nhật kết quả.
 - [ ] Hoàn thiện phụ lục A và bỏ TODO đã xử lý. Nhờ TV1 rà kết luận, tài liệu tham khảo. Build lại PDF, kiểm tra hình, số bảng và tham chiếu.
-- [ ] README có cách cài mới, chạy, dừng, nạp demo, khôi phục và xử lý lỗi. Thử theo README từ checkout riêng. Ghi rõ thiếu thiết bị hoặc phép đo nếu có.
+- [x] README có cách cài mới, chạy, dừng, nạp demo, khôi phục và xử lý lỗi. Thử theo README từ checkout riêng. Ghi rõ thiếu thiết bị hoặc phép đo nếu có.
 
 ### Lệnh kiểm tra định kỳ sau P2
 
@@ -247,7 +251,7 @@ Chỉ đánh dấu hoàn thành sau khi có bằng chứng. Cập nhật ngay ph
 | P4 | Đạt tiêu chí kỹ thuật, chờ TV3 nghiệm thu | [Kiểm thử P4](docs/traceability.md#kiem-thu-p4) |
 | P5 | Đạt tiêu chí kỹ thuật trong phạm vi UC08, chờ TV5 nghiệm thu | [Kiểm thử P5](docs/traceability.md#kiem-thu-p5), TC06-4 đã tích hợp tại P6 |
 | P6 | Đã triển khai demo, chờ TV4 xác nhận | [Kiểm thử P6](docs/traceability.md#kiem-thu-p6) |
-| P7 | Chưa triển khai | Theo phụ thuộc mục 2 |
+| P7 | Đã chạy kỹ thuật, chờ nghiệm thu nhóm | [Kết quả và phần bị chặn](docs/p7/nghiem-thu.md), [gói ghép Prism](docs/p7/bao-cao.md) |
 
 Mẫu ghi cho mỗi phiên tiếp theo:
 
@@ -353,3 +357,17 @@ Sửa MH02 ở apps/reservations/views.py và static/availability.js để bàn 
 Khánh cho phép commit và push P6. Đã khởi động lại Compose để kiểm tra bản cuối sau thay đổi MH34. `podman compose exec -T web python manage.py test` đạt 67/67 trong 42,443 giây trên PostgreSQL, DB test được thu hồi. `makemigrations --check --dry-run`, smoke P1 và kiểm tra diff đã stage đều đạt. Hai PDF, môi trường riêng và công cụ cục bộ nằm ngoài commit. Bằng chứng Chrome và K80 dùng lượt đã ghi ở trên.
 
 Có thể bắt đầu phần kỹ thuật P7 theo mục 11 từ checkout riêng. Ưu tiên chạy xuyên suốt năm vai trò, lập bảng kết quả thực tế và đo NFR trong môi trường cô lập. Cần source Prism mới nhất cho báo cáo, thiết bị và kỳ đo cho các chỉ tiêu tương ứng, cùng xác nhận của nhóm trước khi kết luận nghiệm thu.
+
+### 09/12/2026 · Codex · P7 trên main tại dc98fba
+
+- Git sạch khi bắt đầu. Kiểm kê Podman, migration demo và mốc p1_probe. Clone riêng tên project biap7zt, bind loopback 18770, tạo bí mật riêng, migrate, seed, chạy worker, check, makemigrations và test PostgreSQL. Smoke P1 đạt. Hồi quy 67/67 trong 45,994 giây, sau sửa cuối 67/67 trong 47,483 giây.
+- Năm phiên Chrome chạy bảng 4.6 và mục 9. Chốt đúng 50.220 đồng, chênh lệch 0. Có bộ riêng cho từ chối, hủy và đóng không thu. Lưu [bằng chứng theo ca](docs/traceability.md#kiem-thu-p7), kết quả TC-NFR01…09, phục hồi logic và phục hồi bằng WAL. Sửa chiều cao nút ở templates/account.html, templates/billing_base.html và templates/receipt.html, đo lại trên Chrome. README, compose.yaml và smoke.py hỗ trợ cổng riêng. Không thay schema.
+- Khánh xác nhận PDF 08/12 là bản mới nhất. ZIP 03/12 cũ hơn nội dung PDF, chưa có source khớp. Đã chuẩn bị ảnh và chú thích thật, nội dung 4.1–4.3, ma trận phụ lục A và câu hỏi cho nhóm trong docs/p7. PDF báo cáo chính thức chưa build. Không liên hệ thành viên.
+- Bàn giao: giữ DB P7 để timer thử một lần chạy lúc 23:00 giờ Việt Nam ngày 09/12. Đối chiếu journal sau mốc này. Kiểm đủ kỳ uptime và lưu nhật ký, chạy lại trên LAN/tablet/K80, thử người mới và thiết bị lưu độc lập. Khi có source tương ứng, ghép và build theo gói báo cáo, gửi Khánh rà soát trước khi nhóm xác nhận. TV1–TV4 chưa nghiệm thu.
+
+
+### 09/12/2026 · Codex · TC-NFR09, xác minh lượt 23:00
+
+- Đọc `journalctl --user -u biap7zt-night.service` và đối chiếu thời điểm tạo file với TOC `pg_restore -l`. Timer chạy đúng 23:00. Service xác minh nền dừng vì mất trường thời điểm thực thi sau khi unit sao lưu kết thúc. Dùng mốc journal và đúng file lượt 23:00 để chạy lại.
+- Tạo `p7_night_restore_230348` trong PostgreSQL P7. `pg_restore --single-transaction --exit-on-error` đạt. So từng dòng COPY ở bốn bảng, 3 hóa đơn, 18 chi tiết, 1 biên bản và 1 liên kết hủy đều khớp. Chênh lệch ca 0 đồng. Tạo DB, phục hồi và đối chiếu mất 1,054 giây. Truy vấn kiểm tra demo trả `p1_probe = 42`.
+- Cập nhật [TC-NFR09](docs/p7/nghiem-thu.md) và [bằng chứng sao lưu](docs/p7/bang-chung/sao-luu-2300.txt). Kiểm tra tài liệu bằng `git diff --check`. Mốc một lần đã xác minh. Còn lịch hằng ngày và RPO trên thiết bị độc lập.
