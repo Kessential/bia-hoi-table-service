@@ -4,7 +4,7 @@
 
 **Trạng thái hiện tại:** P0 hoàn thành ngày 09/12/2026. Đã lập [ma trận](docs/traceability.md), [ánh xạ dữ liệu](docs/data-model.md) và [quyết định](docs/decisions.md). Khánh đã chốt các điểm nghiệp vụ cho demo. P1 hoàn thành ngày 09/12/2026. P2 đạt tiêu chí kỹ thuật ngày 09/12/2026. P3 đạt tiêu chí kỹ thuật ngày 09/12/2026, chờ TV1/TV2 nghiệm thu. P4 đạt tiêu chí kỹ thuật ngày 09/12/2026, chờ TV3 nghiệm thu. P5 đạt tiêu chí kỹ thuật trong phạm vi UC08 ngày 09/12/2026, chờ Khánh nghiệm thu. P6 đã triển khai luồng demo và chạy lại TC06-4, chờ TV4 xác nhận. Xem mục 10, 12 và [kết quả P6](docs/traceability.md#kiem-thu-p6).
 
-**P7 ngày 09/12/2026.** Đã chạy nghiệm thu kỹ thuật trên stack riêng, sửa lỗi nút và hoàn tất hồi quy. Đã xác minh phục hồi từ bản sao theo lịch 23:00. Chờ thiết bị, kỳ quan sát, source tương ứng PDF 08/12 và TV1–TV4. [Biên bản kỹ thuật](docs/p7/nghiem-thu.md).
+**P7 ngày 09/12/2026.** Đã sửa ba lỗi ưu tiên P1 sau review, hồi quy PostgreSQL đạt 71/71. Đã chạy nghiệm thu kỹ thuật trên stack riêng, sửa lỗi nút và hoàn tất hồi quy. Đã xác minh phục hồi từ bản sao theo lịch 23:00. Chờ thiết bị, kỳ quan sát, source tương ứng PDF 08/12 và TV1–TV4. [Biên bản kỹ thuật](docs/p7/nghiem-thu.md).
 
 ## 1. Cách dùng với Claude Code hoặc Codex
 
@@ -217,6 +217,7 @@ podman compose exec web python manage.py test
 
 - [x] Chạy từ DB sạch trong môi trường test riêng. Không xóa volume đang dùng. Kiểm tra migration và bộ test.
 - [x] Các ca thực thi P7 ghi mã gốc, dữ liệu đầu vào, mong đợi, thực tế, trạng thái, người chạy và bằng chứng. Phân biệt Chưa chạy, Bị chặn, Đạt, Không đạt. Không tự điền Đạt.
+- [x] Kiểm lại ba quy tắc Khánh chốt sau review trên MH42, MH30 và MH34. Hồi quy đạt 71/71.
 - [ ] TV1–TV4 nghiệm thu từng phần. TV5 rà chéo phần TV1 theo phân công. Sửa và chạy lại lỗi cùng các luồng liên quan.
 - [ ] Mục 4.1 ghi công nghệ, phiên bản thực tế, lý do, công cụ AI đã dùng và liên hệ mục 3.1. Mục 4.2 đặt ảnh thật trong Khanh/hinh/ của source Prism, chú thích MH và UC. Mục 4.3 cập nhật kết quả.
 - [ ] Hoàn thiện phụ lục A và bỏ TODO đã xử lý. Nhờ TV1 rà kết luận, tài liệu tham khảo. Build lại PDF, kiểm tra hình, số bảng và tham chiếu.
@@ -371,3 +372,10 @@ Có thể bắt đầu phần kỹ thuật P7 theo mục 11 từ checkout riêng
 - Đọc `journalctl --user -u biap7zt-night.service` và đối chiếu thời điểm tạo file với TOC `pg_restore -l`. Timer chạy đúng 23:00. Service xác minh nền dừng vì mất trường thời điểm thực thi sau khi unit sao lưu kết thúc. Dùng mốc journal và đúng file lượt 23:00 để chạy lại.
 - Tạo `p7_night_restore_230348` trong PostgreSQL P7. `pg_restore --single-transaction --exit-on-error` đạt. So từng dòng COPY ở bốn bảng, 3 hóa đơn, 18 chi tiết, 1 biên bản và 1 liên kết hủy đều khớp. Chênh lệch ca 0 đồng. Tạo DB, phục hồi và đối chiếu mất 1,054 giây. Truy vấn kiểm tra demo trả `p1_probe = 42`.
 - Cập nhật [TC-NFR09](docs/p7/nghiem-thu.md) và [bằng chứng sao lưu](docs/p7/bang-chung/sao-luu-2300.txt). Kiểm tra tài liệu bằng `git diff --check`. Mốc một lần đã xác minh. Còn lịch hằng ngày và RPO trên thiết bị độc lập.
+
+### 09/12/2026 · Codex · Sửa ba lỗi ưu tiên P1 sau review P7
+
+- Theo [quyết định của Khánh](docs/decisions.md), sửa services của tables, billing và reports, cùng forms và views của billing. Thêm bốn ca vào tests của tables và billing. Xem [truy vết](docs/traceability.md#kiem-thu-p7).
+- Dựng riêng project biafixiy6, cổng 18972, từ snapshot workspace gồm P7. Trước sửa, bốn ca mới đều tái hiện lỗi. Sau sửa, build lại web và worker, migrate DB sạch, seed giả. Trong web, lệnh python manage.py test apps.tables apps.billing đạt 30/30 trong 7,398 giây. Lệnh python manage.py test -v 2 đạt 71/71 trong 45,836 giây. Mốc 67/67 thuộc lượt trước.
+- check, migrate --check, makemigrations --check --dry-run, smoke.py và git diff --check đạt. Chrome xác minh MH42, MH30 và MH34. Mã ứng dụng trong snapshot khớp workspace. Đã dừng riêng stack kiểm thử.
+- Tiếp theo rà các lỗi P2 còn lại, ưu tiên giỏ bị khóa khi quay lại phục vụ và hạn phiên thu ngân. Nạp bản mới vào môi trường diễn tập trước khi nhóm chạy lại năm vai trò. Chờ nghiệm thu nhóm và các điều kiện thực địa ở mục 11.

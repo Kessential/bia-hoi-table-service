@@ -44,3 +44,9 @@ Dùng [ma trận](traceability.md) thay các ô trống trang 188–189. Ưu ti�
 ### Áp dụng D3 tại P5
 
 Mục E của kế hoạch nhóm mô tả bàn phụ về Trống sau thanh toán. Theo D3 đã chốt, P5 chuyển đồng thời bàn chính và các bàn phụ sang Đang dọn. UC11 trả từng bàn về Trống sau khi dọn. P6 cần gọi `closing_group` trong luồng đóng order và chạy lại TC06-4.
+
+### 09/12/2026 · Khánh (TV5) chốt thêm ba quy tắc demo tại P7
+
+- BR06/14, UC08 và UC10 nhánh 3b, bảng 1.21 R6, D3. Nếu bàn chính hoặc bất kỳ bàn phụ được chọn có order đang chờ duyệt đóng, từ chối toàn bộ lượt gộp. Sau quyết định, kiểm lại điều kiện gộp thông thường.
+- BR04/13, UC06 nhánh 4b và UC19. Cho lập tạm tính nhưng chặn thu khi còn yêu cầu miễn phí chờ duyệt. Nếu duyệt, đối chiếu lại món tính tiền trước khi thu hoặc đi theo nhánh đóng không thu nếu hết món phải trả.
+- BR09/14, FR20 bước 3 trang 76, bảng 3.20 và D4. Khi xác nhận chốt ca, nếu két thừa hoặc thiếu sau tính hoàn tiền thì bắt buộc có ghi chú giải thích. Vẫn được xem trước khi chưa ghi chú.

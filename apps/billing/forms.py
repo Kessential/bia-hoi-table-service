@@ -40,4 +40,6 @@ class Shift(forms.Form):
     )
     opening = forms.IntegerField(label="Quỹ đầu ca", min_value=0, max_value=999999999999)
     counted = forms.IntegerField(label="Tiền mặt thực đếm", min_value=0, max_value=999999999999)
-    note = forms.CharField(label="Ghi chú", max_length=255, required=False)
+    note = forms.CharField(
+        label="Ghi chú (bắt buộc khi chốt ca có chênh lệch két)", max_length=255, required=False
+    )

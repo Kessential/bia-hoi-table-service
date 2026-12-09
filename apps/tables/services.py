@@ -58,6 +58,12 @@ def change_tables(actor, action, source, order_id, selections, token=None):
                 raise ValidationError(f"{key} cần Có khách và đúng order mở đã chọn.")
             if key in heads:
                 raise ValidationError(f"{key} đang là bàn chính của nhóm khác.")
+        if YeuCauDuyet.objects.filter(
+            ma_order_id__in=[order.pk for order in orders.values()],
+            loai__in=["DONG_KHONG_THU_TIEN", "BO_VE"],
+            trang_thai="CHO_DUYET",
+        ).exists():
+            raise ValidationError("Có order đang chờ duyệt đóng. Xử lý yêu cầu trước khi gộp bàn.")
         for key, expected in selections:
             sub = orders[key]
             lines = ChiTietOrder.objects.filter(ma_order=sub)

@@ -285,6 +285,14 @@ def discount(actor, bill_id, amount=0, code="", reason="Đề nghị giảm giá
     notify(order.pk)
 
 
+def payment_blockers(order_id):
+    return YeuCauDuyet.objects.filter(
+        ma_order_id=order_id,
+        trang_thai="CHO_DUYET",
+        loai__in=["GIAM_GIA", "BO_VE", "DONG_KHONG_THU_TIEN", "MIEN_PHI"],
+    )
+
+
 @transaction.atomic
 def pay(actor, bill_id, method, cash, transfer, expected=None, company=None):
     actor = require_role(actor, "THU_NGAN")
@@ -327,14 +335,7 @@ def pay(actor, bill_id, method, cash, transfer, expected=None, company=None):
             check(
                 expected is None or expected == bill.tong_tien, "Tổng vừa thay đổi. Kiểm tra lại."
             )
-            check(
-                not YeuCauDuyet.objects.filter(
-                    ma_order=order,
-                    trang_thai="CHO_DUYET",
-                    loai__in=["GIAM_GIA", "BO_VE", "DONG_KHONG_THU_TIEN"],
-                ).exists(),
-                "Đang chờ duyệt.",
-            )
+            check(not payment_blockers(order.pk).exists(), "Đang chờ duyệt.")
             if bill.ma_khuyen_mai_id:
                 check(
                     promotion_value(order, bill, bill.ma_khuyen_mai_id, bill.ma_voucher)

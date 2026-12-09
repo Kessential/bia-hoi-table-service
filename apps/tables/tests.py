@@ -86,6 +86,35 @@ class Rules(TestCase):
         self.assertEqual(self.order.so_khach, 7)
         self.assertEqual(Ban.objects.filter(ma_ban_chinh_id="B03").count(), 2)
 
+    def test_tc06_pending_close_blocks_entire_merge(self):
+        from apps.billing.services import decide as decide_close, request_close
+
+        manager = NhanVien.objects.get(ma_vai_tro_id="QUAN_LY")
+        first = open_table(self.actor, "B04", 2)
+        last = open_table(self.actor, "B06", 3)
+        self.client.force_login(self.actor)
+        url = "/tables/B03/merge/"
+        snapshot = self.client.get(url).context["snapshot"]
+        data = {"snapshot": snapshot, "table": ["B04", "B06"]}
+        for order in (self.order, last):
+            request = request_close(self.actor, order.pk, "Khách rời bàn")
+            response = self.client.post(url, data)
+            self.assertContains(response, "chờ duyệt đóng", status_code=409)
+            request.refresh_from_db()
+            self.assertEqual(request.trang_thai, "CHO_DUYET")
+            for original, guests in [(self.order, 4), (first, 2), (last, 3)]:
+                original.refresh_from_db()
+                self.assertEqual(original.trang_thai, "DANG_MO")
+                self.assertEqual(original.so_khach, guests)
+                self.assertIsNone(original.ma_order_gop_id)
+                self.assertEqual(original.ma_ban.trang_thai, "CO_KHACH")
+                self.assertIsNone(original.ma_ban.ma_ban_chinh_id)
+            self.assertFalse(NhatKyKiemToan.objects.filter(thao_tac="GOP_BAN").exists())
+            decide_close(manager, request.pk, False, "Khách ở lại")
+        self.assertEqual(self.client.post(url, data).status_code, 302)
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.so_khach, 9)
+
     def test_tc06_preserves_exchange_and_release(self):
         sub = open_table(self.actor, "B06", 1)
         dish = MonAn.objects.first()

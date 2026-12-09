@@ -316,6 +316,90 @@ class DecisionTable(TestCase):
         svc.decide(self.manager, req.pk, True, "Xác nhận")
         svc.discount(self.cashier, second.pk, code="KM10")
 
+    def request_free(self, line):
+        from apps.kitchen.services import operate
+
+        result = operate(
+            self.waiter, self.order.pk, line, str(uuid4()),
+            dict(action="free", expected="DA_PHUC_VU", original=1, quantity=1, reason="Món lỗi"),
+        )
+        return result["approval"]
+
+    def test_uc19_pending_free_blocks_payment_until_denied(self):
+        from apps.accounts.models import NhatKyKiemToan
+        from apps.approvals.services import decide
+
+        bill = self.draft()
+        line = ChiTietOrder.objects.get(ma_order=self.order)
+        self.client.force_login(self.cashier)
+        url = f"/billing/bills/{bill.pk}/"
+        data = dict(action="pay", method="TIEN_MAT", cash=1200000, transfer=0,
+                    expected=bill.tong_tien)
+        request_id = self.request_free(line.pk)
+        page = self.client.get(url)
+        self.assertContains(page, f"Yêu cầu #{request_id}")
+        self.assertContains(page, 'data-blocked="1"')
+        self.assertEqual(self.client.post(url, data).status_code, 409)
+        bill.refresh_from_db()
+        self.order.refresh_from_db()
+        self.assertEqual(bill.trang_thai, "TAM_TINH")
+        self.assertIsNone(bill.thoi_gian_tt)
+        self.assertEqual(self.order.trang_thai, "DANG_MO")
+        self.assertEqual(self.order.ma_ban.trang_thai, "CHO_THANH_TOAN")
+        self.assertEqual(Ban.objects.get(pk="B06").trang_thai, "DA_GOP")
+        self.assertFalse(NhatKyKiemToan.objects.filter(thao_tac="THU_TIEN").exists())
+        decide(self.manager, request_id, False, "Đã đối chiếu")
+        self.assertNotContains(self.client.get(url), 'data-blocked="1"')
+        self.assertEqual(self.client.post(url, data).status_code, 302)
+        bill.refresh_from_db()
+        self.assertEqual(bill.trang_thai, "DA_THANH_TOAN")
+
+    def test_uc19_approved_free_requires_repricing(self):
+        from apps.approvals.services import decide
+
+        line = self.line("DA_PHUC_VU")
+        bill = self.draft()
+        request_id = self.request_free(line)
+        with self.assertRaises(ValidationError):
+            svc.pay(self.cashier, bill.pk, "TIEN_MAT", 3000000, 0)
+        decide(self.manager, request_id, True, "Xác nhận lỗi")
+        with self.assertRaises(ValidationError):
+            svc.pay(self.cashier, bill.pk, "TIEN_MAT", 3000000, 0)
+        updated = svc.draft(self.cashier, self.order.pk)
+        self.assertEqual(updated.tong_tien, 1141938)
+        paid = svc.pay(self.cashier, updated.pk, "TIEN_MAT", 1200000, 0)
+        self.assertEqual(paid.tien_mat, 1141938)
+
+    def test_tc09_5_shift_difference_requires_note_only_on_confirmation(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from apps.accounts.models import NhatKyKiemToan
+        from apps.reports.models import BienBanChotCa
+        from apps.reports.services import shift
+
+        end = timezone.now()
+        args = (self.manager, self.cashier.pk, end - timedelta(hours=1), end, 100000)
+        for counted in (80000, 120000):
+            preview = shift(*args, counted)
+            self.assertEqual(preview.chenh_lech, counted - 100000)
+            with self.assertRaisesMessage(ValidationError, "ghi chú"):
+                shift(*args, counted, confirm=True, note="   ")
+        self.client.force_login(self.manager)
+        response = self.client.post(
+            "/billing/shifts/",
+            dict(action="confirm", cashier=self.cashier.pk, start=args[2].isoformat(),
+                 end=end.isoformat(), opening=100000, counted=80000, note=" "),
+        )
+        self.assertContains(response, "Cần ghi chú giải thích chênh lệch két")
+        self.assertFalse(BienBanChotCa.objects.exists())
+        self.assertFalse(NhatKyKiemToan.objects.filter(thao_tac="CHOT_CA").exists())
+        report = shift(*args, 80000, confirm=True, note="Thiếu tiền khi bàn giao")
+        self.assertEqual(report.chenh_lech, -20000)
+        self.assertEqual(shift(*args, 80000, confirm=True).pk, report.pk)
+        self.assertEqual(NhatKyKiemToan.objects.get(thao_tac="CHOT_CA").ly_do, report.ghi_chu)
+
     def test_tc06_4_http_no_charge(self):
         from apps.approvals.models import YeuCauDuyet
 

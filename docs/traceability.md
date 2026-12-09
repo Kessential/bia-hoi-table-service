@@ -183,3 +183,13 @@ Người chạy tất cả các dòng dưới đây là **Codex**, trên Postgre
 | E2E-7 · TC09-5, UC29, FR20 | TN đối soát, Q xem doanh thu và chốt. Quỹ 2.000.000, đếm 2.020.000 | Đạt. 1 hóa đơn hiệu lực, 1 hủy, doanh thu 50.220, tiền mặt 20.000, chuyển 30.220, giảm 6.000, lệch 0 | [MH06](p7/hinh/MH06.png), [MH34](p7/hinh/MH34.png) |
 
 Kết quả trên là một bộ dữ liệu E2E riêng. Bộ bảy dòng với tổng 1.033.182 đồng của bảng 4.4 được chạy lại qua hồi quy P6. Mã gốc TC07-1 yêu cầu thu từng hóa đơn con, nghiệm thu demo dùng một lần thu theo D2. Bảng 4.7 thống kê mã ca thiết kế, còn 67 là số phương thức test Django thực thi. Xem [TC-NFR01…09, lỗi và câu hỏi nghiệm thu](p7/nghiem-thu.md) và [gói ghép báo cáo](p7/bao-cao.md).
+
+### Hồi quy sau review P7 ngày 09/12/2026
+
+Khánh chốt [ba quy tắc demo](decisions.md). Codex tái hiện đủ bốn ca lỗi trên bản trước sửa. Sau sửa, 30/30 test của hai module đạt trên PostgreSQL. Lượt Chrome dùng dữ liệu giả và các phiên riêng trên stack kiểm thử. Xem mục 12 của [PLAN](../PLAN.md) để đối chiếu lượt toàn dự án.
+
+| BR, UC, MH | Hồi quy và kết quả |
+|---|---|
+| BR06/14, UC08/10, MH42, mở rộng TC06 | [test_tc06_pending_close_blocks_entire_merge](../apps/tables/tests.py) kiểm yêu cầu ở bàn chính và bàn phụ cuối danh sách. HTTP 409 giữ nguyên cả nhóm, sau từ chối có thể gộp. Chrome hiện lý do khi gửi biểu mẫu mở từ trước. |
+| BR04/13, UC06/19, MH30, mở rộng TC13 | [test_uc19_pending_free_blocks_payment_until_denied và test_uc19_approved_free_requires_repricing](../apps/billing/tests.py) kiểm từ chối rồi thu, duyệt rồi lập lại tạm tính. Chrome hiển thị yêu cầu và khóa nút dù tiền khách đưa đã đủ. |
+| BR09/14, FR20, MH34, mở rộng TC09-5 | [test_tc09_5_shift_difference_requires_note_only_on_confirmation](../apps/billing/tests.py) kiểm thừa và thiếu 20.000 đồng, xem trước, từ chối ghi chú trắng, nhật ký và chốt lặp. Chrome chốt được sau khi bổ sung giải trình. |

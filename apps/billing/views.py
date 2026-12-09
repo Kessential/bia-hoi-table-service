@@ -161,11 +161,7 @@ def bill(request, pk):
     blocked = ChiTietOrder.objects.filter(
         ma_order=receipt.ma_order, trang_thai__in=["CHO", "DANG_LAM", "XONG"]
     ).select_related("ma_mon")
-    pending = YeuCauDuyet.objects.filter(
-        ma_order=receipt.ma_order,
-        trang_thai="CHO_DUYET",
-        loai__in=["GIAM_GIA", "BO_VE", "DONG_KHONG_THU_TIEN"],
-    )
+    pending = svc.payment_blockers(receipt.ma_order_id)
     parts, error = [], ""
     payment = Payment(initial={"expected": receipt.tong_tien})
     if request.method == "POST":

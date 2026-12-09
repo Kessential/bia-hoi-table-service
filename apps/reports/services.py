@@ -73,6 +73,10 @@ def shift(actor, cashier_id, start, end, opening, counted, *, confirm=False, not
         )
         report.void_ids = ids
         if confirm:
+            check(
+                report.chenh_lech == 0 or note.strip(),
+                "Cần ghi chú giải thích chênh lệch két trước khi chốt ca.",
+            )
             report.quan_ly = actor
             report.thoi_diem_chot = timezone.now()
             report.save()
