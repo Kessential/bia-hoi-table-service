@@ -521,3 +521,22 @@ Có thể bắt đầu phần kỹ thuật P7 theo mục 11 từ checkout riêng
   - `apps/billing/tests.py`: lớp `SplitBill` gồm TC10-1 fixture, TC07-1, TC07-2, TC07-3, `allocate` ROUND_HALF_UP (12,49 → 12, 12,50 → 13), `reason_source` chỉ dùng cho giảm giá.
 - Kiểm tra lại ở phiên chính: `makemigrations --check --dry-run` không có thay đổi, `manage.py test --noinput` 102/102 đạt (60,9 giây), `git diff --check` đạt.
 - Khánh xác nhận giữ khóa ngừng sử dụng khi bàn Đã đặt, đã cập nhật `docs/decisions.md`. Bước tiếp theo: commit theo từng luồng (giao diện canvas, MH02/MH21, thanh toán MH31–MH33, quản trị MH03–MH06 kèm migration `tables.0003`).
+
+### 11/12/2026 · Codex · Chạy kịch bản P7 bằng năm phiên Chrome
+
+- Kiểm tra commit 3271a9f trên clone riêng, project Compose p7browser11. Chạy migrate, seed_demo, rồi dùng Chrome headless và Playwright thao tác qua giao diện năm vai trò. Đã dừng riêng stack thử sau khi chốt ca.
+- Đặt và check-in A01, mở order, gọi hai món, chặn thanh toán sớm theo BR13, báo hết, từ chối rồi duyệt hủy món đang làm, giao món khác. UI loại A02 đang có khách khỏi danh sách đích. Chuyển A01 sang A03, gộp A02 vào A03, xác minh liên kết bàn chính.
+- Chia đều 39.690 đồng thành 9.922 × 3 + 9.924. Duyệt giảm 5.000 đồng, thu 34.290 đồng bằng hai phương thức, mở bản in K80 và in lại có nhãn Bản sao. Duyệt đóng order rỗng B01. Hủy riêng HĐ #2 trị giá 11.340 đồng, mở được chứng từ thay thế #3. Cuối lượt 8 bàn Trống, doanh thu 34.290 đồng. Biên bản #1 đã khóa, két 2.020.000 đồng, chênh lệch 0 đồng.
+- Điểm cần đồng bộ tài liệu: README phần P4 vẫn mô tả hủy 1/3 trong khi MH21 theo canvas đã duyệt chỉ hủy cả dòng. MH33 hướng dẫn thu ngân lập hóa đơn thay thế, nhưng chưa chỉ rõ thao tác **Mở chứng từ thay thế** trên hóa đơn đã hủy. Bước tiếp theo là thống nhất câu hướng dẫn demo. Chỉ kiểm bản in trên trình duyệt, chưa kiểm K80 vật lý.
+
+### 11/12/2026 · Codex · Hoàn thiện hướng dẫn bàn giao demo
+
+- Viết lại README theo trình tự cài mới, đăng nhập năm vai trò, chạy P7, kiểm tra và phục hồi. Cập nhật MH21 hủy cả dòng và câu hướng dẫn MH33 trong templates/billing_desk.html theo kết quả chạy trình duyệt ở bản ghi trước.
+- Kiểm tra cú pháp Bash, đích liên kết nội bộ và git diff --check. Thay đổi chỉ gồm tài liệu và câu chữ trên giao diện.
+
+### 11/12/2026 · Codex · Kiểm chứng cài mới theo README
+
+- Clone riêng với bản README và template MH33 hiện tại, project Compose riêng, cổng 18843, file môi trường và volume mới. Chạy nguyên hai khối lệnh cài đặt và kiểm tra trong README. Build dùng cache image trên máy. Migration, seed, smoke, check và kiểm tra migration đều đạt. Năm tài khoản đăng nhập HTTP đúng vai trò. Bộ test PostgreSQL đạt 102/102 trong 55,396 giây.
+- Thử khối lệnh sao lưu/phục hồi trên dữ liệu vừa seed, chưa có hóa đơn hoặc biên bản. Sau stop và up -d, yêu cầu HTTP đầu tiên bị ngắt trong lúc web khởi động. Thử lại smoke và năm tài khoản đều đạt, đã dừng stack thử. README bổ sung cách xác minh web sẵn sàng và đưa lựa chọn cổng lên trước lệnh cài đặt. Bước tiếp theo là nghiệm thu nhóm theo P7.
+
+- Rà soát trước commit: đối chiếu hàm `replace` trong `apps/billing/services.py`. Hệ thống tạo bản tạm tính khi thu ngân chọn **Mở chứng từ thay thế** lần đầu sau khi duyệt hủy. Các lần sau mở lại cùng chứng từ. Đã chỉnh README và MH33 cho đúng thời điểm tạo.

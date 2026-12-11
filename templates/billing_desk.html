@@ -118,7 +118,7 @@
       <label class="mh33-field"><span>Lý do quyết định <span class="mh33-req" aria-hidden="true">*</span></span><textarea name="reason" required maxlength="255" rows="2" aria-describedby="rq-{{ r.pk }}-err"></textarea></label>
       {% endif %}
       <p class="field-error" id="rq-{{ r.pk }}-err" role="alert" hidden><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5M12 16h.01M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"/></svg><span data-error-text></span></p>
-      {% if r.loai == "HUY_HOA_DON" %}<p class="mh33-hint">Sau khi hủy, thu ngân lập hóa đơn thay thế cho {{ r.ma_order.ma_ban_id }} với hình thức thanh toán đúng.</p>{% endif %}
+      {% if r.loai == "HUY_HOA_DON" %}<p class="mh33-hint">Sau khi duyệt hủy, thu ngân mở hóa đơn đã hủy của bàn {{ r.ma_order.ma_ban_id }} trong lịch sử và chọn “Mở chứng từ thay thế”. Lần đầu, hệ thống tạo bản tạm tính. Các lần sau mở lại cùng chứng từ.</p>{% endif %}
       <div class="mh33-actions">
         <button class="btn btn-outline-dark" formaction="{% url 'billing-decision' r.pk 'deny' %}" data-deny>Từ chối</button>
         <button class="btn {% if r.loai == 'HUY_HOA_DON' %}btn-danger mh33-danger{% else %}btn-dark{% endif %}" formaction="{% url 'billing-decision' r.pk 'approve' %}" data-approve>{% if r.loai == "GIAM_GIA" %}Duyệt giảm giá{% elif r.loai == "HUY_HOA_DON" %}Xác nhận hủy hóa đơn{% elif r.loai == "BO_VE" %}Duyệt ghi nhận bỏ về{% else %}Duyệt đóng không thu{% endif %}</button>
