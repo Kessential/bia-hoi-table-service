@@ -1,0 +1,6 @@
+<div class="fld{% if wide %} wide{% endif %}">
+  <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="req" aria-hidden="true">*</span>{% endif %}</label>
+  {% if money %}<span class="money">{{ field }}<span aria-hidden="true">đ</span></span>{% else %}{{ field }}{% endif %}
+  {% if field.help_text %}<span class="hint" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</span>{% endif %}
+  {% for message in field.errors %}<p class="field-error" id="{{ field.auto_id }}_error"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5M12 16.5h.01M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"/></svg>{{ message }}</p>{% endfor %}
+</div>

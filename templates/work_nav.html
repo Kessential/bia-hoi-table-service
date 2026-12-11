@@ -1,0 +1,37 @@
+{% load work_ui %}
+{% with role=request.user.ma_vai_tro_id page=request.resolver_match.url_name %}
+<nav class="rail" aria-label="Điều hướng">
+  <a class="rail-logo" href="{% url 'work' %}" aria-label="Sen Việt, khu vực làm việc">SV</a>
+  {% if role == 'LE_TAN' %}
+    <a class="rail-item" href="{% url 'calendar' %}"{% if page == 'calendar' %} aria-current="page"{% endif %}><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/></svg>Lịch đặt</a>
+  {% endif %}
+  {% if role == 'PHUC_VU' or role == 'LE_TAN' %}
+    <a class="rail-item" href="{% url 'floor' %}"{% if page == 'floor' %} aria-current="page"{% endif %}><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Sơ đồ bàn</a>
+  {% endif %}
+  {% if role == 'PHUC_VU' %}
+    <a class="rail-item" href="{% url 'floor' %}?filter=READY" data-ready-link><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg>Chờ giao<span class="rail-badge" data-ready-badge{% if not ready_tables %} hidden{% endif %}><span class="visually-hidden">Số bàn có món chờ giao: </span><span data-ready-count>{{ ready_tables|default:0 }}</span></span></a>
+  {% endif %}
+  {% if role == 'BEP' %}
+    <a class="rail-item" href="{% url 'kitchen' %}"{% if page == 'kitchen' %} aria-current="page"{% endif %}><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16v4a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6zM2 10h20M9 6c0-1 1-2 1-3M14 6c0-1 1-2 1-3"/></svg>Món cần làm</a>
+  {% endif %}
+  {% if role == 'QUAN_LY' %}
+    <a class="rail-item" href="{% url 'approvals' %}"{% if page == 'approvals' %} aria-current="page"{% endif %}><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5"/></svg>Duyệt món</a>
+  {% endif %}
+  {% if role == 'THU_NGAN' or role == 'QUAN_LY' %}
+    <a class="rail-item" href="{% url 'billing' %}"{% if page == 'billing' %} aria-current="page"{% endif %}><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h4"/></svg>Thanh toán</a>
+    <a class="rail-item" href="{% url 'shifts' %}"{% if page == 'shifts' %} aria-current="page"{% endif %}><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v3H8zM6 5H5v16h14V5h-1M9 12h6M9 16h6"/></svg>Đối soát ca</a>
+  {% endif %}
+  {% if role == 'QUAN_LY' %}
+    <a class="rail-item" href="{% url 'revenue' %}"{% if page == 'revenue' %} aria-current="page"{% endif %}><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 20v-7M12 20V5M17 20v-10"/></svg>Doanh thu</a>
+    <a class="rail-item" href="{% url 'admin-menu' %}"{% if page == 'admin-menu' or page == 'admin-tables' or page == 'admin-staff' %} aria-current="page"{% endif %}><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/></svg>Quản trị</a>
+  {% endif %}
+  <details class="rail-me">
+    <summary aria-label="Tài khoản {{ request.user.ho_ten }}">{{ request.user.ho_ten|initials }}</summary>
+    <div class="rail-menu">
+      <p class="rail-menu-name"><strong>{{ request.user.ho_ten }}</strong>{{ request.user.ma_vai_tro.ten_vai_tro }}</p>
+      <a href="{% url 'password' %}">Đổi mật khẩu</a>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Đăng xuất</button></form>
+    </div>
+  </details>
+</nav>
+{% endwith %}

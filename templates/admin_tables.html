@@ -1,0 +1,112 @@
+{% extends "admin_base.html" %}
+{% block page_title %}Bàn và khu vực{% endblock %}
+{% block bar_actions %}
+  {% if current %}<a class="btn btn-outline-dark" href="?area={{ current.pk }}&amp;edit=area#area-form">Sửa khu vực</a>{% endif %}
+  <a class="btn btn-dark" href="?{% if current %}area={{ current.pk }}&amp;{% endif %}edit=new#table-form"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Thêm bàn</a>
+{% endblock %}
+{% block admin %}
+<section class="panel mh04-map" aria-labelledby="zt">
+  <div class="mh04-head">
+    <nav class="seg" aria-label="Khu vực">
+      {% for a in areas %}<a class="seg-item" href="?area={{ a.pk }}"{% if a == current %} aria-current="page"{% endif %}>{{ a.ten_khu_vuc }}</a>{% endfor %}
+    </nav>
+    {% if current %}<h2 id="zt">{% if current.mo_ta %}{{ current.mo_ta }} · {% endif %}{{ active_count }} bàn · {{ seats }} chỗ</h2>{% else %}<h2 id="zt">Chưa có khu vực</h2>{% endif %}
+  </div>
+  {% if area_form %}
+    <form method="post" class="mh04-area" id="area-form" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="area-save">
+      {% if area_form.instance.pk %}<input type="hidden" name="area" value="{{ area_form.instance.pk }}">{% endif %}
+      <h3 class="adm-h3">Sửa khu vực · {{ current.ten_khu_vuc }}</h3>
+      <div class="fg fg2">
+        {% include "admin_field.html" with field=area_form.ten_khu_vuc %}
+        {% include "admin_field.html" with field=area_form.mo_ta %}
+      </div>
+      <div class="adm-actions">
+        <a class="btn btn-outline-dark" href="?area={{ current.pk }}">Hủy</a>
+        <button class="btn btn-dark">Lưu</button>
+      </div>
+    </form>
+  {% endif %}
+  {% if tables %}
+    <div class="mh04-grid" style="--cols:{{ columns }};--rows:{{ rows }}" data-grid data-area="{{ current.pk }}">
+      {% for x, y in slots %}<div class="mh04-slot" style="grid-column:{{ x }};grid-row:{{ y }}" data-x="{{ x }}" data-y="{{ y }}" aria-hidden="true"></div>{% endfor %}
+      {% for t in tables %}
+        <a class="mh04-tb st-{{ t.trang_thai }}{% if not t.dang_su_dung %} off{% endif %}" href="?area={{ current.pk }}&amp;table={{ t.pk }}"
+           style="grid-column:{{ t.col }};grid-row:{{ t.row }}" data-table="{{ t.pk }}"
+           {% if t.pk == picked.pk %}aria-current="true"{% endif %}
+           aria-label="Bàn {{ t.pk }}, {{ t.so_cho }} chỗ, {% if t.dang_su_dung %}{{ t.label }}{% else %}ngừng sử dụng{% endif %}, hàng {{ t.row }} cột {{ t.col }}">
+          <svg class="grip" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
+          <strong>{{ t.pk }}</strong>
+          <span class="m">{{ t.so_cho }} chỗ · {% if t.dang_su_dung %}{{ t.label }}{% else %}Ngừng sử dụng{% endif %}</span>
+        </a>
+      {% endfor %}
+    </div>
+    <p class="hint mh04-tip" data-drag-tip hidden><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>Kéo thả một bàn vào ô trống để đổi vị trí trên sơ đồ.</p>
+    <noscript><p class="hint mh04-tip">Đổi vị trí bằng ô Hàng và Cột trong Sửa bàn.</p></noscript>
+    <form method="post" data-move-form hidden>
+      {% csrf_token %}<input type="hidden" name="action" value="table-move"><input type="hidden" name="area" value="{{ current.pk }}">
+      <input type="hidden" name="ma_ban"><input type="hidden" name="vi_tri_x"><input type="hidden" name="vi_tri_y">
+    </form>
+  {% elif current %}
+    <p class="empty">Khu vực chưa có bàn. Bấm Thêm bàn để tạo bàn đầu tiên.</p>
+  {% endif %}
+</section>
+
+<aside class="panel mh04-side" aria-labelledby="bt">
+  {% if table_form %}
+    <form method="post" class="adm-form" id="table-form" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="table-save">
+      {% if not table_form.ma_ban %}<input type="hidden" name="table" value="{{ table_form.instance.pk }}">{% endif %}
+      <h2 id="bt" class="mh04-title">{% if table_form.ma_ban %}Thêm bàn{% else %}Sửa bàn {{ table_form.instance.pk }}{% endif %}</h2>
+      <div class="fg fg2">
+        {% if table_form.ma_ban %}{% include "admin_field.html" with field=table_form.ma_ban wide=1 %}{% endif %}
+        {% include "admin_field.html" with field=table_form.ma_khu_vuc %}
+        {% include "admin_field.html" with field=table_form.so_cho %}
+        {% include "admin_field.html" with field=table_form.vi_tri_y %}
+        {% include "admin_field.html" with field=table_form.vi_tri_x %}
+      </div>
+      {% for message in table_form.non_field_errors %}<p class="field-error">{{ message }}</p>{% endfor %}
+      <p class="hint">Hàng và cột tính từ góc trên bên trái, bắt đầu từ 1. {% if table_form.ma_ban %}Để trống để xếp vào ô trống đầu tiên.{% endif %}</p>
+      <div class="adm-actions">
+        <a class="btn btn-outline-dark" href="?{% if current %}area={{ current.pk }}{% endif %}{% if picked %}&amp;table={{ picked.pk }}{% endif %}">Hủy</a>
+        <button class="btn btn-dark btn-lg">Lưu</button>
+      </div>
+    </form>
+  {% elif picked %}
+    <div class="mh04-side-head">
+      <h2 id="bt" class="mh04-title">Bàn {{ picked.pk }}</h2>
+      {% if picked.dang_su_dung %}<span class="chip chip-sm st-{{ picked.trang_thai }}">{{ picked.label }}</span>{% else %}<span class="chip chip-sm off">Ngừng sử dụng</span>{% endif %}
+    </div>
+    <dl class="mh04-kv">
+      <div><dt>Khu vực</dt><dd>{{ picked.ma_khu_vuc.ten_khu_vuc }}{% if picked.ma_khu_vuc.mo_ta %} · {{ picked.ma_khu_vuc.mo_ta }}{% endif %}</dd></div>
+      <div><dt>Sức chứa</dt><dd>{{ picked.so_cho }} chỗ</dd></div>
+      <div><dt>Vị trí</dt><dd>Hàng {{ picked.row }} · cột {{ picked.col }}</dd></div>
+      {% if picked.order %}<div><dt>Đang phục vụ</dt><dd>Order #{{ picked.order.pk }} · {{ picked.order.so_khach }} khách</dd></div>{% endif %}
+      {% if picked.ma_ban_chinh_id %}<div><dt>Gộp vào</dt><dd>{{ picked.ma_ban_chinh_id }}</dd></div>{% endif %}
+    </dl>
+    <div class="mh04-btns">
+      <a class="btn btn-outline-dark" href="?area={{ picked.ma_khu_vuc_id }}&amp;table={{ picked.pk }}&amp;edit=table#table-form"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg>Sửa bàn</a>
+      <form method="post">
+        {% csrf_token %}<input type="hidden" name="table" value="{{ picked.pk }}"><input type="hidden" name="area" value="{{ picked.ma_khu_vuc_id }}">
+        {% if not picked.dang_su_dung %}
+          <button class="btn btn-outline-dark" name="action" value="table-on">Dùng lại</button>
+        {% elif picked.block %}
+          <button type="button" class="btn btn-outline-dark" aria-disabled="true" aria-describedby="off-why"><svg class="icon icon-sm lock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg>Ngừng sử dụng</button>
+        {% else %}
+          <button class="btn btn-outline-dark" name="action" value="table-off" data-confirm="Ngừng sử dụng bàn {{ picked.pk }}? Bàn sẽ ẩn khỏi sơ đồ phục vụ và danh sách đặt, chuyển, gộp bàn.">Ngừng sử dụng</button>
+        {% endif %}
+      </form>
+    </div>
+    {% if picked.block %}
+      <p class="why" id="off-why"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg>{{ picked.block }}</p>
+    {% elif not picked.dang_su_dung %}
+      <p class="why">Bàn đang ẩn khỏi sơ đồ phục vụ và danh sách đặt, chuyển, gộp bàn.</p>
+    {% endif %}
+  {% else %}
+    <h2 id="bt" class="mh04-title">Chọn một bàn</h2>
+    <p class="hint">Bấm vào bàn trên sơ đồ để xem chi tiết, sửa hoặc ngừng sử dụng.</p>
+  {% endif %}
+</aside>
+{% endblock %}

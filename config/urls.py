@@ -16,7 +16,8 @@ from apps.kitchen import views as kitchen
 from apps.orders import views as orders
 from apps.reports.views import revenue
 from apps.reservations import views as reservations
-from apps.tables.views import change
+from apps.menu.views import catalog
+from apps.tables.views import change, layout
 
 
 def database_ready():
@@ -50,6 +51,9 @@ async def health(request):
 
 urlpatterns = [
     path("billing/revenue/", revenue, name="revenue"),
+    path("manage/menu/", catalog, name="admin-menu"),
+    path("manage/tables/", layout, name="admin-tables"),
+    path("manage/staff/", views.staff, name="admin-staff"),
     path("billing/", billing.desk, name="billing"),
     path("billing/shifts/", billing.shifts, name="shifts"),
     path("billing/orders/<int:order_id>/<str:action>/", billing.order_action, name="billing-order"),

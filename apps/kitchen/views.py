@@ -7,6 +7,7 @@ from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.db.models import Q
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, render
+from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 from http.client import HTTPException
 
@@ -41,6 +42,8 @@ def board_context(actor, order_id=None, filters=None):
             lines = lines.filter(ma_order__ma_ban__ma_khu_vuc__ten_khu_vuc=filters["area"])
         if filters.get("table"):
             lines = lines.filter(ma_order__ma_ban_id=filters["table"])
+        if filters.get("sort") == "table" and not order_id:
+            lines = lines.order_by("ma_order__ma_ban_id", "thoi_gian_goi", "pk")
     if role == "BEP":
         ops = ops.filter(ma_chi_tiet_id__in=lines.values("pk"), ma_yeu_cau__isnull=False)
     else:
@@ -63,12 +66,67 @@ def board_context(actor, order_id=None, filters=None):
     for line in lines:
         line.pending = pending.get(line.pk)
         groups[line.trang_thai].append(line)
+    labels = dict(State.choices)
+    # MH20: ba cột Chờ / Đang làm / Xong; dòng đã kết thúc gom riêng.
+    lanes = [(key, labels[key], groups[key]) for key in ("CHO", "DANG_LAM", "XONG")]
+    settled = [line for key in ("DA_PHUC_VU", "MIEN_PHI", "DA_HUY", "HET_MON") for line in groups[key]]
     return dict(actor=actor, order_id=order_id, closed=closed, history=history,
                 groups=[(label, groups[key]) for key, label in State.choices if groups[key]],
+                lanes=lanes, settled=settled,
+                **(manager_context(history) if role == "QUAN_LY" and not order_id else {}),
                 dishes=MonAn.objects.filter(dang_ban=True, ma_danh_muc__dang_ban=True).order_by("pk"),
                 alerts=NhatKyKiemToan.objects.filter(thao_tac="BAO_THIEU").order_by("-pk")[:30]
                 if role == "QUAN_LY" else [],
                 batches=LuotGuiBep.objects.filter(Q(ma_order_id=order_id) | Q(ma_order__ma_order_gop_id=order_id)) if order_id else [])
+
+
+REQUEST_KIND = {"exchange": "Hủy để đổi món", "cancel": "Hủy món", "free": "Miễn phí món lỗi"}
+APPROVE_LABEL = {"exchange": "Duyệt hủy", "cancel": "Duyệt hủy", "free": "Duyệt miễn phí"}
+LINE_CHIP = {"CHO": "Chờ bếp làm", "DANG_LAM": "Bếp đang làm", "XONG": "Xong, chờ giao",
+             "DA_PHUC_VU": "Đã giao"}
+
+
+def manager_context(history):
+    """MH22: yêu cầu chờ duyệt (cũ nhất trước) và hoạt động đã xử lý trong ngày."""
+    names = dict(MonAn.objects.values_list("pk", "ten_mon"))
+    waiting, activity = [], []
+    today = timezone.localdate()
+    for op in history:
+        req = op.ma_yeu_cau
+        if req is None:
+            continue
+        op.kind = REQUEST_KIND[op.data["action"]]
+        op.approve_label = APPROVE_LABEL[op.data["action"]]
+        op.line_chip = LINE_CHIP.get(op.ma_chi_tiet.trang_thai, op.ma_chi_tiet.get_trang_thai_display())
+        op.target = names.get(op.data.get("dish")) if op.data["action"] == "exchange" else None
+        if req.trang_thai == "CHO_DUYET":
+            waiting.append(op)
+        elif req.thoi_gian_duyet and timezone.localtime(req.thoi_gian_duyet).date() == today:
+            activity.append(dict(
+                title=f"{op.ma_order.ma_ban_id} · {op.kind} {op.ma_chi_tiet.ma_mon.ten_mon} ×{op.data['quantity']}",
+                status=req.get_trang_thai_display(), tone=req.trang_thai,
+                detail=req.ly_do_quyet_dinh or "", who=req.nguoi_duyet.ho_ten if req.nguoi_duyet_id else "",
+                time=req.thoi_gian_duyet))
+    events = NhatKyKiemToan.objects.select_related("nguoi_thuc_hien").filter(
+        thao_tac__in=["BAO_HET", "BAO_THIEU"], thoi_diem__date=today).order_by("-pk")[:30]
+    lines = dict(ChiTietOrder.objects.filter(pk__in=[
+        e.ma_doi_tuong for e in events if e.thao_tac == "BAO_THIEU"]).values_list("pk", "ma_mon__ten_mon"))
+    for event in events:
+        if event.thao_tac == "BAO_HET":
+            title, status = names.get(int(event.ma_doi_tuong), "Món"), "Bếp báo hết"
+        else:
+            title, status = lines.get(int(event.ma_doi_tuong), "Món"), "Bếp báo thiếu"
+        activity.append(dict(title=title, status=status, tone=event.thao_tac, detail=event.ly_do or "",
+                             who=event.nguoi_thuc_hien.ho_ten, time=event.thoi_diem))
+    waiting.sort(key=lambda op: (op.ma_yeu_cau.thoi_gian_yeu_cau, op.ma_yeu_cau_id))
+    activity.sort(key=lambda item: item["time"], reverse=True)
+    return dict(waiting=waiting, activity=activity[:30])
+
+
+def filter_tables():
+    """Bàn cho bộ lọc: bỏ bàn ngừng sử dụng (UC27) trừ khi bàn đó còn món chờ hoặc đang làm."""
+    busy = ChiTietOrder.objects.filter(trang_thai__in=["CHO", "DANG_LAM"]).values("ma_order__ma_ban_id")
+    return Ban.objects.filter(Q(dang_su_dung=True) | Q(pk__in=busy)).order_by("pk")
 
 
 @login_required
@@ -76,7 +134,7 @@ def board(request, role, order_id=None):
     actor = require_role(request.user, role)
     ctx = board_context(actor, order_id, request.GET)
     if not request.GET.get("fragment"):
-        ctx.update(tables=Ban.objects.order_by("pk"), areas=KhuVuc.objects.order_by("pk"))
+        ctx.update(tables=filter_tables(), areas=KhuVuc.objects.order_by("pk"))
         request.session.modified = True
     return render(request, "board_rows.html" if request.GET.get("fragment") else "board.html", ctx)
 

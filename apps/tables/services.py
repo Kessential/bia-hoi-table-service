@@ -1,7 +1,7 @@
 from contextlib import contextmanager
 
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from apps.accounts.services import record_event, require_role
@@ -33,6 +33,8 @@ def change_tables(actor, action, source, order_id, selections, token=None):
             return
     heads = set(Ban.objects.filter(ma_ban_chinh_id__in=keys)
                 .values_list("ma_ban_chinh_id", flat=True))
+    if any(not tables[key].dang_su_dung for key in keys if key in tables):
+        raise ValidationError("Có bàn đã ngừng sử dụng. Kiểm tra lại sơ đồ.")
     main = orders.get(source)
     if not main or main.pk != order_id or tables[source].trang_thai != "CO_KHACH":
         raise ValidationError(f"{source} đã đổi bàn hoặc order. Kiểm tra lại sơ đồ.")
@@ -103,3 +105,156 @@ def closing_group(order_id):
             raise ValidationError("Cần đóng order trước khi giải phóng nhóm.")
         Ban.objects.filter(pk__in=keys).update(trang_thai="DANG_DON", ma_ban_chinh=None)
         notify()
+
+
+# ---------------------------------------------------------------------------
+# UC27 Quản lý bàn và khu vực (màn Quản trị). Vị trí lưới: vi_tri_x là cột, vi_tri_y là hàng.
+
+GRID_COLUMNS = 4
+
+
+def place(tables):
+    """Trả về {mã bàn: (cột, hàng)}; bàn chưa có vị trí được xếp vào ô trống đầu tiên theo hàng."""
+    spots = {t.pk: (t.vi_tri_x, t.vi_tri_y) for t in tables if t.vi_tri_x and t.vi_tri_y}
+    taken = set(spots.values())
+    width = max([GRID_COLUMNS, *(x for x, _ in taken)])
+    cell = 0
+    for table in sorted(tables, key=lambda t: t.pk):
+        if table.pk in spots:
+            continue
+        while (cell % width + 1, cell // width + 1) in taken:
+            cell += 1
+        spots[table.pk] = (cell % width + 1, cell // width + 1)
+        taken.add(spots[table.pk])
+    return spots
+
+
+def deactivate_block(table, now=None):
+    """Lý do bằng lời khi chưa ngừng sử dụng được bàn (UC27 2a); chuỗi rỗng nếu được phép."""
+    from apps.reservations.models import PhieuDat
+
+    now = now or timezone.now()
+    if table.trang_thai == "CO_KHACH":
+        return "Bàn đang phục vụ khách nên chưa thể ngừng sử dụng."
+    if table.trang_thai == "CHO_THANH_TOAN":
+        return "Bàn đang chờ thanh toán nên chưa thể ngừng sử dụng."
+    if table.trang_thai == "DA_GOP":
+        return f"Bàn đang gộp vào {table.ma_ban_chinh_id} nên chưa thể ngừng sử dụng."
+    members = list(Ban.objects.filter(ma_ban_chinh=table).order_by("pk").values_list("pk", flat=True))
+    if members:
+        return f"Bàn là bàn chính của nhóm gộp với {', '.join(members)} nên chưa thể ngừng sử dụng."
+    ticket = (PhieuDat.objects.filter(ma_ban=table, trang_thai__in=["DA_XAC_NHAN", "DA_CHECK_IN"],
+                                      ngay_gio_den__gte=now).order_by("ngay_gio_den", "pk").first())
+    if ticket:
+        when = timezone.localtime(ticket.ngay_gio_den).strftime("%H:%M ngày %d/%m")
+        return (f"Bàn có phiếu đặt lúc {when} của {ticket.ten_khach}. "
+                "Chuyển phiếu sang bàn khác hoặc hủy phiếu trước.")
+    if table.trang_thai == "DA_DAT":
+        return "Bàn đang được giữ cho khách đặt nên chưa thể ngừng sử dụng."
+    return ""
+
+
+@transaction.atomic
+def set_active(actor, key, active):
+    actor = require_role(actor, "QUAN_LY")
+    # Cùng khóa dòng bàn với mở bàn, đặt bàn và chuyển/gộp nên điều kiện không đổi tới khi commit.
+    table = Ban.objects.select_for_update().get(pk=key)
+    if not active:
+        reason = deactivate_block(table)
+        if reason:
+            raise ValidationError(reason)
+    if table.dang_su_dung != active:
+        table.dang_su_dung = active
+        table.save(update_fields=["dang_su_dung"])
+        record_event(actor, "DUNG_LAI_BAN" if active else "NGUNG_SU_DUNG_BAN", "ban", key)
+        notify()
+    return table
+
+
+def _lock_area(area_id, extra=()):
+    keys = set(Ban.objects.filter(ma_khu_vuc_id=area_id).values_list("pk", flat=True)) | set(extra)
+    return {t.pk: t for t in Ban.objects.select_for_update().filter(pk__in=keys).order_by("pk")}
+
+
+def _settle(locked, area_id, moving):
+    """Ghi vị trí tự xếp cho các bàn chưa có vị trí trong khu, trừ bàn đang đặt chỗ."""
+    others = [t for t in locked.values() if t.ma_khu_vuc_id == area_id and t.pk != moving]
+    for key, (x, y) in place(others).items():
+        table = locked[key]
+        if (table.vi_tri_x, table.vi_tri_y) != (x, y):
+            Ban.objects.filter(pk=key).update(vi_tri_x=x, vi_tri_y=y)
+            table.vi_tri_x, table.vi_tri_y = x, y
+    return others
+
+
+def _free_cell(others, x, y, key):
+    clash = next((t for t in others if (t.vi_tri_x, t.vi_tri_y) == (x, y)), None)
+    if clash:
+        raise ValidationError(f"Ô hàng {y}, cột {x} đã có bàn {clash.pk}. Chọn ô trống khác.")
+
+
+@transaction.atomic
+def save_table(actor, form):
+    actor = require_role(actor, "QUAN_LY")
+    table = form.instance
+    area_id = table.ma_khu_vuc_id
+    adding = table._state.adding  # Mã bàn là khóa chính nhập tay nên bàn mới đã có pk.
+    locked = _lock_area(area_id, [] if adding else [table.pk])
+    if not adding:
+        current = locked[table.pk]
+        order = Order.objects.filter(ma_ban_id=table.pk, trang_thai="DANG_MO").first()
+        if order and table.so_cho < order.so_khach:
+            raise ValidationError(f"Bàn đang phục vụ {order.so_khach} khách, chưa giảm sức chứa dưới mức này.")
+        from apps.reservations.models import PhieuDat
+        ticket = (PhieuDat.objects.filter(ma_ban_id=table.pk, trang_thai__in=["DA_XAC_NHAN", "DA_CHECK_IN"],
+                                          ngay_gio_den__gte=timezone.now(), so_nguoi__gt=table.so_cho)
+                  .order_by("ngay_gio_den").first())
+        if ticket:
+            raise ValidationError(f"Phiếu đặt của {ticket.ten_khach} cần {ticket.so_nguoi} chỗ. Chuyển phiếu trước khi giảm sức chứa.")
+        # Giữ trạng thái phục vụ và nhóm gộp; màn này chỉ sửa khu vực, số chỗ và vị trí.
+        table.trang_thai, table.ma_ban_chinh_id, table.dang_su_dung = (
+            current.trang_thai, current.ma_ban_chinh_id, current.dang_su_dung)
+    else:
+        table.trang_thai, table.dang_su_dung = "TRONG", True
+    others = _settle(locked, area_id, table.pk)
+    if table.vi_tri_x and table.vi_tri_y:
+        _free_cell(others, table.vi_tri_x, table.vi_tri_y, table.pk)
+    else:
+        table.vi_tri_x, table.vi_tri_y = place([*others, table])[table.pk]
+    try:
+        with transaction.atomic():
+            table.save(force_insert=adding)
+    except IntegrityError:
+        raise ValidationError("Mã bàn hoặc ô vừa được dùng cho bàn khác. Tải lại trang rồi thử lại.") from None
+    record_event(actor, "THEM_BAN" if adding else "SUA_BAN", "ban", table.pk,
+                 f"{table.so_cho} chỗ, hàng {table.vi_tri_y} cột {table.vi_tri_x}")
+    notify()
+    return table
+
+
+@transaction.atomic
+def move_table(actor, key, x, y):
+    """Kéo thả trên sơ đồ: đặt bàn vào ô (cột x, hàng y) còn trống của cùng khu."""
+    actor = require_role(actor, "QUAN_LY")
+    area_id = Ban.objects.values_list("ma_khu_vuc_id", flat=True).get(pk=key)
+    locked = _lock_area(area_id, [key])
+    table = locked[key]
+    if table.ma_khu_vuc_id != area_id:
+        raise ValidationError("Bàn vừa đổi khu vực. Tải lại trang.")
+    others = _settle(locked, area_id, key)
+    _free_cell(others, x, y, key)
+    table.vi_tri_x, table.vi_tri_y = x, y
+    table.save(update_fields=["vi_tri_x", "vi_tri_y"])
+    record_event(actor, "DOI_VI_TRI_BAN", "ban", key, f"hàng {y} cột {x}")
+    notify()
+    return table
+
+
+@transaction.atomic
+def save_area(actor, form):
+    actor = require_role(actor, "QUAN_LY")
+    area = form.instance
+    created = area.pk is None
+    area.save()
+    record_event(actor, "THEM_KHU_VUC" if created else "SUA_KHU_VUC", "khu_vuc", area.pk)
+    return area

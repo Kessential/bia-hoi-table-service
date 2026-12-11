@@ -293,3 +293,39 @@ class Contention(Scenario, TransactionTestCase):
 
         with self.settings(ALLOWED_HOSTS=["localhost"]):
             async_to_sync(check)()
+
+
+class KitchenTableFilter(TestCase):
+    """Bộ lọc bàn ở màn bếp bỏ bàn ngừng sử dụng (UC27) nhưng không giấu món đang dở."""
+
+    @classmethod
+    def setUpTestData(cls):
+        from apps.accounts.tests import seed
+
+        seed()
+        cls.waiter = NhanVien.objects.get(ma_vai_tro_id="PHUC_VU")
+        cls.cook = NhanVien.objects.get(ma_vai_tro_id="BEP")
+
+    def tables(self):
+        self.client.force_login(self.cook)
+        return [t.pk for t in self.client.get("/kitchen/").context["tables"]]
+
+    def test_uc27_inactive_table_hidden_unless_dishes_pending(self):
+        from uuid import uuid4
+
+        from apps.menu.models import MonAn
+        from apps.orders.models import ChiTietOrder
+        from apps.orders.services import open_table, send_items
+        from apps.tables.models import Ban
+
+        order = open_table(self.waiter, "B05", 2)
+        send_items(self.waiter, order.pk, str(uuid4()), [(MonAn.objects.first().pk, "", 1)])
+        # Mô phỏng bàn bị ngừng dùng trong khi bếp còn món (service chặn, nhưng bộ lọc không được giấu món).
+        Ban.objects.filter(pk__in=["B02", "B05"]).update(dang_su_dung=False)
+        listed = self.tables()
+        self.assertNotIn("B02", listed)
+        self.assertIn("B05", listed)
+        ChiTietOrder.objects.filter(ma_order=order).update(trang_thai="DANG_LAM")
+        self.assertIn("B05", self.tables())
+        ChiTietOrder.objects.filter(ma_order=order).update(trang_thai="XONG")
+        self.assertNotIn("B05", self.tables())

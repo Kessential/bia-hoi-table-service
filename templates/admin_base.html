@@ -1,0 +1,24 @@
+{% extends "service.html" %}
+{% load static %}
+{% block title %}{% block page_title %}Quản trị{% endblock %} · Quản trị · Phục vụ bàn{% endblock %}
+{% block screen_css %}<link rel="stylesheet" href="{% static 'screens/admin.css' %}"><script src="{% static 'screens/admin.js' %}" defer></script>{% endblock %}
+{% block topbar %}
+<header class="topbar adm-top">
+  <h1 class="topbar-title">Quản trị</h1>
+  <nav class="seg" aria-label="Mục quản trị">
+    <a class="seg-item" href="{% url 'admin-menu' %}"{% if tab == 'menu' %} aria-current="page"{% endif %}>Thực đơn</a>
+    <a class="seg-item" href="{% url 'admin-tables' %}"{% if tab == 'tables' %} aria-current="page"{% endif %}>Bàn và khu vực</a>
+    <a class="seg-item" href="{% url 'admin-staff' %}"{% if tab == 'staff' %} aria-current="page"{% endif %}>Nhân viên</a>
+  </nav>
+  <div class="topbar-who">
+    <span class="who-name">{{ request.user.ho_ten }} · {{ request.user.ma_vai_tro.ten_vai_tro }}</span>
+    {% block bar_actions %}{% endblock %}
+  </div>
+</header>
+{% endblock %}
+{% block main_class %}screen adm{% endblock %}
+{% block content %}
+  {% if notice %}<p class="feedback adm-full" role="status">{{ notice }}</p>{% endif %}
+  {% if error %}<div class="note note-error adm-full" role="alert"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5M12 16.5h.01M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"/></svg><p>{{ error }}</p></div>{% endif %}
+  {% block admin %}{% endblock %}
+{% endblock %}

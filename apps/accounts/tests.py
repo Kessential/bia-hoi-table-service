@@ -207,3 +207,99 @@ class ConcurrentLogin(TransactionTestCase):
             self.assertTrue(async_to_sync(connect)("BEP"))
             self.client.logout()
             self.assertFalse(async_to_sync(connect)("BEP"))
+
+
+class StaffAdmin(TestCase):
+    """UC28 Quản lý nhân viên (MH05): tên đăng nhập, khóa, đặt lại mật khẩu và nhật ký BR14."""
+
+    URL = "/manage/staff/"
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.secret = seed()
+        cls.manager = NhanVien.objects.get(ten_dang_nhap="quan_ly")
+        cls.waiter = NhanVien.objects.get(ten_dang_nhap="phuc_vu")
+
+    def setUp(self):
+        self.client.force_login(self.manager)
+
+    def edit(self, user, **changes):
+        data = {"action": "staff-save", "staff": user.pk, "ho_ten": user.ho_ten, "so_dien_thoai": "",
+                "ten_dang_nhap": user.ten_dang_nhap, "ma_vai_tro": user.ma_vai_tro_id}
+        data.update(changes)
+        return self.client.post(self.URL, data)
+
+    def test_uc28_br14_wrong_role_denied(self):
+        for name in ("phuc_vu", "thu_ngan", "bep", "le_tan"):
+            self.client.force_login(NhanVien.objects.get(ten_dang_nhap=name))
+            self.assertEqual(self.client.get(self.URL).status_code, 403)
+            self.assertEqual(self.client.post(self.URL, {"action": "staff-lock", "staff": self.waiter.pk}).status_code, 403)
+        self.assertEqual(NhanVien.objects.get(pk=self.waiter.pk).trang_thai, "HOAT_DONG")
+
+    def test_uc28_2a_duplicate_username_rejected(self):
+        response = self.edit(self.waiter, ten_dang_nhap="THU_NGAN")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("đã thuộc tài khoản khác", response.context["form"].errors["ten_dang_nhap"][0])
+        response = self.client.post(self.URL, {"action": "staff-save", "ho_ten": "Đỗ Mai Chi", "ten_dang_nhap": "bep",
+                                               "ma_vai_tro": "LE_TAN", "password1": "matkhau-moi-1",
+                                               "password2": "matkhau-moi-1"})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(NhanVien.objects.filter(ho_ten="Đỗ Mai Chi").count(), 0)
+
+    def test_uc28_rename_username_and_change_role_are_logged(self):
+        self.assertEqual(self.edit(self.waiter, ten_dang_nhap="nv_minhanh", ma_vai_tro="BEP").status_code, 302)
+        user = NhanVien.objects.get(pk=self.waiter.pk)
+        self.assertEqual((user.ten_dang_nhap, user.ma_vai_tro_id), ("nv_minhanh", "BEP"))
+        logs = dict(NhatKyKiemToan.objects.filter(ma_doi_tuong=str(user.pk)).values_list("thao_tac", "ly_do"))
+        self.assertEqual(logs["DOI_TEN_DANG_NHAP"], "phuc_vu → nv_minhanh")
+        self.assertEqual(logs["DOI_VAI_TRO"], "PHUC_VU → BEP")
+        self.client.logout()
+        self.assertEqual(self.client.post("/login/", {"username": "nv_minhanh", "password": self.secret}).status_code, 302)
+
+    def test_uc28_lock_unlock_and_no_self_lock(self):
+        response = self.client.post(self.URL, {"action": "staff-lock", "staff": self.manager.pk})
+        self.assertContains(response, "Không tự khóa", status_code=409)
+        self.assertEqual(self.edit(self.manager, ma_vai_tro="BEP").status_code, 409)
+        self.assertEqual(NhanVien.objects.get(pk=self.manager.pk).ma_vai_tro_id, "QUAN_LY")
+        waiter = Client()
+        waiter.force_login(self.waiter)
+        self.client.post(self.URL, {"action": "staff-lock", "staff": self.waiter.pk})
+        self.assertEqual(NhanVien.objects.get(pk=self.waiter.pk).trang_thai, "DA_KHOA")
+        self.assertNotEqual(waiter.get("/tables/").status_code, 200)
+        self.assertIsNone(authenticate(username="phuc_vu", password=self.secret))
+        self.client.post(self.URL, {"action": "staff-unlock", "staff": self.waiter.pk})
+        self.assertEqual(NhanVien.objects.get(pk=self.waiter.pk).trang_thai, "HOAT_DONG")
+        actions = list(NhatKyKiemToan.objects.filter(ma_doi_tuong=str(self.waiter.pk)).values_list("thao_tac", flat=True))
+        self.assertEqual(actions, ["KHOA_TAI_KHOAN", "MO_KHOA_TAI_KHOAN"])
+        page = self.client.get(self.URL, {"staff": self.waiter.pk})
+        self.assertNotContains(page, "Xóa nhân viên")
+
+    def test_uc28_reset_password_with_temporary_password_is_logged(self):
+        response = self.client.post(self.URL, {"action": "staff-reset", "staff": self.waiter.pk,
+                                               "new_password1": "tam-thoi-123", "new_password2": "khac-nhau-123"})
+        self.assertEqual(response.status_code, 400)
+        response = self.client.post(self.URL, {"action": "staff-reset", "staff": self.waiter.pk,
+                                               "new_password1": "ngan", "new_password2": "ngan"})
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(NhatKyKiemToan.objects.filter(thao_tac="DAT_LAI_MAT_KHAU").exists())
+        NhanVien.objects.filter(pk=self.waiter.pk).update(so_lan_sai=3)
+        response = self.client.post(self.URL, {"action": "staff-reset", "staff": self.waiter.pk,
+                                               "new_password1": "tam-thoi-123", "new_password2": "tam-thoi-123"})
+        self.assertEqual(response.status_code, 302)
+        user = NhanVien.objects.get(pk=self.waiter.pk)
+        self.assertTrue(user.check_password("tam-thoi-123"))
+        self.assertEqual(user.so_lan_sai, 0)
+        log = NhatKyKiemToan.objects.get(thao_tac="DAT_LAI_MAT_KHAU")
+        self.assertEqual((log.nguoi_thuc_hien_id, log.ma_doi_tuong), (self.manager.pk, str(user.pk)))
+
+    def test_uc28_create_staff_with_initial_password(self):
+        response = self.client.post(self.URL, {"action": "staff-save", "ho_ten": "Đỗ Mai Chi", "so_dien_thoai": "0912 000 123",
+                                               "ten_dang_nhap": "lt_maichi", "ma_vai_tro": "LE_TAN",
+                                               "password1": "matkhau-moi-1", "password2": "matkhau-moi-1"})
+        self.assertEqual(response.status_code, 302)
+        user = NhanVien.objects.get(ten_dang_nhap="lt_maichi")
+        self.assertEqual((user.so_dien_thoai, user.trang_thai, user.ma_vai_tro_id), ("0912000123", "HOAT_DONG", "LE_TAN"))
+        self.assertTrue(user.check_password("matkhau-moi-1"))
+        self.assertTrue(NhatKyKiemToan.objects.filter(thao_tac="TAO_NHAN_VIEN", ma_doi_tuong=str(user.pk)).exists())
+        page = self.client.get(self.URL, {"q": "mai"})
+        self.assertEqual([p.ten_dang_nhap for p in page.context["people"]], ["lt_maichi"])

@@ -1,0 +1,96 @@
+/* ==========================================================================
+   MH06 Thống kê doanh thu. Bản tham chiếu: .impeccable/reference/canvas/MH06.dc.html
+   Token, top bar, cụm tab (.seg) và .empty nằm trong static/service.css.
+   ========================================================================== */
+
+.mh06 { display: flex; flex-direction: column; gap: 16px; }
+.mh06 h2 { margin: 0; font-size: 16px; font-weight: 600; }
+.mh06 .hint { font-size: 13px; color: var(--ink-3); }
+
+/* Nút khoảng ngày mở hộp chọn ngày, không cần JS */
+.mh06-range { position: relative; }
+.mh06-range > summary { list-style: none; width: auto; }
+.mh06-range > summary::-webkit-details-marker { display: none; }
+.mh06-pop {
+  position: absolute;
+  z-index: 9;
+  top: calc(100% + 6px);
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 260px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  box-shadow: var(--shadow-pop);
+}
+.mh06-pop label { display: flex; flex-direction: column; gap: 6px; }
+.mh06-pop input { width: 100%; }
+.mh06-bad { margin: 0; }
+
+/* Ba chỉ số, chia bằng đường kẻ */
+.mh06-kpi { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0; }
+.mh06-kpi > div { display: flex; flex-direction: column; gap: 4px; padding: 16px 20px; }
+.mh06-kpi > div + div { border-left: 1px solid var(--line); }
+.mh06-k { font-size: 13px; font-weight: 500; color: var(--ink-2); }
+.mh06-v { font-size: 26px; font-weight: 600; letter-spacing: -.01em; line-height: 1.25; }
+.mh06-v small { font-size: 18px; font-weight: 500; color: var(--ink-2); }
+
+.mh06-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; }
+.mh06-side { flex: 1 1 320px; max-width: 420px; display: flex; flex-direction: column; gap: 16px; }
+
+/* Biểu đồ cột HTML/CSS: một chuỗi than chì, đầu cột bo 4 px, lưới nhạt */
+.mh06-chart { flex: 999 1 520px; min-width: 0; padding: 16px 20px 18px; }
+.mh06-chart-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.mh06-chart .empty { margin-top: 12px; }
+.plot { position: relative; height: 280px; margin: 32px 0 0 44px; border-bottom: 1px solid #9CA3AF; }
+.gl { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line-soft); }
+.gl.base { border-top: 0; }
+.gl span { position: absolute; left: -44px; top: -9px; width: 36px; text-align: right; font-size: 13px; color: var(--ink-3); }
+.bars { position: absolute; inset: 0; display: flex; align-items: flex-end; }
+.slot { flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.bar { position: relative; width: min(64px, 70%); background: var(--ink); border-radius: 4px 4px 0 0; cursor: default; }
+.bar:hover, .bar:focus-visible { background: var(--rail-active); }
+.bar:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.bar .v { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); padding-bottom: 6px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.dense .bar .v { display: none; }
+.bar .tip {
+  display: none;
+  position: absolute;
+  z-index: 2;
+  bottom: calc(100% + 30px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  box-shadow: 0 8px 24px rgba(10, 12, 18, .14);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.dense .bar .tip { bottom: calc(100% + 8px); }
+.bar:hover .tip, .bar:focus-visible .tip { display: block; }
+.xl { display: flex; margin-left: 44px; padding-top: 8px; font-size: 13px; color: var(--ink-2); }
+.xl span { flex: 1 1 0; min-width: 0; text-align: center; white-space: nowrap; }
+
+/* Hai bảng bên phải */
+.mh06-list { padding: 14px 16px 6px; }
+.mh06-list h2 { margin-bottom: 6px; }
+.mh06-list .empty { margin: 4px 0 10px; }
+.mh06-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+.mh06-table th { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 500; color: var(--ink-2); text-align: left; }
+.mh06-table td { padding: 10px 0; border-bottom: 1px solid var(--row-line); }
+.mh06-table tbody tr:last-child td { border-bottom: 0; }
+.mh06-table .num { width: 25%; text-align: right; font-weight: 500; }
+.mh06-table th.num { font-weight: 500; }
+
+@media (max-width: 600px) {
+  .mh06-kpi { grid-template-columns: minmax(0, 1fr); }
+  .mh06-kpi > div + div { border-left: 0; border-top: 1px solid var(--line); }
+  .mh06-side { max-width: none; }
+  .mh06-pop { left: auto; right: 0; }
+  .bar { width: min(44px, 70%); }
+}

@@ -30,10 +30,16 @@ class Ban(models.Model):
         null=True,
         blank=True,
     )
+    # Ngừng sử dụng (UC27) chỉ ẩn bàn khỏi phục vụ và đặt bàn; trạng thái phục vụ giữ nguyên.
+    dang_su_dung = models.BooleanField(default=True)
 
     class Meta:
         db_table = "ban"
         constraints = [
+            # Vị trí theo lưới: vi_tri_x là cột, vi_tri_y là hàng; mỗi ô trong một khu chỉ một bàn.
+            models.UniqueConstraint(
+                fields=["ma_khu_vuc", "vi_tri_x", "vi_tri_y"], name="ban_unique_o"
+            ),
             models.CheckConstraint(
                 condition=(
                     Q(trang_thai="DA_GOP", ma_ban_chinh__isnull=False)

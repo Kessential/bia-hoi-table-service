@@ -1,5 +1,5 @@
 from datetime import timedelta
-from decimal import Decimal
+from decimal import ROUND_CEILING, Decimal
 
 from django import forms
 from django.contrib.auth.decorators import login_required
@@ -71,4 +71,50 @@ def revenue(request):
             total=total,
             ratio=round(Decimal(100) * absent / total, 2) if total else 0,
         )
+        ctx["chart"] = chart(ctx["daily"], *dates)
+        ctx["preset"] = next((name for name, start in (("today", today), ("week", ctx["week"]),
+                                                        ("month", ctx["month"]))
+                              if dates == (start, today) and "custom" not in request.GET), "custom")
+    else:
+        ctx["preset"] = "custom"
     return render(request, "revenue.html", ctx)
+
+
+STEPS = [Decimal(v) for v in ("0.1", "0.2", "0.25", "0.5", "1", "2", "2.5", "5", "10", "20", "25", "50", "100",
+                              "200", "250", "500", "1000")]
+
+
+def millions(value):
+    """Số triệu đồng dạng Việt: 12 → "12", 12,5 → "12,5", 0,85 → "0,85"."""
+    text = f"{value:.2f}".rstrip("0").rstrip(".")
+    return text.replace(".", ",")
+
+
+def chart(daily, start, end):
+    """Cột doanh thu theo ngày cho biểu đồ HTML/CSS; trục chia theo dữ liệu thật, đơn vị triệu đồng."""
+    amounts = {row["day"]: row for row in daily}
+    span = (end - start).days + 1
+    days = [start + timedelta(days=i) for i in range(span)] if span <= 31 else sorted(amounts)
+    if not amounts:
+        return None
+    peak = max(Decimal(row["amount"]) for row in amounts.values()) / Decimal(1_000_000)
+    step = next((s for s in STEPS if peak <= s * 4), STEPS[-1])
+    top = step * max(1, (peak / step).to_integral_value(rounding=ROUND_CEILING))
+    ticks = []
+    value = top
+    while value >= 0:
+        ticks.append({"label": millions(value), "pos": float((top - value) / top * 100)})
+        value -= step
+    label_every = 1 if len(days) <= 14 else 2 if len(days) <= 21 else 3
+    bars = []
+    for i, day in enumerate(days):
+        row = amounts.get(day)
+        amount = Decimal(row["amount"]) if row else Decimal(0)
+        bars.append({
+            "day": day, "amount": amount, "count": row["count"] if row else 0,
+            "value": millions(amount / Decimal(1_000_000)),
+            "height": float(amount / Decimal(1_000_000) / top * 100),
+            "show_label": i % label_every == 0,
+        })
+    return {"ticks": ticks, "bars": bars, "dense": len(bars) > 14,
+            "summary": ", ".join(f"{b['day']:%d/%m} {b['value']} triệu đồng" for b in bars if b["amount"])}

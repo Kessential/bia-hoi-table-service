@@ -1,0 +1,94 @@
+{% extends "admin_base.html" %}
+{% load work_ui %}
+{% block page_title %}Nhân viên{% endblock %}
+{% block bar_actions %}
+  <a class="btn btn-dark" href="?new=1#staff-form"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Thêm nhân viên</a>
+{% endblock %}
+{% block main_class %}screen adm adm-stack{% endblock %}
+{% block admin %}
+<section class="panel adm-list" aria-labelledby="st">
+  <div class="adm-head">
+    <h2 id="st">Nhân viên</h2>
+    <span class="hint">{{ total }} tài khoản{% if locked %} · {{ locked }} đã khóa{% endif %}</span>
+    <form class="search adm-search" role="search" method="get">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg>
+      <input type="search" name="q" value="{{ q }}" placeholder="Tìm theo tên hoặc tên đăng nhập" aria-label="Tìm nhân viên">
+    </form>
+  </div>
+  <div class="adm-scroll">
+    <table class="adm-table mh05-table">
+      <thead><tr><th scope="col" class="c-name">Họ tên</th><th scope="col">Tên đăng nhập</th><th scope="col">Vai trò</th><th scope="col" class="c-end">Trạng thái</th></tr></thead>
+      <tbody>
+        {% for p in people %}
+          <tr{% if p.pk == picked.pk %} aria-selected="true"{% endif %}>
+            <td class="c-name"><span class="who-cell"><span class="av" aria-hidden="true">{{ p.ho_ten|initials }}</span><a class="row-link" href="?{% if q %}q={{ q|urlencode }}&amp;{% endif %}staff={{ p.pk }}#staff-form"{% if p.pk == picked.pk %} aria-current="true"{% endif %}>{{ p.ho_ten }}</a>{% if p.pk == request.user.pk %}<span class="hint"> (bạn)</span>{% endif %}</span></td>
+            <td>{{ p.ten_dang_nhap }}</td>
+            <td>{{ p.ma_vai_tro.ten_vai_tro }}</td>
+            <td class="c-end">{% if p.trang_thai == "HOAT_DONG" %}<span class="chip chip-sm ok">Đang hoạt động</span>{% else %}<span class="chip chip-sm off">Đã khóa</span>{% endif %}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4" class="adm-empty">{% if q %}Không có nhân viên khớp “{{ q }}”.{% else %}Chưa có nhân viên.{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% if form %}
+<div class="panel mh05-edit" id="staff-form">
+  <form method="post" class="adm-form" novalidate id="staff-save">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="staff-save">
+    {% if picked %}<input type="hidden" name="staff" value="{{ picked.pk }}">{% endif %}
+    <h2 class="adm-h2">{% if picked %}Sửa nhân viên · {{ picked.ho_ten }}{% else %}Thêm nhân viên{% endif %}</h2>
+    <div class="fg fg4">
+      {% include "admin_field.html" with field=form.ho_ten %}
+      {% include "admin_field.html" with field=form.so_dien_thoai %}
+      {% include "admin_field.html" with field=form.ten_dang_nhap %}
+      {% include "admin_field.html" with field=form.ma_vai_tro %}
+      {% if form.password1 %}
+        {% include "admin_field.html" with field=form.password1 %}
+        {% include "admin_field.html" with field=form.password2 %}
+      {% endif %}
+    </div>
+    <p class="hint">Mỗi tài khoản có đúng một vai trò: Lễ tân, Phục vụ, Bếp, Thu ngân hoặc Quản lý.{% if form.password1 %} Nhân viên nên đổi mật khẩu ban đầu ở màn Đổi mật khẩu.{% endif %}</p>
+    {% if picked.is_self %}<p class="why">Bạn đang sửa tài khoản của chính mình. Không tự đổi vai trò hoặc tự khóa được.</p>{% endif %}
+  </form>
+  <div class="mh05-foot">
+    {% if picked %}
+      <form method="post">
+        {% csrf_token %}<input type="hidden" name="staff" value="{{ picked.pk }}">
+        {% if picked.trang_thai == "DA_KHOA" %}
+          <button class="btn btn-outline-dark" name="action" value="staff-unlock"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 9.6-2M5 11h14v10H5z"/></svg>Mở khóa tài khoản</button>
+        {% elif picked.is_self %}
+          <button type="button" class="btn btn-outline-dark" aria-disabled="true" aria-describedby="lock-why"><svg class="icon icon-sm lock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg>Khóa tài khoản</button>
+        {% else %}
+          <button class="btn btn-outline-dark adm-danger" name="action" value="staff-lock" data-confirm="Khóa tài khoản {{ picked.ten_dang_nhap }}? Nhân viên sẽ bị đăng xuất và không đăng nhập được."><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg>Khóa tài khoản</button>
+        {% endif %}
+      </form>
+      <span class="hint mh05-note" id="lock-why">{% if picked.is_self %}Không tự khóa tài khoản của chính mình.{% elif picked.history %}Đã lập order hoặc hóa đơn nên chỉ khóa được, không xóa, để giữ lịch sử giao dịch.{% else %}Tài khoản không xóa được; khóa khi nhân viên nghỉ để giữ lịch sử.{% endif %}</span>
+    {% else %}
+      <span class="hint mh05-note"></span>
+    {% endif %}
+    <a class="btn btn-outline-dark" href="?{% if q %}q={{ q|urlencode }}{% endif %}">Hủy</a>
+    <button class="btn btn-dark btn-lg" form="staff-save">Lưu</button>
+  </div>
+
+  {% if picked and reset %}
+    <details class="fold mh05-reset"{% if reset_open %} open{% endif %}>
+      <summary>Đặt lại mật khẩu<svg class="icon icon-sm chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <form method="post" class="adm-form" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="action" value="staff-reset"><input type="hidden" name="staff" value="{{ picked.pk }}">
+        <p class="hint">Nhập mật khẩu tạm hai lần rồi báo trực tiếp cho {{ picked.ho_ten }}. Nhân viên đăng nhập bằng mật khẩu tạm và tự đổi lại ở màn Đổi mật khẩu. Phiên đăng nhập cũ của nhân viên sẽ hết hiệu lực.</p>
+        <div class="fg fg4">
+          {% include "admin_field.html" with field=reset.new_password1 %}
+          {% include "admin_field.html" with field=reset.new_password2 %}
+          <div class="fld fld-end"><button class="btn btn-outline-dark">Đặt mật khẩu tạm</button></div>
+        </div>
+      </form>
+    </details>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

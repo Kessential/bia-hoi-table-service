@@ -19,6 +19,9 @@ def open_table(actor, table_id, guests, ticket_id=""):
     actor = require_role(actor, states.MaVaiTro.PHUC_VU)
     table = Ban.objects.select_for_update().get(pk=table_id)
     now = timezone.now()
+    # Kiểm tra lại sau khi khóa dòng: quản lý có thể vừa ngừng sử dụng bàn (UC27).
+    if not table.dang_su_dung:
+        raise ValidationError("Bàn đã ngừng sử dụng. Chọn bàn khác trên sơ đồ.")
     if table.ma_ban_chinh_id:
         raise ValidationError(f"Bàn đã gộp. Gọi món tại bàn chính {table.ma_ban_chinh_id}.")
     owner = reconcile(table, now)

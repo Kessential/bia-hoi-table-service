@@ -1,8 +1,94 @@
-{% extends "billing_base.html" %}{% block title %}Thống kê doanh thu{% endblock %}{% block content %}
-<h1>Thống kê doanh thu</h1><p><a href="?">Hôm nay</a> · <a href="?start={{ week|date:'Y-m-d' }}&end={{ today|date:'Y-m-d' }}">Tuần này</a> · <a href="?start={{ month|date:'Y-m-d' }}&end={{ today|date:'Y-m-d' }}">Tháng này</a></p>
-<form method="get">{{ form.as_p }}<button>Xem thống kê</button></form>{% if form.is_valid %}
-<section><h2>Doanh thu {{ revenue }} đ</h2><ul>{% for d in daily %}<li>{{ d.day }} · {{ d.count }} hóa đơn · {{ d.amount }} đ</li>{% empty %}<li>Chưa có hóa đơn đã thu trong kỳ.</li>{% endfor %}</ul></section>
-<section><h2>Thất thu {{ loss }} đ</h2><ul>{% for o in lost_orders %}<li>Order #{{ o.pk }} · {{ o.tien_that_thu }} đ</li>{% empty %}<li>Chưa ghi nhận khách bỏ về.</li>{% endfor %}</ul></section>
-<p>Phiếu đặt không đến: {{ absent }}/{{ total }} ({{ ratio }}%)</p>
-<section><h2>Món bán chạy</h2><ul>{% for d in dishes %}<li>{{ d.ma_chi_tiet__ma_mon__ten_mon }} · {{ d.quantity }}</li>{% empty %}<li>Chưa có món đã thu.</li>{% endfor %}</ul></section>
-<section><h2>Món hủy theo lý do</h2><ul>{% for r in reasons %}<li>{{ r.ly_do_huy|default:"Chưa ghi lý do" }} · {{ r.quantity }}</li>{% empty %}<li>Chưa có món hủy.</li>{% endfor %}</ul></section>{% endif %}{% endblock %}
+{% extends "service.html" %}
+{% load static billing_ui %}
+{% block title %}Thống kê doanh thu · Phục vụ bàn{% endblock %}
+{% block screen_css %}<link rel="stylesheet" href="{% static 'screens/mh06.css' %}">{% endblock %}
+{% block topbar %}
+<header class="topbar mh06-top">
+  <h1 class="topbar-title">Thống kê doanh thu</h1>
+  <nav class="seg" aria-label="Khoảng thời gian">
+    <a class="seg-item" href="?"{% if preset == 'today' %} aria-current="page"{% endif %}>Hôm nay</a>
+    <a class="seg-item" href="?start={{ week|date:'Y-m-d' }}&amp;end={{ today|date:'Y-m-d' }}"{% if preset == 'week' %} aria-current="page"{% endif %}>Tuần này</a>
+    <a class="seg-item" href="?start={{ month|date:'Y-m-d' }}&amp;end={{ today|date:'Y-m-d' }}"{% if preset == 'month' %} aria-current="page"{% endif %}>Tháng này</a>
+    <a class="seg-item" href="?custom=1&amp;start={{ form.start.value|date:'Y-m-d'|default:form.start.value }}&amp;end={{ form.end.value|date:'Y-m-d'|default:form.end.value }}"{% if preset == 'custom' %} aria-current="page"{% endif %}>Tùy chọn</a>
+  </nav>
+  <details class="mh06-range"{% if 'custom' in request.GET or form.errors %} open{% endif %}>
+    <summary class="btn btn-outline-dark"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/></svg>{% if form.is_valid %}{{ form.cleaned_data.start|date:"d/m/Y" }}{% if form.cleaned_data.end != form.cleaned_data.start %} – {{ form.cleaned_data.end|date:"d/m/Y" }}{% endif %}{% else %}Chọn khoảng ngày{% endif %}</summary>
+    <form method="get" class="mh06-pop" aria-label="Khoảng ngày tùy chọn" novalidate>
+      <label>{{ form.start.label }}<input type="date" name="start" value="{{ form.start.value|date:'Y-m-d'|default:form.start.value|default:'' }}" required{% if form.start.errors %} aria-invalid="true"{% endif %}></label>
+      <label>{{ form.end.label }}<input type="date" name="end" value="{{ form.end.value|date:'Y-m-d'|default:form.end.value|default:'' }}" required{% if form.end.errors %} aria-invalid="true"{% endif %}></label>
+      {% for message in form.non_field_errors %}<p class="field-error">{{ message }}</p>{% endfor %}
+      {% if form.start.errors or form.end.errors %}<p class="field-error">Nhập đủ ngày bắt đầu và ngày kết thúc.</p>{% endif %}
+      <button class="btn btn-dark">Xem thống kê</button>
+    </form>
+  </details>
+  <div class="topbar-who">
+    <span class="net" data-net>Trực tuyến</span>
+    <span class="who-name">{{ request.user.ho_ten }} · {{ request.user.ma_vai_tro.ten_vai_tro }}</span>
+    <strong class="clock" data-clock>{% now "H:i" %}</strong>
+  </div>
+</header>
+{% endblock %}
+{% block main_class %}screen mh06{% endblock %}
+{% block content %}
+{% if form.is_valid %}
+  <section class="panel mh06-kpi" aria-label="Chỉ số trong kỳ">
+    <div><span class="mh06-k">Doanh thu</span><span class="mh06-v">{{ revenue|vnd }} đ</span><span class="hint">Hóa đơn đã thu, không tính hóa đơn đã hủy</span></div>
+    <div><span class="mh06-k">Thất thu do khách bỏ về</span><span class="mh06-v">{{ loss|vnd }} đ</span><span class="hint">{% if lost_orders %}{{ lost_orders|length }} order khách bỏ về{% else %}Chưa ghi nhận khách bỏ về{% endif %}</span></div>
+    <div><span class="mh06-k">Phiếu đặt không đến</span><span class="mh06-v">{{ absent }}/{{ total }} <small>· {{ ratio|floatformat:"-2" }}%</small></span><span class="hint">Trên tổng số phiếu đặt trong kỳ</span></div>
+  </section>
+  <div class="mh06-row">
+    <section class="panel mh06-chart" aria-labelledby="ch">
+      <div class="mh06-chart-head">
+        <h2 id="ch">Doanh thu theo ngày</h2>
+        {% if chart %}<span class="hint">Triệu đồng</span>{% endif %}
+      </div>
+      {% if chart %}
+        <div class="plot{% if chart.dense %} dense{% endif %}" role="img" aria-label="Doanh thu theo ngày: {{ chart.summary }}">
+          {% for t in chart.ticks %}<div class="gl{% if forloop.last %} base{% endif %}" style="top:{{ t.pos|stringformat:'.3f' }}%"><span>{{ t.label }}</span></div>{% endfor %}
+          <div class="bars">
+            {% for b in chart.bars %}
+              <div class="slot">
+                {% if b.amount %}
+                  <div class="bar" style="height:{{ b.height|stringformat:'.3f' }}%" tabindex="0">
+                    <span class="v">{{ b.value }}</span>
+                    <span class="tip"><strong>{{ b.day|date:"d/m/Y" }}</strong><br>{{ b.amount|vnd }} đ · {{ b.count }} hóa đơn</span>
+                  </div>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="xl" aria-hidden="true">{% for b in chart.bars %}<span>{% if b.show_label %}{{ b.day|date:"d/m" }}{% endif %}</span>{% endfor %}</div>
+      {% else %}
+        <p class="empty">Chưa có hóa đơn đã thu trong kỳ này.</p>
+      {% endif %}
+    </section>
+    <div class="mh06-side">
+      <section class="panel mh06-list" aria-labelledby="top">
+        <h2 id="top">Món bán chạy</h2>
+        {% if dishes %}
+          <table class="mh06-table">
+            <thead><tr><th scope="col">Món</th><th scope="col" class="num">Số lượng</th></tr></thead>
+            <tbody>{% for d in dishes|slice:":10" %}<tr><td>{{ d.ma_chi_tiet__ma_mon__ten_mon }}</td><td class="num">{{ d.quantity }}</td></tr>{% endfor %}</tbody>
+          </table>
+        {% else %}
+          <p class="empty">Chưa có món trên hóa đơn đã thu.</p>
+        {% endif %}
+      </section>
+      <section class="panel mh06-list" aria-labelledby="cx">
+        <h2 id="cx">Món hủy theo lý do</h2>
+        {% if reasons %}
+          <table class="mh06-table">
+            <thead><tr><th scope="col">Lý do</th><th scope="col" class="num">Số lượng</th></tr></thead>
+            <tbody>{% for r in reasons %}<tr><td>{{ r.ly_do_huy|default:"Chưa ghi lý do" }}</td><td class="num">{{ r.quantity }}</td></tr>{% endfor %}</tbody>
+          </table>
+        {% else %}
+          <p class="empty">Chưa có món hủy trong kỳ.</p>
+        {% endif %}
+      </section>
+    </div>
+  </div>
+{% else %}
+  <p class="note note-warn mh06-bad">Chọn khoảng ngày hợp lệ để xem thống kê.</p>
+{% endif %}
+{% endblock %}

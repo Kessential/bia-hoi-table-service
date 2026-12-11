@@ -216,3 +216,131 @@ class Contention(TransactionTestCase):
             self.assertCountEqual(pool.map(attempt, zip([a, b], orders)), [True, False])
         self.assertEqual(Order.objects.filter(trang_thai="DANG_MO").count(), 2)
         self.assertEqual(Order.objects.filter(ma_ban_id="A02").count(), 1)
+
+
+class TableAdmin(TestCase):
+    """UC27 Quản lý bàn và khu vực (MH04): ngừng sử dụng, vị trí lưới và quyền. BR01, BR02, BR05, BR14."""
+
+    URL = "/manage/tables/"
+
+    @classmethod
+    def setUpTestData(cls):
+        seed()
+        cls.manager = NhanVien.objects.get(ten_dang_nhap="quan_ly")
+        cls.waiter = NhanVien.objects.get(ten_dang_nhap="phuc_vu")
+
+    def setUp(self):
+        self.client.force_login(self.manager)
+
+    def off(self, key):
+        return self.client.post(self.URL, {"action": "table-off", "table": key})
+
+    def test_uc27_br14_wrong_role_denied(self):
+        for name in ("phuc_vu", "le_tan", "thu_ngan"):
+            self.client.force_login(NhanVien.objects.get(ten_dang_nhap=name))
+            self.assertEqual(self.client.get(self.URL).status_code, 403)
+            self.assertEqual(self.off("B01").status_code, 403)
+        self.assertTrue(Ban.objects.get(pk="B01").dang_su_dung)
+
+    def test_uc27_2a_deactivate_blocked_while_serving(self):
+        open_table(self.waiter, "B05", 2)
+        page = self.client.get(self.URL, {"table": "B05"})
+        self.assertEqual(page.context["picked"].block, "Bàn đang phục vụ khách nên chưa thể ngừng sử dụng.")
+        self.assertContains(self.off("B05"), "đang phục vụ khách", status_code=409)
+        Ban.objects.filter(pk="B05").update(trang_thai="CHO_THANH_TOAN")
+        self.assertContains(self.off("B05"), "chờ thanh toán", status_code=409)
+        self.assertTrue(Ban.objects.get(pk="B05").dang_su_dung)
+
+    def test_uc27_2a_deactivate_blocked_by_upcoming_reservation(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from apps.reservations.models import PhieuDat
+
+        receptionist = NhanVien.objects.get(ten_dang_nhap="le_tan")
+        ticket = PhieuDat.objects.create(
+            ma_phieu="PD-UC27", ma_ban_id="B01", ten_khach="Anh Nam", so_dien_thoai="0900000000",
+            ngay_gio_den=timezone.now() + timedelta(days=1), so_nguoi=2, trang_thai="DA_XAC_NHAN",
+            nguoi_lap=receptionist, thoi_gian_lap=timezone.now())
+        self.assertContains(self.off("B01"), "phiếu đặt", status_code=409)
+        PhieuDat.objects.filter(pk=ticket.pk).update(trang_thai="DA_CHECK_IN")
+        self.assertContains(self.off("B01"), "Anh Nam", status_code=409)
+        # Phiếu đã qua giờ hẹn hoặc đã hủy không chặn.
+        PhieuDat.objects.filter(pk=ticket.pk).update(trang_thai="DA_HUY")
+        self.assertEqual(self.off("B01").status_code, 302)
+
+    def test_uc27_2a_deactivate_blocked_for_merged_group(self):
+        head = open_table(self.waiter, "B05", 2)
+        sub = open_table(self.waiter, "B06", 2)
+        change_tables(self.waiter, "merge", "B05", head.pk, [("B06", sub.pk)])
+        self.assertContains(self.off("B06"), "gộp vào B05", status_code=409)
+        # Bàn chính đang Có khách nên lý do đầu tiên là đang phục vụ; kiểm tra riêng nhánh bàn chính.
+        Ban.objects.filter(pk="B05").update(trang_thai="DANG_DON")
+        self.assertContains(self.off("B05"), "bàn chính của nhóm gộp với B06", status_code=409)
+        self.assertEqual(Ban.objects.filter(dang_su_dung=False).count(), 0)
+
+    def test_uc27_deactivated_table_hidden_from_service_lists(self):
+        from apps.reservations.forms import Ticket
+
+        self.assertEqual(self.off("B02").status_code, 302)
+        self.assertFalse(Ban.objects.get(pk="B02").dang_su_dung)
+        self.assertEqual(Ban.objects.get(pk="B02").trang_thai, "TRONG")
+        self.assertTrue(NhatKyKiemToan.objects.filter(thao_tac="NGUNG_SU_DUNG_BAN", ma_doi_tuong="B02").exists())
+        self.client.force_login(self.waiter)
+        floor = self.client.get("/tables/")
+        self.assertNotIn("B02", [t.pk for t in floor.context["tables"]])
+        self.assertEqual(self.client.post("/tables/B02/open/", {"guests": 2}).status_code, 404)
+        self.assertNotIn("B02", Ticket.base_fields["ma_ban"].queryset.values_list("pk", flat=True))
+        order = open_table(self.waiter, "B05", 2)
+        move = self.client.get("/tables/B05/move/")
+        self.assertNotIn("B02", [t.pk for t in move.context["choices"]])
+        with self.assertRaisesMessage(ValidationError, "ngừng sử dụng"):
+            change_tables(self.waiter, "move", "B05", order.pk, [("B02", None)])
+        self.client.force_login(self.manager)
+        self.client.post(self.URL, {"action": "table-on", "table": "B02"})
+        self.assertTrue(Ban.objects.get(pk="B02").dang_su_dung)
+
+    def test_uc27_grid_cell_cannot_hold_two_tables(self):
+        area = Ban.objects.get(pk="B01").ma_khu_vuc_id
+        page = self.client.get(self.URL, {"area": area})
+        spots = {t.pk: (t.col, t.row) for t in page.context["tables"]}
+        self.assertEqual(spots["B01"], (1, 1))
+        response = self.client.post(self.URL, {"action": "table-save", "ma_ban": "B13", "ma_khu_vuc": area,
+                                               "so_cho": 4, "vi_tri_y": 1, "vi_tri_x": 1})
+        self.assertContains(response, "đã có bàn B01", status_code=409)
+        self.assertFalse(Ban.objects.filter(pk="B13").exists())
+        response = self.client.post(self.URL, {"action": "table-move", "ma_ban": "B02", "vi_tri_y": 1, "vi_tri_x": 1})
+        self.assertContains(response, "đã có bàn B01", status_code=409)
+        response = self.client.post(self.URL, {"action": "table-move", "ma_ban": "B02", "vi_tri_y": 3, "vi_tri_x": 2})
+        self.assertEqual(response.status_code, 302)
+        b02 = Ban.objects.get(pk="B02")
+        self.assertEqual((b02.vi_tri_x, b02.vi_tri_y), (2, 3))
+        # Bàn chưa có vị trí được ghi theo vị trí đang hiển thị khi đổi chỗ bàn khác.
+        self.assertEqual(Ban.objects.get(pk="B01").vi_tri_x, 1)
+        response = self.client.post(self.URL, {"action": "table-save", "ma_ban": "b13", "ma_khu_vuc": area,
+                                               "so_cho": 4, "vi_tri_y": "", "vi_tri_x": ""})
+        self.assertEqual(response.status_code, 302)
+        created = Ban.objects.get(pk="B13")
+        self.assertEqual((created.trang_thai, created.dang_su_dung), ("TRONG", True))
+        self.assertNotIn((created.vi_tri_x, created.vi_tri_y), [(1, 1), (2, 3)])
+
+    def test_uc27_2b_duplicate_code_and_edit_keeps_service_state(self):
+        area = Ban.objects.get(pk="B01").ma_khu_vuc_id
+        response = self.client.post(self.URL, {"action": "table-save", "ma_ban": "B05", "ma_khu_vuc": area, "so_cho": 4})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("ma_ban", response.context["table_form"].errors)
+        open_table(self.waiter, "B05", 3)
+        response = self.client.post(self.URL, {"action": "table-save", "table": "B05", "ma_khu_vuc": area, "so_cho": 2})
+        self.assertContains(response, "3 khách", status_code=409)
+        self.client.post(self.URL, {"action": "table-save", "table": "B05", "ma_khu_vuc": area, "so_cho": 8})
+        table = Ban.objects.get(pk="B05")
+        self.assertEqual((table.so_cho, table.trang_thai), (8, "CO_KHACH"))
+
+    def test_uc27_edit_area(self):
+        from .models import KhuVuc
+
+        area = KhuVuc.objects.get(ten_khu_vuc="Sân")
+        self.client.post(self.URL, {"action": "area-save", "area": area.pk, "ten_khu_vuc": "Sân vườn", "mo_ta": "Ngoài trời"})
+        area.refresh_from_db()
+        self.assertEqual((area.ten_khu_vuc, area.mo_ta), ("Sân vườn", "Ngoài trời"))
+        response = self.client.post(self.URL, {"action": "area-save", "area": area.pk, "ten_khu_vuc": "trong nhà"})
+        self.assertEqual(response.status_code, 400)
