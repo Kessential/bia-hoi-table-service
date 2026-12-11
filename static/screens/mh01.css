@@ -1,0 +1,177 @@
+/* ==========================================================================
+   MH01 Lịch đặt bàn. Bản tham chiếu: .impeccable/reference/canvas/MH01.dc.html
+   Token và thành phần chung (.screen, màu phiếu .rs-*, .fold, .card-link) nằm
+   trong static/service.css; file này chỉ giữ phần riêng của màn.
+   ========================================================================== */
+
+/* Top bar */
+.mh01-top .topbar-title { margin-right: 4px; }
+/* Bộ chọn ngày có nút trước/sau 36 px */
+.mh01-day {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  border: 1px solid var(--field-line);
+  border-radius: var(--r-ctl);
+  background: var(--surface);
+}
+.mh01-step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 34px;
+  color: var(--ink);
+  border-radius: var(--r-ctl);
+}
+.mh01-step:hover { background: var(--soft); color: var(--ink); }
+.mh01-date { position: relative; margin: 0; padding: 0 6px; font-size: 13px; font-weight: 500; color: var(--ink); white-space: nowrap; cursor: pointer; }
+.mh01-date input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.mh01-date:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-ctl); }
+.mh01-search { flex: 0 1 200px; width: auto; }
+.mh01-search input { font-size: 13px; padding-left: 42px; }
+.mh01-search .icon { left: 14px; }
+
+/* Khung trang: lịch bên trái, cột phiếu bên phải */
+.mh01 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 14px;
+}
+.mh01-sched { flex: 999 1 560px; min-width: 0; }
+.sched-scroll { overflow-x: auto; border-radius: var(--r-panel); }
+
+/* Lưới 15 phút: --q ô 15 phút, --h cột tiêu đề 30 phút */
+.sched {
+  display: grid;
+  grid-template-columns: 64px repeat(var(--q), minmax(0, 1fr));
+  min-width: 640px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  overflow: hidden;
+  font-size: 13px;
+}
+.sched-corner { border-bottom: 1px solid var(--line); }
+.sched-hd {
+  grid-column: span 2;
+  padding: 10px 6px;
+  font-weight: 500;
+  color: var(--ink-2);
+  border-bottom: 1px solid var(--line);
+  border-left: 1px solid var(--line-soft);
+}
+.sched-rh {
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--row-line);
+}
+.sched-lane {
+  grid-column: 2 / -1;
+  display: grid;
+  grid-template-columns: repeat(var(--q), minmax(0, 1fr));
+  row-gap: 4px;
+  min-height: 64px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--row-line);
+  background-image: linear-gradient(to right, var(--line-soft) 1px, transparent 1px);
+  background-size: calc(100% / var(--h)) 100%;
+}
+.sched > .sched-rh:nth-last-child(2), .sched > .sched-lane:last-child { border-bottom: 0; }
+.bk {
+  margin: 0 3px;
+  padding: 6px 9px;
+  border-radius: var(--r-ctl);
+  background: var(--rs-bg);
+  color: var(--rs-ink);
+  box-shadow: inset 0 0 0 1.5px var(--rs-bd);
+  line-height: 1.35;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  align-self: center;
+}
+.bk strong { font-weight: 600; }
+.bk:hover { color: var(--rs-ink); filter: brightness(.97); }
+.bk.rs-DA_HUY { text-decoration: line-through; }
+.bk[aria-current] { box-shadow: inset 0 0 0 2.5px var(--ink); }
+
+.mh01-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.mh01-legend li { display: inline-flex; align-items: center; }
+.mh01-legend .sw {
+  margin-right: 6px;
+  background: var(--rs-bg);
+  border: 0;
+  box-shadow: inset 0 0 0 1.5px var(--rs-bd);
+}
+.mh01-legend .sw.rs-DA_HUY { box-shadow: inset 0 0 0 1.5px #7B8494; }
+.mh01-empty { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; }
+.mh01-empty p { margin: 0; color: var(--ink-2); }
+
+/* Cột phải: phiếu trong ngày */
+.mh01-side { flex: 1 1 360px; max-width: 400px; display: flex; flex-direction: column; gap: 8px; }
+.mh01-side h2 { margin: 0; font-size: 15px; }
+.mh01-side-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.mh01-side-head a { font-size: 13px; white-space: nowrap; }
+.grp { margin: 6px 2px 0; font-size: 13px; font-weight: 500; color: var(--ink-2); }
+.mh01-none { margin: 0 2px; font-size: 13px; color: var(--ink-3); }
+.mh01-stack { display: flex; flex-direction: column; gap: 8px; }
+
+/* Nhóm "Đã xử lý" dùng .fold trong service.css */
+
+/* Thẻ phiếu */
+.mh01-side .tk {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 10px 12px;
+}
+.tk-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.tk-head strong { font-size: 15px; font-weight: 500; }
+.tk-head .chip { background: var(--rs-bg); color: var(--rs-ink); border: 0; }
+.tk-head .chip.rs-DA_HUY { box-shadow: inset 0 0 0 1px #7B8494; }
+.tk-sub { font-size: 13px; color: var(--ink-2); }
+.tk:has(.card-link:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.tk:has(.card-link):hover { border-color: var(--field-line); }
+.tk.is-on { border: 2px solid var(--ink); padding: 9px 11px; }
+.tk.is-done { background: #F7F8F9; }
+.tk.is-done .tk-head strong { font-size: 14px; color: var(--ink-2); }
+.tk.is-done .tk-sub { color: var(--ink-3); }
+.tk-sub.muted a { position: relative; z-index: 1; }
+.tk-actions { display: flex; gap: 8px; margin-top: 8px; }
+.tk-actions .btn { font-weight: 400; }
+.tk-main { flex: 1; }
+.tk-actions .tk-danger { color: var(--error); }
+.tk-actions .tk-danger:hover { color: var(--error-ink); }
+
+@media (max-width: 600px) {
+  .mh01-top { padding: 10px 16px; }
+  .mh01-top .who-name { display: none; }
+  .mh01-search { flex: 1 1 160px; }
+  .mh01-side { max-width: none; flex-basis: 100%; }
+}

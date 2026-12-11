@@ -1,0 +1,52 @@
+/* ==========================================================================
+   MH22 Duyệt yêu cầu về món. Bản tham chiếu: .impeccable/reference/canvas/MH22.dc.html
+   Token và thành phần chung (.screen, .empty, .field-error, nút khóa theo
+   aria-disabled) nằm trong static/service.css. Phạm vi .mh22 #board để thắng kiểu cũ ở mục 7.
+   ========================================================================== */
+
+.mh22 { display: flex; flex-direction: column; }
+.mh22 #feedback { margin: 0 0 12px; padding: 10px 12px; border-radius: var(--r-ctl); background: var(--soft); font-size: 13px; font-weight: 500; }
+
+/* Hai cột: danh sách chờ co giãn, hoạt động trong ca tối đa 420 px */
+.mh22-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; }
+.mh22 #board .mh22-queue { flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 12px; margin: 0; }
+.mh22-qh { margin: 0; font-size: 14px; font-weight: 500; color: var(--ink-2); }
+
+/* Thẻ yêu cầu: đệm 12/14 px, dòng cách 8 px, chữ đậm 500 */
+.mh22 .mh22-rq { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; }
+.mh22 .mh22-rq strong { font-weight: 500; }
+.mh22-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.mh22-kind { font-weight: 500; }
+.mh22-where { font-size: 15px; }
+.mh22-who { margin-left: auto; font-size: 13px; color: var(--ink-2); }
+.mh22-dish { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 12px; }
+.mh22-dish > strong { font-size: 17px; line-height: 1.35; }
+.mh22-dish .chip { font-weight: 500; }
+.mh22-of { font-size: 14px; color: var(--ink-3); }
+.mh22 .mh22-target, .mh22 .mh22-msg { margin: 0; font-size: 14px; color: var(--ink-2); }
+
+/* Lý do quyết định bắt buộc */
+.mh22-form { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.mh22 #board .mh22-form label { margin: 0; font-size: 13px; font-weight: 500; color: var(--ink-2); }
+.mh22-form input { width: 100%; padding: 0 12px; }
+.mh22-error { align-items: center; }
+.mh22-btns { display: flex; justify-content: flex-end; gap: 10px; margin-top: 2px; }
+.mh22 #board .mh22-btns .btn { --bs-btn-font-weight: 400; margin: 0; }
+
+/* Hoạt động trong ca */
+.mh22 #board .mh22-log { flex: 1 1 380px; max-width: 420px; min-width: 0; padding: 14px; }
+.mh22-log h2 { margin: 0 0 6px; font-size: 16px; font-weight: 600; }
+.mh22-hi { padding: 12px 0; border-top: 1px solid var(--line-soft); font-size: 13px; line-height: 1.45; }
+.mh22-hi-top { display: flex; justify-content: space-between; gap: 8px; }
+.mh22-hi-top strong { font-weight: 500; }
+.mh22-hi-sub { color: var(--ink-2); }
+.mh22-tone { flex: none; font-weight: 500; color: var(--ink-2); }
+.mh22-tone.tone-DA_DUYET { color: var(--ok); }
+.mh22-tone.tone-TU_CHOI { color: var(--error); }
+.mh22 .mh22-hi-empty { margin: 0; padding: 12px 0 0; border-top: 1px solid var(--line-soft); font-size: 13px; color: var(--ink-3); }
+
+@media (max-width: 600px) {
+  .mh22 #board .mh22-log { max-width: none; flex-basis: 100%; }
+  .mh22-who { margin-left: 0; flex-basis: 100%; }
+  .mh22-btns .btn { flex: 1; }
+}

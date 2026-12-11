@@ -1,0 +1,44 @@
+{# Duyệt yêu cầu về món cho quản lý. Đoạn này được board.js tải lại qua ?fragment=1; giá trị ô lý do được board.js giữ lại theo action của form. #}
+<div class="mh22-row">
+  <section class="mh22-queue" aria-labelledby="queue-title">
+    <h2 id="queue-title" class="mh22-qh">Đang chờ · {{ waiting|length }} yêu cầu{% if waiting|length > 1 %}, cũ nhất trước{% endif %}</h2>
+    {% for op in waiting %}{% with req=op.ma_yeu_cau line=op.ma_chi_tiet %}
+    <article class="panel mh22-rq" data-request="{{ req.pk }}">
+      <div class="mh22-head">
+        <span class="chip chip-sm mh22-kind">{{ op.kind }}</span>
+        <strong class="mh22-where">{{ op.ma_order.ma_ban_id }} · Order #{{ op.ma_order_id }}</strong>
+        <span class="mh22-who">{{ op.nguoi_gui.ho_ten }} · <time datetime="{{ req.thoi_gian_yeu_cau|date:'c' }}" data-since="wait">gửi {{ req.thoi_gian_yeu_cau|date:"H:i" }}</time></span>
+      </div>
+      <div class="mh22-dish">
+        <strong>{{ line.ma_mon.ten_mon }} ×{{ op.data.quantity }}{% if op.data.quantity != op.data.original %}<span class="mh22-of"> trong {{ op.data.original }} phần</span>{% endif %}</strong>
+        <span class="chip chip-sm mon-{{ line.trang_thai }}">{{ op.line_chip }}</span>
+      </div>
+      {% if op.target %}<p class="mh22-target">Đổi sang {{ op.target }}</p>{% endif %}
+      {% if op.data.reason %}<p class="mh22-msg">“{{ op.data.reason }}”</p>{% endif %}
+      <form class="mh22-form" method="post" action="{% url 'decision' req.pk %}" data-decision>{% csrf_token %}
+        <label for="why-{{ req.pk }}">Lý do quyết định *</label>
+        <input id="why-{{ req.pk }}" name="reason" required maxlength="255" autocomplete="off" aria-describedby="why-{{ req.pk }}-error" aria-invalid="true">
+        <span id="why-{{ req.pk }}-error" class="field-error mh22-error"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5M12 16.5h.01M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"/></svg>Nhập lý do trước khi duyệt hoặc từ chối.</span>
+        <div class="mh22-btns">
+          <button class="btn btn-outline-dark" name="choice" value="reject" aria-disabled="true">Từ chối</button>
+          <button class="btn btn-dark" name="choice" value="approve" aria-disabled="true">{{ op.approve_label }}</button>
+        </div>
+      </form>
+    </article>
+    {% endwith %}{% empty %}
+    <p class="empty">Không có yêu cầu nào đang chờ duyệt.</p>
+    {% endfor %}
+  </section>
+
+  <aside class="panel mh22-log" aria-labelledby="log-title">
+    <h2 id="log-title">Hoạt động trong ca</h2>
+    {% for item in activity %}
+    <div class="mh22-hi">
+      <div class="mh22-hi-top"><strong>{{ item.title }}</strong><span class="mh22-tone tone-{{ item.tone }}">{{ item.status }}</span></div>
+      <div class="mh22-hi-sub">{% if item.detail %}{{ item.detail }} · {% endif %}{% if item.who %}{{ item.who }} · {% endif %}{{ item.time|date:"H:i" }}</div>
+    </div>
+    {% empty %}
+    <p class="mh22-hi-empty">Hôm nay chưa có quyết định hay báo hết món.</p>
+    {% endfor %}
+  </aside>
+</div>

@@ -1,8 +1,40 @@
-{% extends "service.html" %}{% load static %}{% block content %}
-{% if order_id %}<h1>Theo dõi món</h1><a href="{% url 'menu-order' order_id %}">Gọi món</a>
-{% elif actor.ma_vai_tro_id == 'BEP' %}<h1>Danh sách bếp</h1>
-<form><label>Khu vực <select name="area"><option value="">Tất cả</option>{% for area in areas %}<option {% if area.ten_khu_vuc == request.GET.area %}selected{% endif %}>{{ area.ten_khu_vuc }}</option>{% endfor %}</select></label>
-<label>Bàn <select name="table"><option value="">Tất cả</option>{% for table in tables %}<option {% if table.pk == request.GET.table %}selected{% endif %}>{{ table.pk }}</option>{% endfor %}</select></label><button>Lọc danh sách</button></form>
-{% else %}<h1>Duyệt yêu cầu về món</h1>{% endif %}
-{% include "live_board.html" %}
+{% extends "service.html" %}
+{% load static %}
+{% block title %}{% if order_id %}Theo dõi món{% elif actor.ma_vai_tro_id == 'BEP' %}Món cần làm{% else %}Duyệt yêu cầu về món{% endif %} · Phục vụ bàn{% endblock %}
+{% block screen_css %}{% if not order_id %}{% if actor.ma_vai_tro_id == 'BEP' %}<link rel="stylesheet" href="{% static 'screens/mh20.css' %}">{% else %}<link rel="stylesheet" href="{% static 'screens/mh22.css' %}">{% endif %}{% endif %}{% endblock %}
+{% block topbar %}{% if not order_id %}
+<div class="offline-banner" role="status"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0M12 19h.01M3 3l18 18"/></svg><span data-offline-text>Mất kết nối. Thao tác tạm khóa, màn hình sẽ đọc lại trạng thái khi có mạng.</span></div>
+<header class="topbar{% if actor.ma_vai_tro_id == 'BEP' %} mh20-top{% endif %}">
+  {% if actor.ma_vai_tro_id == 'BEP' %}
+  <h1 class="topbar-title">Món cần làm</h1>
+  <form class="mh20-filters" data-filters aria-label="Lọc món">
+    <select name="area" aria-label="Khu vực"><option value="">Tất cả khu vực</option>{% for area in areas %}<option {% if area.ten_khu_vuc == request.GET.area %}selected{% endif %}>{{ area.ten_khu_vuc }}</option>{% endfor %}</select>
+    <select name="table" aria-label="Bàn"><option value="">Tất cả bàn</option>{% for table in tables %}<option {% if table.pk == request.GET.table %}selected{% endif %}>{{ table.pk }}</option>{% endfor %}</select>
+    <select name="sort" aria-label="Thứ tự"><option value="">Gọi trước làm trước</option><option value="table" {% if request.GET.sort == 'table' %}selected{% endif %}>Theo bàn</option></select>
+    <button class="btn btn-outline-dark" data-filter-submit>Lọc danh sách</button>
+  </form>
+  {% else %}
+  <h1 class="topbar-title">Duyệt yêu cầu về món</h1>
+  {% endif %}
+  <div class="topbar-who">
+    <span class="net" data-net>Trực tuyến</span>
+    <span class="who-name">{{ request.user.ho_ten }} · {{ request.user.ma_vai_tro.ten_vai_tro }}</span>
+    <strong class="clock" data-clock>{% now "H:i" %}</strong>
+  </div>
+</header>
+{% endif %}{% endblock %}
+{% block main_class %}{% if order_id %}work-main{% elif actor.ma_vai_tro_id == 'BEP' %}screen mh20{% else %}screen mh22{% endif %}{% endblock %}
+{% block content %}
+{% if order_id %}
+  <header class="page-heading">
+    <h1>Theo dõi món</h1>
+    <a class="btn btn-outline-dark" href="{% url 'menu-order' order_id %}">Gọi món</a>
+  </header>
+  {% include "live_board.html" %}
+{% else %}
+  {% include "live_board.html" %}
+  <script src="{% static 'screens/board-live.js' %}" defer></script>
+  {% if actor.ma_vai_tro_id == 'BEP' %}<script src="{% static 'screens/mh20.js' %}" defer></script>
+  {% else %}<script src="{% static 'screens/mh22.js' %}" defer></script>{% endif %}
+{% endif %}
 {% endblock %}

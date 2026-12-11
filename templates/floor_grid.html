@@ -1,17 +1,142 @@
-<p>{% for label,count in counts %}<span class="me-3">{{ label }} ({{ count }})</span>{% endfor %}</p>
-<div class="cards">{% for table in tables %}<article class="{{ table.trang_thai }}"><h2 class="h4">{{ table.pk }}</h2>
-<p>{{ table.ma_khu_vuc.ten_khu_vuc }} · {{ table.so_cho }} chỗ</p><strong>{{ table.get_trang_thai_display }}</strong>
-{% if table.close_request and table.close_request.ma_order_id == table.order_id %}<p>Yêu cầu #{{ table.close_request.pk }} · {{ table.close_request.get_trang_thai_display }} · {{ table.close_request.ly_do_quyet_dinh|default:"" }}</p>{% endif %}
-{% if table.ma_ban_chinh_id %}<p>{% if waiter %}<a href="{% url 'table-menu' table.ma_ban_chinh_id %}">Bàn chính {{ table.ma_ban_chinh_id }}</a>{% else %}Bàn chính {{ table.ma_ban_chinh_id }}{% endif %}</p>{% endif %}
-{% if table.held %}<p>{{ table.held.ngay_gio_den|date:"H:i" }} · {{ table.held.ten_khach }} · {{ table.held.get_trang_thai_display }}</p>
-{% if not waiter and not table.ticket %}<a href="{% url 'ticket-arrive' table.held.pk %}">Check-in khách đặt</a>{% endif %}{% endif %}
-{% if waiter and table.can_open %}<form method="post" action="{% url 'table-open' table.pk %}">{% csrf_token %}
-<input type="hidden" name="ticket" value="{{ table.ticket.pk }}"><label>Số khách thực tế <input name="guests" type="number" required min="1" max="{{ table.so_cho }}" value="{{ table.ticket.so_nguoi }}"></label>
-<button class="btn btn-success mt-2">Mở bàn</button></form>
-{% elif waiter and table.order_id and table.trang_thai == "CO_KHACH" %}<p><a class="btn btn-primary mt-2" href="{% url 'table-menu' table.pk %}">Gọi món · #{{ table.order_id }}</a></p>{% if table.ready %}<p><a href="{% url 'service-board' table.order_id %}">{{ table.ready }} dòng Xong chờ giao</a></p>{% endif %}
-<p>{% if not table.group_head %}<a href="{% url 'table-move' table.pk %}">Chuyển bàn</a> · {% endif %}<a href="{% url 'table-merge' table.pk %}">Gộp bàn</a></p>
-<form method="post" action="{% url 'billing-order' table.order_id 'queue' %}">{% csrf_token %}<button>Yêu cầu thanh toán</button></form>
-<form method="post" action="{% url 'billing-order' table.order_id 'close' %}">{% csrf_token %}<label>Lý do đóng order rỗng <input required name="reason" maxlength="255"></label><button>Đề nghị đóng order rỗng</button></form>
-{% elif waiter and table.trang_thai == "DANG_DON" %}<form method="post" action="{% url 'clean' table.pk %}">{% csrf_token %}<button>Báo đã dọn xong</button></form>
-{% elif waiter and table.trang_thai == "CHO_THANH_TOAN" and table.order_id %}<form method="post" action="{% url 'billing-order' table.order_id 'loss' %}">{% csrf_token %}<label>Lý do <input required name="reason" maxlength="255"></label><button>Báo khách bỏ về</button></form>
-{% elif waiter and table.trang_thai == "DA_DAT" %}<p>Chờ lễ tân check-in.</p>{% endif %}</article>{% endfor %}</div>
+<div class="floor-root" data-ready-tables="{{ ready_tables }}">
+<div class="filters" role="group" aria-label="Lọc theo trạng thái">
+  <button type="button" class="fil" data-filter="READY" aria-pressed="false"><span class="sw st-READY" aria-hidden="true"></span>Có món chờ giao <strong>{{ ready_tables }}</strong></button>
+  {% for state,label,count in counts %}
+    <button type="button" class="fil" data-filter="{{ state }}" aria-pressed="false"><span class="sw st-{{ state }}" aria-hidden="true"></span>{{ label }} <strong>{{ count }}</strong></button>
+  {% endfor %}
+</div>
+
+<div class="floor-main">
+  <section class="tiles" aria-label="Bàn{% if area %} {{ area }}{% endif %}">
+    {% for table in tables %}
+      <button type="button" class="tile st-{{ table.trang_thai }}{% if table.ready %} is-ready{% endif %}" data-table="{{ table.pk }}" data-state="{{ table.trang_thai }}" data-ready="{{ table.ready }}" aria-pressed="false" aria-controls="table-{{ table.pk }}">
+        <span class="tile-head">
+          <strong class="tile-id">{{ table.pk }}</strong>
+          {% if table.ready %}<span class="bell" aria-label="{{ table.ready }} món xong chờ giao"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg>{{ table.ready }}</span>{% endif %}
+        </span>
+        <span class="tile-label">{{ table.get_trang_thai_display }}</span>
+        <span class="tile-line">{% if table.order %}{{ table.order.so_khach }}/{{ table.so_cho }} khách · {{ table.minutes }}′{% else %}{{ table.so_cho }} chỗ{% endif %}</span>
+        <span class="tile-info">
+          {% if table.ready %}{{ table.ready }} món xong chờ giao
+          {% elif table.trang_thai == "TRONG" %}Sẵn sàng đón khách
+          {% elif table.held and table.trang_thai == "DA_DAT" %}Hẹn {{ table.held.ngay_gio_den|date:"H:i" }} · {{ table.held.ten_khach }}
+          {% elif table.trang_thai == "DA_GOP" %}Thuộc nhóm {{ table.ma_ban_chinh_id }}
+          {% elif table.group_head %}Bàn chính, gộp {{ table.members|join:", " }}
+          {% elif table.trang_thai == "CHO_THANH_TOAN" %}Đã gửi thu ngân
+          {% elif table.trang_thai == "DANG_DON" %}Chờ dọn bàn
+          {% elif table.trang_thai == "CO_KHACH" %}Đang phục vụ
+          {% endif %}
+        </span>
+      </button>
+    {% endfor %}
+    <p class="tiles-empty" data-empty{% if tables %} hidden{% endif %}>
+      {% if tables %}Không có bàn nào khớp bộ lọc. <button type="button" class="linkish" data-clear-filter>Bỏ lọc</button>{% else %}Chưa có bàn trong khu vực này.{% endif %}
+    </p>
+  </section>
+
+  {% for table in tables %}
+    <aside class="panel table-panel" id="table-{{ table.pk }}" data-panel="{{ table.pk }}" aria-label="Bàn đang chọn: {{ table.pk }}"{% if not forloop.first %} hidden{% endif %}>
+      <div class="table-panel-head">
+        <div>
+          <h2>{{ table.pk }}</h2>
+          <span>{{ table.ma_khu_vuc.ten_khu_vuc }} · {{ table.so_cho }} chỗ</span>
+        </div>
+        {% if table.ready %}<span class="chip st-READY">Có món chờ giao</span>{% else %}<span class="chip st-{{ table.trang_thai }}">{{ table.get_trang_thai_display }}</span>{% endif %}
+      </div>
+
+      {% if table.order or table.held or table.ma_ban_chinh_id %}
+        <dl class="facts">
+          {% if table.order %}
+            <dt>Order</dt><dd>#{{ table.order_id }}</dd>
+            <dt>Khách</dt><dd>{{ table.order.so_khach }} · mở {{ table.order.thoi_gian_mo|date:"H:i" }}</dd>
+          {% endif %}
+          {% if table.group_head %}<dt>Nhóm gộp</dt><dd>{{ table.pk }} + {{ table.members|join:" + " }}</dd>{% endif %}
+          {% if table.ma_ban_chinh_id %}<dt>Bàn chính</dt><dd>{{ table.ma_ban_chinh_id }}</dd>{% endif %}
+          {% if table.held %}
+            <dt>Khách đặt</dt><dd>{{ table.held.ten_khach }} · {{ table.held.so_nguoi }} khách</dd>
+            <dt>Giờ hẹn</dt><dd>{{ table.held.ngay_gio_den|date:"H:i" }} · {{ table.held.get_trang_thai_display }}</dd>
+          {% endif %}
+        </dl>
+      {% endif %}
+
+      {% if table.ready %}
+        <p class="note"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg>{{ table.ready }} món đã xong, chờ mang ra bàn.</p>
+      {% endif %}
+      {% if table.close_request and table.close_request.ma_order_id == table.order_id %}
+        <p class="note">Yêu cầu #{{ table.close_request.pk }} · {{ table.close_request.get_trang_thai_display }}{% if table.close_request.ly_do_quyet_dinh %} · {{ table.close_request.ly_do_quyet_dinh }}{% endif %}</p>
+      {% endif %}
+
+      {% if waiter and table.can_open %}
+        <form class="open-form" method="post" action="{% url 'table-open' table.pk %}">
+          {% csrf_token %}
+          <input type="hidden" name="ticket" value="{{ table.ticket.pk }}">
+          <label for="guests-{{ table.pk }}">Số khách
+            <input id="guests-{{ table.pk }}" name="guests" type="number" required min="1" max="{{ table.so_cho }}" value="{{ table.ticket.so_nguoi }}">
+          </label>
+          <button class="btn btn-success">Mở bàn</button>
+        </form>
+      {% endif %}
+
+      <div class="panel-actions">
+        {% if waiter and table.order_id and table.trang_thai == "CO_KHACH" %}
+          {% if table.ready %}<a class="btn btn-success" href="{% url 'service-board' table.order_id %}">Giao {{ table.ready }} món đã xong</a>{% endif %}
+          <a class="btn {% if table.ready %}btn-outline-dark{% else %}btn-success{% endif %}" href="{% url 'table-menu' table.pk %}">Gọi món</a>
+          <form method="post" action="{% url 'billing-order' table.order_id 'queue' %}">
+            {% csrf_token %}<button class="btn btn-outline-dark">Yêu cầu thanh toán</button>
+          </form>
+          <div class="panel-pair">
+            {% if not table.group_head %}<a class="btn btn-outline-dark" href="{% url 'table-move' table.pk %}">Chuyển bàn</a>{% endif %}
+            <a class="btn btn-outline-dark" href="{% url 'table-merge' table.pk %}">{% if table.group_head %}Gộp thêm bàn{% else %}Gộp bàn{% endif %}</a>
+          </div>
+        {% elif waiter and table.trang_thai == "DANG_DON" %}
+          <form method="post" action="{% url 'clean' table.pk %}">
+            {% csrf_token %}<button class="btn btn-success">Báo đã dọn xong</button>
+          </form>
+        {% elif table.trang_thai == "DA_GOP" and table.ma_ban_chinh_id %}
+          <button type="button" class="btn btn-outline-dark" data-select="{{ table.ma_ban_chinh_id }}">Xem bàn chính {{ table.ma_ban_chinh_id }}</button>
+          {% if waiter %}<a class="btn btn-outline-dark" href="{% url 'table-menu' table.ma_ban_chinh_id %}">Gọi món trên bàn chính</a>{% endif %}
+        {% elif not waiter and table.held and not table.ticket %}
+          <a class="btn btn-success" href="{% url 'ticket-arrive' table.held.pk %}">Check-in khách đặt</a>
+        {% endif %}
+      </div>
+
+      {% if waiter and table.order_id and table.trang_thai == "CO_KHACH" %}
+        <details class="panel-more" data-more="close">
+          <summary>Đóng order chưa gọi món</summary>
+          <form method="post" action="{% url 'billing-order' table.order_id 'close' %}">
+            {% csrf_token %}
+            <label for="close-{{ table.pk }}">Lý do đóng order rỗng</label>
+            <input id="close-{{ table.pk }}" required name="reason" maxlength="255">
+            <button class="btn btn-outline-dark">Đề nghị đóng order rỗng</button>
+          </form>
+        </details>
+      {% elif waiter and table.trang_thai == "CHO_THANH_TOAN" and table.order_id %}
+        <details class="panel-more" data-more="loss">
+          <summary>Báo khách bỏ về</summary>
+          <form method="post" action="{% url 'billing-order' table.order_id 'loss' %}">
+            {% csrf_token %}
+            <label for="loss-{{ table.pk }}">Lý do</label>
+            <input id="loss-{{ table.pk }}" required name="reason" maxlength="255">
+            <button class="btn btn-outline-dark">Báo khách bỏ về</button>
+          </form>
+        </details>
+      {% endif %}
+
+      {% if waiter %}
+        {% if table.locks %}
+          <details class="locks" data-more="locks" open>
+            <summary>Thao tác đang khóa ({{ table.locks|length }})</summary>
+            <ul>
+              {% for action, reason in table.locks %}
+                <li><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg><span><strong>{{ action }}</strong> · {{ reason }}</span></li>
+              {% endfor %}
+            </ul>
+          </details>
+        {% endif %}
+      {% elif table.trang_thai != "DA_DAT" or table.ticket %}
+        <p class="note">Mở bàn, gọi món và thanh toán do phục vụ và thu ngân thực hiện.</p>
+      {% endif %}
+    </aside>
+  {% endfor %}
+</div>
+</div>

@@ -1,0 +1,89 @@
+{# Món cần làm cho bếp. Đoạn này được board.js tải lại qua ?fragment=1, nên mọi trạng thái giao diện phải dựng lại được từ HTML. #}
+<div class="seg mh20-tabs" role="tablist" aria-label="Cột món">
+  {% for key, label, lines in lanes %}<button type="button" class="seg-item" role="tab" aria-selected="false" aria-controls="lane-{{ key }}" data-lane-tab="{{ key }}">{{ label }} {{ lines|length }}</button>{% endfor %}
+</div>
+<div class="mh20-board">
+  {% for key, label, lines in lanes %}
+  <section class="mh20-lane" id="lane-{{ key }}" data-lane="{{ key }}" aria-labelledby="lane-{{ key }}-title">
+    <h2 id="lane-{{ key }}-title" class="mh20-lh">{{ label }}<span class="chip chip-sm mon-{{ key }}">{{ lines|length }}<span class="visually-hidden"> món</span></span></h2>
+    {% for line in lines %}
+    <article class="mh20-tk" data-line="{{ line.pk }}" data-state="{{ line.trang_thai }}">
+      <div class="mh20-meta">
+        <strong>{{ line.ma_order.ma_ban_id }} · Order #{{ line.ma_order_id }}</strong>
+        {% if key == 'XONG' %}<span>Xong {{ line.thoi_gian_hoan_tat|date:"H:i" }}</span>
+        {% else %}<span><time datetime="{{ line.thoi_gian_goi|date:'c' }}" data-since>{{ line.thoi_gian_goi|date:"H:i" }}</time></span>{% endif %}
+      </div>
+      <strong class="mh20-dish">{{ line.ma_mon.ten_mon }} ×{{ line.so_luong }}</strong>
+      {% if line.ghi_chu %}<span class="mh20-note">{{ line.ghi_chu }}</span>{% endif %}
+      {% if line.pending %}{% with data=line.pending.data %}
+      <p class="note note-warn mh20-alert"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5M12 16.5h.01M10.3 3.9L2.5 18a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span>
+        {% if data.action == 'free' %}Phục vụ đề nghị miễn phí{% else %}Phục vụ xin hủy{% endif %}{% if data.quantity != data.original %} {{ data.quantity }}/{{ data.original }} phần{% endif %}{% if data.action == 'exchange' %} để đổi món{% endif %}.
+        {% if key == 'DANG_LAM' %}Tiếp tục làm cho tới khi quản lý duyệt.{% else %}Đang chờ quản lý duyệt.{% endif %}
+      </span></p>
+      {% endwith %}{% endif %}
+      {% if key == 'XONG' %}
+      <span class="chip chip-sm mon-XONG mh20-ready"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg>Chờ phục vụ mang ra</span>
+      {% else %}
+      <form class="mh20-act" method="post" action="{% url 'line-action' line.ma_order_id line.pk %}" data-operation>{% csrf_token %}
+        <input type="hidden" name="expected" value="{{ line.trang_thai }}"><input type="hidden" name="original" value="{{ line.so_luong }}">
+        {% if key == 'CHO' %}<button class="btn btn-dark" name="action" value="start">Bắt đầu làm</button>
+        {% else %}<button class="btn btn-dark" name="action" value="finish" formnovalidate>Hoàn tất</button>{% endif %}
+      </form>
+      {% if key == 'DANG_LAM' %}
+      <details class="mh20-out" data-keep="out-{{ line.pk }}">
+        <summary class="btn btn-outline-dark">Báo hết món này</summary>
+        <div class="mh20-out-body">
+          {% if line.ma_mon.het_mon %}
+          <p class="mh20-hint">Món này đã được báo hết. Mở bán lại ở mục Tình trạng bán.</p>
+          {% else %}
+          <form method="post" action="{% url 'stock' line.ma_mon_id %}">{% csrf_token %}
+            <label for="out-{{ line.pk }}">Lý do báo hết *</label>
+            <input id="out-{{ line.pk }}" name="reason" required maxlength="255" autocomplete="off">
+            <p class="mh20-hint">Các phần {{ line.ma_mon.ten_mon }} đang chờ sẽ chuyển sang Hết món. Phần đang làm giữ nguyên.</p>
+            <button class="btn btn-dark" name="choice" value="out">Xác nhận hết món</button>
+          </form>
+          {% endif %}
+          <form method="post" action="{% url 'line-action' line.ma_order_id line.pk %}" data-operation>{% csrf_token %}
+            <input type="hidden" name="expected" value="{{ line.trang_thai }}"><input type="hidden" name="original" value="{{ line.so_luong }}">
+            <label for="short-{{ line.pk }}">Chỉ thiếu nguyên liệu cho phần này</label>
+            <input id="short-{{ line.pk }}" name="reason" required maxlength="255" autocomplete="off" placeholder="Lý do báo quản lý">
+            <button class="btn btn-outline-dark" name="action" value="shortage">Báo quản lý</button>
+          </form>
+        </div>
+      </details>
+      {% endif %}
+      {% endif %}
+    </article>
+    {% empty %}
+    <p class="mh20-empty">Chưa có món.</p>
+    {% endfor %}
+  </section>
+  {% endfor %}
+</div>
+
+<div class="mh20-extra">
+  <details class="panel mh20-more" data-keep="stock">
+    <summary>Tình trạng bán và mở bán lại</summary>
+    <ul class="mh20-list">
+      {% for dish in dishes %}
+      <li>
+        <span class="mh20-list-name">{{ dish.ten_mon }}{% if dish.het_mon %} <span class="chip chip-sm mh20-out-chip">Hết món</span>{% endif %}</span>
+        <form method="post" action="{% url 'stock' dish.pk %}">{% csrf_token %}
+          {% if dish.het_mon %}<button class="btn btn-dark" name="choice" value="open">Mở bán lại</button>
+          {% else %}<input id="stock-{{ dish.pk }}" name="reason" required maxlength="255" autocomplete="off" aria-label="Lý do báo hết {{ dish.ten_mon }}" placeholder="Lý do báo hết"><button class="btn btn-outline-dark" name="choice" value="out">Báo hết</button>{% endif %}
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+  </details>
+  {% if settled %}
+  <details class="panel mh20-more" data-keep="settled">
+    <summary>Đã giao, hủy hoặc hết món ({{ settled|length }})</summary>
+    <ul class="mh20-list">
+      {% for line in settled %}
+      <li data-line="{{ line.pk }}" data-state="{{ line.trang_thai }}"><span class="mh20-list-name">{{ line.ma_order.ma_ban_id }} · {{ line.ma_mon.ten_mon }} ×{{ line.so_luong }}</span><span class="chip chip-sm mon-{{ line.trang_thai }}">{{ line.get_trang_thai_display }}</span></li>
+      {% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+</div>

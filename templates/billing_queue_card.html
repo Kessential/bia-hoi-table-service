@@ -1,0 +1,5 @@
+{% load billing_ui %}<span class="q-head"><strong class="q-table">{{ o.ma_ban_id }}</strong>{% if o.pending %}<span class="chip chip-sm q-chip">Chờ duyệt</span>{% elif o.blocked %}<span class="chip chip-sm q-chip">Còn món</span>{% elif not o.billable %}<span class="chip chip-sm q-chip">Không có món</span>{% else %}<span class="chip chip-sm st-CHO_THANH_TOAN">Chờ thu</span>{% endif %}</span>
+{% if o.pending %}<span class="why"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg>{% with r=o.pending.0 %}{{ r.get_loai_display }} chờ quản lý{% endwith %}</span>
+{% elif o.blocked %}<span class="why"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg>{{ o.unserved|length }} món chưa phục vụ</span>
+{% elif not o.billable %}<span class="why">Cần đề nghị đóng không thu</span>
+{% else %}<span class="q-amount">{{ o.amount|vnd }} đ</span>{% endif %}

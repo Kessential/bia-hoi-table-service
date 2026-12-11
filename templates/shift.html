@@ -1,9 +1,134 @@
-{% extends "billing_base.html" %}{% block title %}Đối soát ca{% endblock %}{% block content %}<h1>Đối soát và chốt ca</h1>
-<section class="no-print">{% if waiting %}<p role="status">Bàn chờ thanh toán: {% for t in waiting %}{{ t.pk }} {% endfor %}. Hoàn tất thu hoặc ghi rõ nội dung bàn giao.</p>{% endif %}<p>Thu ngân: {% for c in cashiers %}{{ c.ho_ten }} (#{{ c.pk }}) {% endfor %}</p><form method="post">{% csrf_token %}{{ form.as_p }}
-<button name="action" value="preview">Tính đối soát</button>{% if actor.ma_vai_tro_id == "QUAN_LY" %} <button name="action" value="confirm">Xác nhận chốt ca</button>{% endif %}</form></section>
-{% if report %}<section><h2>{% if report.pk %}Biên bản #{{ report.pk }} · Đã chốt{% else %}Đối soát tạm{% endif %}</h2><p>{{ report.thu_ngan.ho_ten }} · {{ report.bat_dau_ca }} – {{ report.ket_thuc_ca }}</p>
-<p>{{ report.so_hoa_don_da_thu }} hóa đơn · Tiền mặt {{ report.tien_mat_he_thong }} đ · Chuyển khoản {{ report.tong_chuyen_khoan }} đ · Giảm giá {{ report.tong_giam_gia }} đ</p>
-<p>Hóa đơn đã thu bị hủy trong ca: {{ report.void_ids|join:", "|default:"Không có" }} · {{ report.void_ids|length }} hóa đơn · Tổng hủy {{ report.void_total }} đ</p><p>Hoàn khác ca: tiền mặt {{ report.hoan_tien_mat }} đ · chuyển khoản {{ report.hoan_chuyen_khoan }} đ · giảm giá đảo {{ report.hoan_giam_gia }} đ</p>
-<p>Quỹ đầu ca {{ report.quy_dau_ca }} đ · Cần có {{ report.expected_cash }} đ · Thực đếm {{ report.tien_mat_thuc_dem }} đ · <strong>Chênh lệch {{ report.chenh_lech }} đ</strong></p>
-{% if report.pk %}<p>{{ report.quan_ly.ho_ten }} · {{ report.thoi_diem_chot }} · {{ report.ghi_chu|default:"" }}</p><button onclick="window.print()">In biên bản</button>{% endif %}</section>{% endif %}
-<div class="no-print"><h2>Biên bản đã chốt</h2>{% for r in records %}<p><a href="?id={{ r.pk }}">#{{ r.pk }} · {{ r.thu_ngan.ho_ten }} · {{ r.ket_thuc_ca }}</a></p>{% empty %}<p>Chưa có biên bản.</p>{% endfor %}</div>{% endblock %}
+{% extends "billing_base.html" %}
+{% load static billing_ui %}
+{% block title %}Đối soát ca · Phục vụ bàn{% endblock %}
+{% block billing_css %}<link rel="stylesheet" href="{% static 'screens/mh34.css' %}">{% endblock %}
+{% block bar_heading %}
+<div class="mh34-title">
+  <h1 class="topbar-title">Đối soát và chốt ca</h1>
+  <span>{% if report %}{{ report.thu_ngan.ho_ten }} · {{ report.bat_dau_ca|date:"d/m/Y" }} · {{ report.bat_dau_ca|date:"H:i" }}–{{ report.ket_thuc_ca|date:"H:i" }}{% if report.bat_dau_ca|date:"dmY" != report.ket_thuc_ca|date:"dmY" %} {{ report.ket_thuc_ca|date:"d/m" }}{% endif %}{% else %}Chọn giờ ca rồi tính đối soát{% endif %}</span>
+</div>
+{% endblock %}
+{% block billing_main %}screen bl-main mh34{% endblock %}
+{% block content %}
+<script src="{% static 'screens/billing-ui.js' %}" defer></script>
+{% if form.non_field_errors %}<p class="feedback" role="alert">{{ form.non_field_errors|join:" " }}</p>{% endif %}
+{% if report.pk %}
+<p class="feedback mh34-locked" role="status"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg>Biên bản #{{ report.pk }} đã chốt bởi {{ report.quan_ly.ho_ten }} lúc {{ report.thoi_diem_chot|date:"H:i d/m/Y" }}. Biên bản bị khóa, không sửa được.</p>
+{% endif %}
+
+<section class="panel mh34-kpis" aria-label="Tổng hợp ca">
+  <div class="k"><span>Hóa đơn đã thu</span><strong>{% if report %}{{ report.so_hoa_don_da_thu }}{% else %}—{% endif %}</strong></div>
+  <div class="k"><span>Tiền mặt</span><strong>{% if report %}{{ report.tien_mat_he_thong|vnd }} đ{% else %}—{% endif %}</strong></div>
+  <div class="k"><span>Chuyển khoản</span><strong>{% if report %}{{ report.tong_chuyen_khoan|vnd }} đ{% else %}—{% endif %}</strong></div>
+  <div class="k"><span>Hủy sau khi thu</span>
+    {% if report %}<strong class="mh34-void">{{ report.void_total|vnd }} đ</strong>
+    <small>{% if report.void_ids %}{{ report.void_ids|length }} hóa đơn, quản lý đã duyệt{% else %}Không có hóa đơn bị hủy{% endif %}</small>
+    {% else %}<strong>—</strong>{% endif %}
+  </div>
+</section>
+
+<div class="mh34-cols">
+  <section class="panel mh34-cash" aria-labelledby="cash-title"{% if report %} data-cash="{{ report.tien_mat_he_thong }}" data-refund="{{ report.hoan_tien_mat }}" data-expected="{{ report.expected_cash }}"{% endif %}>
+    <h2 id="cash-title">Đối soát két tiền mặt</h2>
+    {% if report.pk %}
+      <div class="r"><span class="r-l">Quỹ đầu ca</span><span>{{ report.quy_dau_ca|vnd }} đ</span></div>
+      <div class="r"><span class="r-l">Tiền mặt thu trong ca</span><span>{{ report.tien_mat_he_thong|vnd }} đ</span></div>
+      {% if report.hoan_tien_mat %}<div class="r"><span class="r-l">Hoàn tiền mặt hóa đơn ca trước</span><span>−{{ report.hoan_tien_mat|vnd }} đ</span></div>{% endif %}
+      <div class="r"><span class="r-k">Cần có trong két</span><strong>{{ report.expected_cash|vnd }} đ</strong></div>
+      <div class="r"><span class="r-k">Thực đếm</span><strong>{{ report.tien_mat_thuc_dem|vnd }} đ</strong></div>
+      <div class="r"><span class="r-k">Chênh lệch</span>{% include "shift_diff.html" with diff=report.chenh_lech saved=True %}</div>
+      {% if report.ghi_chu %}<div class="r"><span class="r-k">Giải trình</span><span class="r-note">{{ report.ghi_chu }}</span></div>{% endif %}
+    {% else %}
+    <form method="post" id="shift-form" class="mh34-form" novalidate>{% csrf_token %}
+      <div class="mh34-shift">
+        {% if actor.ma_vai_tro_id == "QUAN_LY" %}
+        <label for="{{ form.cashier.id_for_label }}">Thu ngân
+          <select id="{{ form.cashier.id_for_label }}" name="cashier" required data-stale>
+            <option value="">Chọn thu ngân</option>
+            {% for c in cashiers %}<option value="{{ c.pk }}"{% if form.cashier.value|stringformat:"s" == c.pk|stringformat:"s" %} selected{% endif %}>{{ c.ho_ten }}</option>{% endfor %}
+          </select>
+          {% if form.cashier.errors %}<span class="field-error">{{ form.cashier.errors|join:" " }}</span>{% endif %}
+        </label>
+        {% else %}
+        <input type="hidden" name="cashier" value="{{ actor.pk }}">
+        <p class="mh34-who"><span>Thu ngân</span>{{ actor.ho_ten }}</p>
+        {% endif %}
+        <label for="{{ form.start.id_for_label }}">{{ form.start.label }}{{ form.start }}{% if form.start.errors %}<span class="field-error">{{ form.start.errors|join:" " }}</span>{% endif %}</label>
+        <label for="{{ form.end.id_for_label }}">{{ form.end.label }}{{ form.end }}{% if form.end.errors %}<span class="field-error">{{ form.end.errors|join:" " }}</span>{% endif %}</label>
+      </div>
+      <div class="r"><label class="r-l" for="id_opening">Quỹ đầu ca</label>
+        <span class="mh34-field"><input id="id_opening" name="opening" class="mh34-num" inputmode="numeric" autocomplete="off" required value="{{ form.opening.value|default_if_none:'' }}" data-money data-opening>{% if form.opening.errors %}<span class="field-error">{{ form.opening.errors|join:" " }}</span>{% endif %}</span></div>
+      <div class="r"><span class="r-l">Tiền mặt thu trong ca</span><span>{% if report %}{{ report.tien_mat_he_thong|vnd }} đ{% else %}Có sau khi tính đối soát{% endif %}</span></div>
+      {% if report.hoan_tien_mat %}<div class="r"><span class="r-l">Hoàn tiền mặt hóa đơn ca trước</span><span>−{{ report.hoan_tien_mat|vnd }} đ</span></div>{% endif %}
+      <div class="r"><span class="r-k">Cần có trong két</span><strong data-expected-text>{% if report %}{{ report.expected_cash|vnd }} đ{% else %}—{% endif %}</strong></div>
+      <div class="r"><label class="r-k" for="id_counted">Thực đếm</label>
+        <span class="mh34-field"><input id="id_counted" name="counted" class="mh34-num mh34-count" inputmode="numeric" autocomplete="off" required value="{{ form.counted.value|default_if_none:'' }}" data-money data-counted>{% if form.counted.errors %}<span class="field-error">{{ form.counted.errors|join:" " }}</span>{% endif %}</span></div>
+      <div class="r"><span class="r-k">Chênh lệch</span><span data-diff>{% if report %}{% include "shift_diff.html" with diff=report.chenh_lech %}{% else %}<span class="chip mh34-chip">Chưa tính đối soát</span>{% endif %}</span></div>
+      <div class="r mh34-note" data-note-row{% if report and report.chenh_lech == 0 %} hidden{% endif %}>
+        <label class="r-k" for="id_note">Giải trình chênh lệch <span class="mh34-req" aria-hidden="true">*</span></label>
+        <span class="mh34-field mh34-note-field"><textarea id="id_note" name="note" maxlength="255" rows="2" placeholder="Ví dụ: thiếu tiền lẻ khi bàn giao" aria-describedby="note-help">{{ form.note.value|default_if_none:'' }}</textarea>
+        <span class="mh34-help" id="note-help">Bắt buộc khi chốt ca có chênh lệch két.</span></span>
+      </div>
+    </form>
+    {% endif %}
+    {% if report %}
+    <div class="r"><span class="r-l">Giảm giá trong ca</span><span>{{ report.tong_giam_gia|vnd }} đ · {{ report.discounted }} hóa đơn</span></div>
+    {% if report.hoan_chuyen_khoan or report.hoan_giam_gia %}<div class="r"><span class="r-l">Hoàn hóa đơn ca trước</span><span>Chuyển khoản {{ report.hoan_chuyen_khoan|vnd }} đ · giảm giá đảo {{ report.hoan_giam_gia|vnd }} đ</span></div>{% endif %}
+    {% endif %}
+  </section>
+
+  <aside class="mh34-side" aria-label="Chốt ca">
+    <section class="panel mh34-ready" aria-labelledby="ready-title">
+      <h2 id="ready-title">{% if report.pk %}Đã chốt ca{% else %}Sẵn sàng chốt ca{% endif %}</h2>
+      {% if waiting %}
+      <span class="ck ck-warn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5M12 16.5h.01M10.3 3.9L2.5 18a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span>Còn {{ waiting|length }} bàn chờ thanh toán: {% for t in waiting %}{{ t.pk }}{% if not forloop.last %}, {% endif %}{% endfor %}. Hoàn tất thu hoặc ghi rõ nội dung bàn giao.</span></span>
+      {% else %}
+      <span class="ck"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Không còn bàn chờ thanh toán</span>
+      {% endif %}
+      {% if pending %}
+      <span class="ck ck-warn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5M12 16.5h.01M10.3 3.9L2.5 18a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>Còn {{ pending }} yêu cầu chờ quản lý duyệt</span>
+      {% else %}
+      <span class="ck"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Không còn yêu cầu chờ duyệt</span>
+      {% endif %}
+      <span data-ready-cash>
+      {% if not report %}
+      <span class="ck ck-wait"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"/></svg>Chưa tính đối soát két</span>
+      {% elif report.chenh_lech == 0 %}
+      <span class="ck"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Két tiền mặt khớp</span>
+      {% else %}
+      <span class="ck ck-warn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5M12 16.5h.01M10.3 3.9L2.5 18a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>Két lệch {{ report.chenh_lech|vnd }} đ{% if not report.pk %}, cần giải trình{% endif %}</span>
+      {% endif %}
+      </span>
+    </section>
+    {% if report.pk %}
+    <a class="btn btn-outline-dark btn-block" href="{% url 'shifts' %}">Đối soát ca mới</a>
+    <button type="button" class="btn btn-dark btn-lg btn-block" data-print>In biên bản</button>
+    {% else %}
+    <button class="btn btn-outline-dark btn-block" form="shift-form" name="action" value="preview">{% if report %}Tính lại đối soát{% else %}Tính đối soát{% endif %}</button>
+    <div>
+      {% if actor.ma_vai_tro_id == "QUAN_LY" %}
+      <button class="btn btn-dark btn-lg btn-block" form="shift-form" name="action" value="confirm" data-confirm>Quản lý xác nhận chốt ca</button>
+      <span class="why mh34-why">Xác nhận bằng tài khoản quản lý đang đăng nhập trên máy này. Sau khi chốt, biên bản bị khóa.</span>
+      {% else %}
+      <button type="button" class="btn btn-lg btn-block btn-locked" aria-disabled="true" aria-describedby="confirm-why">Quản lý xác nhận chốt ca</button>
+      <span class="why mh34-why" id="confirm-why"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg>Chỉ quản lý chốt được ca. Đếm két, tính đối soát rồi mời quản lý đăng nhập để xác nhận.</span>
+      {% endif %}
+    </div>
+    <div>
+      <button type="button" class="btn btn-block btn-locked" aria-disabled="true" aria-describedby="print-why">In biên bản</button>
+      <span class="why mh34-why" id="print-why">In được sau khi quản lý chốt ca.</span>
+    </div>
+    {% endif %}
+  </aside>
+</div>
+
+<section class="panel mh34-records" aria-labelledby="records-title">
+  <h2 id="records-title">Biên bản đã chốt</h2>
+  <ul>
+    {% for r in records %}
+    <li><a href="?id={{ r.pk }}"{% if r.pk == report.pk %} aria-current="page"{% endif %}>Biên bản #{{ r.pk }}</a><span>{{ r.thu_ngan.ho_ten }} · {{ r.bat_dau_ca|date:"H:i" }}–{{ r.ket_thuc_ca|date:"H:i d/m/Y" }}</span><span class="mh34-rec-diff">{% if r.chenh_lech %}Lệch {{ r.chenh_lech|vnd }} đ{% else %}Khớp két{% endif %}</span></li>
+    {% empty %}<li class="mh34-none">Chưa có biên bản.</li>{% endfor %}
+  </ul>
+</section>
+<script src="{% static 'screens/mh34.js' %}" defer></script>
+{% endblock %}

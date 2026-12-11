@@ -1,44 +1,89 @@
+{% extends "service.html" %}
 {% load static %}
-<!doctype html>
-<html lang="vi">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Phục vụ bàn</title>
-  <link rel="stylesheet" href="{% static 'bootstrap.min.css' %}">
-  <style>
-    main {max-width: 30rem; border-top: .35rem solid #17604e}
-    input {display:block; width:100%; padding:.6rem; border:1px solid #63746e; border-radius:.4rem}
-    button {min-height:44px; min-width:44px}
-    label {font-weight:600; margin-bottom:.3rem}
-    .errorlist {color:#a22226}
-    .helptext {display:block; font-size:.9rem}
-  </style>
-</head>
-<body class="bg-body-tertiary px-3">
-<main class="mx-auto my-5 bg-white rounded shadow-sm p-4">
-  <p class="text-success fw-bold">HỆ THỐNG PHỤC VỤ BÀN</p>
+{% block title %}{% if actor %}Khu vực làm việc{% elif form.old_password %}Đổi mật khẩu{% else %}Đăng nhập{% endif %} · Phục vụ bàn{% endblock %}
+{% block screen_css %}{% if not actor %}<link rel="stylesheet" href="{% static 'screens/mh40.css' %}">{% endif %}{% endblock %}
+{% block body_class %}{% if actor %}workspace{% else %}account-page{% endif %}{% endblock %}
+{% block header %}{% if actor %}{{ block.super }}{% endif %}{% endblock %}
+{% block main_class %}{% if actor %}work-main{% else %}account-main{% endif %}{% endblock %}
+{% block content %}
   {% if actor %}
-    {% if request.GET.changed %}<p role="status">Đã đổi mật khẩu.</p>{% endif %}
-    <h1 class="h3">{{ actor.ma_vai_tro.ten_vai_tro }}</h1>
-    <p>{{ actor.ho_ten }}</p>
-    {% if actor.ma_vai_tro_id == "LE_TAN" %}<p><a href="{% url 'calendar' %}">Lịch đặt bàn</a></p>{% endif %}
-    {% if actor.ma_vai_tro_id == "LE_TAN" or actor.ma_vai_tro_id == "PHUC_VU" %}<p><a href="{% url 'floor' %}">Sơ đồ bàn</a></p>{% endif %}
-    {% if actor.ma_vai_tro_id == "BEP" %}<p><a href="/kitchen/">Danh sách bếp</a></p>{% endif %}
-    {% if actor.ma_vai_tro_id == "QUAN_LY" %}<p><a href="/approvals/">Duyệt yêu cầu về món</a></p>{% endif %}
-    {% if actor.ma_vai_tro_id == "THU_NGAN" or actor.ma_vai_tro_id == "QUAN_LY" %}<p><a href="/billing/">Thanh toán và đối soát</a></p>{% endif %}
-    <a href="{% url 'password' %}">Đổi mật khẩu</a>
-    <form method="post" action="{% url 'logout' %}" class="mt-4">
-      {% csrf_token %}<button class="btn btn-outline-dark">Đăng xuất</button>
-    </form>
+    <h1>{{ actor.ma_vai_tro.ten_vai_tro }}</h1>
+    {% if request.GET.changed %}<p class="feedback" role="status">Đã đổi mật khẩu.</p>{% endif %}
+    <div class="panel work-home">
+      <h2>Công việc</h2>
+      <ul class="work-links">
+        {% if actor.ma_vai_tro_id == "LE_TAN" %}<li><a href="{% url 'calendar' %}">Lịch đặt bàn</a></li>{% endif %}
+        {% if actor.ma_vai_tro_id == "LE_TAN" or actor.ma_vai_tro_id == "PHUC_VU" %}<li><a href="{% url 'floor' %}">Sơ đồ bàn</a></li>{% endif %}
+        {% if actor.ma_vai_tro_id == "BEP" %}<li><a href="{% url 'kitchen' %}">Danh sách bếp</a></li>{% endif %}
+        {% if actor.ma_vai_tro_id == "QUAN_LY" %}<li><a href="{% url 'approvals' %}">Duyệt yêu cầu về món</a></li>{% endif %}
+        {% if actor.ma_vai_tro_id == "THU_NGAN" or actor.ma_vai_tro_id == "QUAN_LY" %}
+          <li><a href="{% url 'billing' %}">Thanh toán</a></li>
+          <li><a href="{% url 'shifts' %}">Đối soát ca</a></li>
+        {% endif %}
+      </ul>
+      <div class="work-home-account">
+        <a href="{% url 'password' %}">Đổi mật khẩu</a>
+        <form method="post" action="{% url 'logout' %}">
+          {% csrf_token %}<button class="btn btn-outline-dark">Đăng xuất</button>
+        </form>
+      </div>
+    </div>
   {% else %}
-    <h1 class="h3 mb-4">{% if form.old_password %}Đổi mật khẩu{% else %}Đăng nhập{% endif %}</h1>
-    <form method="post">
-      {% csrf_token %}{{ form.as_p }}
-      <button class="btn btn-success w-100">{% if form.old_password %}Lưu mật khẩu{% else %}Đăng nhập{% endif %}</button>
-    </form>
-    {% if form.old_password %}<a class="d-block mt-3" href="/work/">Quay lại</a>{% endif %}
+    <div class="panel mh40">
+      <div class="mh40-brand">
+        <span class="mh40-logo" aria-hidden="true">SV</span>
+        <span>Nhà hàng Sen Việt</span>
+      </div>
+      <form method="post" class="mh40-form">
+        {% csrf_token %}
+        <h1>{% if form.old_password %}Đổi mật khẩu{% else %}Hệ thống quản lý phục vụ bàn{% endif %}</h1>
+        {% for field in form %}
+          <div class="mh40-field">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {% if field.field.widget.input_type == "password" %}
+              <span class="mh40-pass">
+                <input type="password" name="{{ field.html_name }}" id="{{ field.auto_id }}"
+                       autocomplete="{% if field.name == 'password' or field.name == 'old_password' %}current-password{% else %}new-password{% endif %}"
+                       {% if field.field.required %}required{% endif %}
+                       {% if field.errors or form.non_field_errors and field.name == 'password' %}aria-invalid="true"{% endif %}
+                       aria-describedby="{% if field.errors %}{{ field.auto_id }}-err {% endif %}{% if form.non_field_errors and field.name == 'password' %}login-err {% endif %}{% if field.help_text and form.old_password %}{{ field.auto_id }}-help{% endif %}">
+                <button type="button" class="icon-btn plain mh40-eye" aria-label="Hiện mật khẩu" aria-pressed="false" aria-controls="{{ field.auto_id }}" hidden data-reveal>
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </span>
+            {% else %}
+              <input type="text" name="{{ field.html_name }}" id="{{ field.auto_id }}" value="{{ field.value|default:'' }}"
+                     autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="{{ field.field.max_length|default:'150' }}"
+                     {% if not form.errors %}autofocus{% endif %} {% if field.field.required %}required{% endif %}
+                     {% if field.errors %}aria-invalid="true"{% endif %} {% if field.errors or form.non_field_errors %}aria-describedby="{% if field.errors %}{{ field.auto_id }}-err {% endif %}{% if form.non_field_errors %}login-err{% endif %}"{% endif %}>
+            {% endif %}
+            {% if field.errors %}<p class="field-error" id="{{ field.auto_id }}-err">{{ field.errors|join:" " }}</p>{% endif %}
+            {% if field.help_text and form.old_password %}<div class="mh40-help" id="{{ field.auto_id }}-help">{{ field.help_text|safe }}</div>{% endif %}
+          </div>
+        {% endfor %}
+        {% if form.non_field_errors %}
+          <p id="login-err" class="field-error mh40-alert" role="alert"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5M12 16.5h.01M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"/></svg>{{ form.non_field_errors|join:" " }}</p>
+        {% endif %}
+        <button class="btn btn-dark btn-lg">{% if form.old_password %}Lưu mật khẩu{% else %}Đăng nhập{% endif %}</button>
+        {% if form.old_password %}
+          <a class="mh40-foot" href="{% url 'work' %}">Quay lại khu vực làm việc</a>
+        {% else %}
+          <p class="mh40-foot">Quên mật khẩu hoặc bị khóa? Liên hệ quản lý ca.</p>
+        {% endif %}
+      </form>
+    </div>
+    <script>
+    for (const button of document.querySelectorAll("[data-reveal]")) {
+      const input = document.getElementById(button.getAttribute("aria-controls"));
+      button.hidden = false;
+      button.addEventListener("click", () => {
+        const show = input.type === "password";
+        input.type = show ? "text" : "password";
+        button.setAttribute("aria-pressed", String(show));
+        button.setAttribute("aria-label", show ? "Ẩn mật khẩu" : "Hiện mật khẩu");
+        input.focus();
+      });
+    }
+    </script>
   {% endif %}
-</main>
-</body>
-</html>
+{% endblock %}

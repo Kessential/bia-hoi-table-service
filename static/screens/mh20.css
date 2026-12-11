@@ -1,0 +1,115 @@
+/* ==========================================================================
+   MH20 Món cần làm. Bản tham chiếu: .impeccable/reference/canvas/MH20.dc.html
+   Token và thành phần chung (.screen, .note-warn, .chip-sm, cụm tab) nằm trong
+   static/service.css. Phạm vi .mh20 để thắng kiểu cũ #board ở mục 7.
+   ========================================================================== */
+
+/* Top bar: tiêu đề và ba ô chọn 36 px */
+.mh20-top .topbar-title { margin-right: 6px; }
+.mh20-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0; }
+.mh20-filters select { min-height: var(--h-ctl); padding: 0 32px 0 12px; font-size: 13px; }
+
+/* Khung trang */
+.mh20 { display: flex; flex-direction: column; padding: 0; }
+.mh20 #board { flex: 1; display: flex; flex-direction: column; }
+.mh20 #feedback { margin: 12px 24px 0; padding: 10px 12px; border-radius: var(--r-ctl); background: var(--soft); font-size: 13px; font-weight: 500; }
+.mh20 #board-rows { flex: 1; display: flex; flex-direction: column; }
+
+/* Kanban: ba cột tối đa 340 px, dồn trái */
+.mh20-board {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 340px));
+  gap: 12px;
+  align-items: stretch;
+  padding: 16px 24px 16px;
+}
+.mh20 #board .mh20-lane {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: calc(100vh - 120px);
+  height: calc(100svh - 120px);
+  min-height: 520px;
+  margin: 0;
+  padding: 8px;
+  overflow: auto;
+  border-radius: var(--r-panel);
+  background: #E9EBEF;
+}
+.mh20-lh { display: flex; align-items: center; gap: 8px; margin: 0; padding: 6px 6px 2px; font-size: 15px; font-weight: 500; }
+.mh20-lh .chip { margin-left: auto; }
+.mh20-empty { margin: 0; padding: 6px; font-size: 13px; color: var(--ink-3); }
+
+/* Thẻ món: nền trắng, viền #DADDE2, đệm 10/12 px, dòng cách 9 px */
+.mh20 .mh20-tk {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 10px 12px;
+  border: 1px solid var(--card-line);
+  border-radius: var(--r-ctl);
+  background: var(--surface);
+}
+.mh20 .mh20-tk strong { font-weight: 500; }
+.mh20-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; color: var(--ink-2); }
+.mh20-meta strong { color: var(--ink); font-size: 15px; }
+.mh20-meta span { white-space: nowrap; }
+.mh20-dish { font-size: 16px; line-height: 1.35; }
+.mh20-note { font-size: 14px; color: var(--ink-2); }
+.mh20-ready { align-self: flex-start; }
+
+/* Thông báo phục vụ xin hủy: .note.note-warn trong service.css */
+.mh20 .mh20-alert { gap: 8px; }
+.mh20-alert .icon { margin-top: 2px; }
+
+/* Nút: chữ đậm 400 theo canvas, rộng hết thẻ */
+.mh20 .mh20-tk .btn { --bs-btn-font-weight: 400; width: 100%; }
+.mh20 #board .mh20-act { display: flex; flex-direction: column; margin: 6px 0 0; }
+.mh20 #board form button { margin: 0; }
+.mh20 #board form label { margin: 0; }
+
+/* "Báo hết món này": nút phụ mở khối nhập lý do */
+.mh20-out summary { list-style: none; width: 100%; }
+.mh20-out summary::-webkit-details-marker { display: none; }
+.mh20-out[open] summary { border-color: var(--ink); }
+.mh20-out-body { display: flex; flex-direction: column; gap: 12px; padding-top: 10px; }
+.mh20-out-body form { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.mh20-out-body form + form { padding-top: 10px; border-top: 1px solid var(--line-soft); }
+.mh20-out-body input { width: 100%; }
+.mh20-hint { margin: 0; font-size: 13px; color: var(--ink-3); line-height: 1.4; }
+
+/* Phần phụ dưới bảng: tình trạng bán và món đã kết thúc */
+.mh20-extra { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; padding: 0 24px 24px; }
+.mh20 .mh20-more { flex: 0 1 520px; min-width: 0; padding: 0 14px; }
+.mh20-more summary { display: flex; align-items: center; width: 100%; min-height: 44px; font-size: 14px; color: var(--ink); }
+.mh20-list { display: flex; flex-direction: column; margin: 0; padding: 0 0 8px; list-style: none; }
+.mh20-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line-soft); font-size: 14px; }
+.mh20-list-name { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: 500; }
+.mh20-list form { display: flex; gap: 8px; margin: 0; }
+.mh20-list input { width: 180px; }
+.mh20-list .btn { --bs-btn-font-weight: 400; }
+.mh20-out-chip { --st-bg: var(--error-soft); --st-ink: var(--error); }
+
+/* Cụm tab chọn cột: chỉ hiện trên điện thoại */
+.mh20-tabs { display: none; }
+
+/* Mất kết nối: board.js đã đặt inert, làm mờ để thấy rõ */
+[data-offline] .mh20-board { opacity: .6; }
+
+@media (max-width: 720px) {
+  .mh20-top .mh20-filters { flex: 1 1 100%; }
+  .mh20-filters select { flex: 1 1 140px; min-width: 0; }
+  .has-lane-tabs .mh20-tabs { display: flex; align-self: stretch; margin: 12px 16px 0; }
+  .has-lane-tabs .mh20-tabs .seg-item { flex: 1; justify-content: center; }
+  .mh20-board { flex: none; grid-template-columns: minmax(0, 1fr); padding: 12px 16px 16px; }
+  .mh20 #board .mh20-lane { height: auto; min-height: 0; }
+  #board.has-lane-tabs[data-lane="CHO"] .mh20-lane:not([data-lane="CHO"]),
+  #board.has-lane-tabs[data-lane="DANG_LAM"] .mh20-lane:not([data-lane="DANG_LAM"]),
+  #board.has-lane-tabs[data-lane="XONG"] .mh20-lane:not([data-lane="XONG"]) { display: none; }
+  .mh20 #feedback { margin-inline: 16px; }
+  .mh20-extra { padding: 0 16px 24px; }
+  .mh20 .mh20-more { flex-basis: 100%; }
+  .mh20-list input { flex: 1; width: auto; min-width: 0; }
+  .mh20-list form { flex: 1 1 100%; }
+}

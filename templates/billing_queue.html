@@ -1,0 +1,18 @@
+{% load billing_ui %}
+{# Cột trái MH30: bàn chờ thanh toán. current là mã order đang mở ở cột giữa. #}
+<aside class="mh30-queue" aria-labelledby="queue-title">
+  <h2 id="queue-title" class="mh30-cap">Chờ thanh toán · {{ queue|length }}</h2>
+  {% for o in queue %}
+    {% if o.draft %}
+      <a class="q" href="{% url 'bill' o.draft.pk %}"{% if o.pk == current %} aria-current="true"{% endif %}>{% include "billing_queue_card.html" %}</a>
+    {% elif o.billable and not o.blocked %}
+      <form method="post" action="{% url 'billing-order' o.pk 'draft' %}">{% csrf_token %}
+        <button class="q"{% if o.pk == current %} aria-current="true"{% endif %}>{% include "billing_queue_card.html" %}</button>
+      </form>
+    {% else %}
+      <a class="q" href="{% url 'billing' %}?order={{ o.pk }}"{% if o.pk == current %} aria-current="true"{% endif %}>{% include "billing_queue_card.html" %}</a>
+    {% endif %}
+  {% empty %}
+    <p class="mh30-empty">Chưa có bàn chờ thanh toán.</p>
+  {% endfor %}
+</aside>

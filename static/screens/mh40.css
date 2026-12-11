@@ -1,0 +1,64 @@
+/* ==========================================================================
+   MH40 Đăng nhập (dùng chung cho trang Đổi mật khẩu).
+   Bản tham chiếu: .impeccable/reference/canvas/MH40.dc.html
+   Token và thành phần chung (.icon-btn, .field-error) nằm trong static/service.css.
+   ========================================================================== */
+
+/* Thẻ nằm giữa trang theo cả hai chiều */
+.account-page .app-col { justify-content: center; }
+.account-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin: 0;
+  padding: 32px 16px;
+}
+
+.mh40 {
+  width: min(400px, 100%);
+  margin: 0;
+  padding: 26px;
+  box-shadow: 0 12px 32px rgba(10, 12, 18, .08);
+}
+.mh40-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; font-size: 14px; font-weight: 500; color: var(--ink-2); }
+.mh40-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-ctl);
+  background: var(--ink);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.mh40-form { display: flex; flex-direction: column; gap: 16px; }
+.mh40-form h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.02em; line-height: 1.25; }
+.mh40-field { display: flex; flex-direction: column; gap: 6px; }
+.mh40-field label { margin: 0; font-size: 13px; font-weight: 500; color: var(--ink-2); }
+.mh40-field input { width: 100%; min-height: var(--h-ctl-lg); font-size: 15px; }
+
+/* Ô mật khẩu có nút hiện/ẩn (.icon-btn.plain) đặt bên trong */
+.mh40-pass { position: relative; display: block; }
+.mh40-pass input { padding-right: 52px; }
+.mh40-pass .mh40-eye { position: absolute; top: 2px; right: 2px; }
+.mh40-eye[hidden] { display: none; }
+.mh40-eye[aria-pressed="true"] .icon { color: var(--ink); }
+
+/* Dòng lỗi dùng .field-error trong service.css */
+.mh40-alert { gap: 8px; margin-top: -6px; }
+.mh40-help { font-size: 13px; color: var(--ink-3); }
+.mh40-help ul { margin: 0; padding-left: 18px; }
+
+.mh40-form .btn-lg { width: 100%; }
+.mh40-foot { margin: 0; font-size: 13px; color: var(--ink-2); }
+a.mh40-foot { color: var(--link); }
+
+@media (max-width: 600px) {
+  .account-main { align-items: flex-start; padding-top: 48px; }
+  .mh40 { padding: 22px; }
+}

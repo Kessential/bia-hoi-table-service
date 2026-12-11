@@ -1,29 +1,154 @@
-{% extends "service.html" %}{% block content %}<h1>Sơ đồ bàn</h1>
-<nav class="mb-3"><a class="btn btn-outline-dark" href="{% url 'floor' %}">Tất cả</a> {% for a in areas %}
-<a class="btn btn-outline-dark" href="?area={{ a.ten_khu_vuc|urlencode }}">{{ a.ten_khu_vuc }}</a> {% endfor %}</nav>
-{% if notice %}<p role="status">{{ notice }}</p>{% endif %}{% if error %}<p role="alert">{{ error }}</p>{% endif %}<section id="grid">{% include "floor_grid.html" %}</section>
+{% extends "service.html" %}
+{% block title %}Sơ đồ bàn · Phục vụ bàn{% endblock %}
+{% block topbar %}
+<div class="offline-banner" role="status"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0M12 19h.01M3 3l18 18"/></svg>Mất kết nối. Đang thử kết nối lại, các thao tác ghi tạm khóa.</div>
+<header class="topbar">
+  <h1 class="topbar-title">Sơ đồ bàn</h1>
+  <nav class="seg" aria-label="Khu vực">
+    <a class="seg-item" href="{% url 'floor' %}"{% if not area %} aria-current="page"{% endif %}>Tất cả {{ total }}</a>
+    {% for a in areas %}
+      <a class="seg-item" href="?area={{ a.ten_khu_vuc|urlencode }}"{% if area == a.ten_khu_vuc %} aria-current="page"{% endif %}>{{ a.ten_khu_vuc }} {{ a.size }}</a>
+    {% endfor %}
+  </nav>
+  <label class="search">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg>
+    <input id="table-search" type="search" aria-label="Tìm bàn" placeholder="Tìm bàn" autocomplete="off">
+  </label>
+  <div class="topbar-who">
+    <span class="net" data-net>Trực tuyến</span>
+    <span class="who-name">{{ request.user.ho_ten }} · {{ request.user.ma_vai_tro.ten_vai_tro }}</span>
+    <strong class="clock" data-clock>{% now "H:i" %}</strong>
+  </div>
+</header>
+{% endblock %}
+{% block main_class %}floor-page{% endblock %}
+{% block content %}
+{% if notice %}<p class="feedback" role="status">{{ notice }}</p>{% endif %}
+{% if error %}<p class="feedback" role="alert">{{ error }}</p>{% endif %}
+<div id="grid">{% include "floor_grid.html" %}</div>
 <script>
 const grid = document.querySelector("#grid");
-const url = new URL(location.href); url.searchParams.set("fragment","1");
+const search = document.querySelector("#table-search");
+const params = new URLSearchParams(location.search);
+const url = new URL(location.href); url.searchParams.set("fragment", "1");
+let selected = params.get("table") || "";
+let filter = params.get("filter") || "";
+let revision;
+
+function remember() {
+  const next = new URL(location.href);
+  for (const [key, value] of [["table", selected], ["filter", filter]]) {
+    if (value) next.searchParams.set(key, value); else next.searchParams.delete(key);
+  }
+  history.replaceState(null, "", next);
+}
+
+function apply() {
+  const query = search.value.trim().toUpperCase();
+  const tiles = [...grid.querySelectorAll(".tile")];
+  let shown = 0;
+  for (const tile of tiles) {
+    const byState = !filter || (filter === "READY" ? Number(tile.dataset.ready) > 0 : tile.dataset.state === filter);
+    const visible = byState && tile.dataset.table.toUpperCase().includes(query);
+    tile.hidden = !visible;
+    if (visible) shown += 1;
+  }
+  if (!tiles.some(tile => tile.dataset.table === selected)) {
+    selected = (tiles.find(tile => !tile.hidden) || tiles[0])?.dataset.table || "";
+  }
+  for (const tile of tiles) tile.setAttribute("aria-pressed", String(tile.dataset.table === selected));
+  for (const panel of grid.querySelectorAll("[data-panel]")) panel.hidden = panel.dataset.panel !== selected;
+  for (const chip of grid.querySelectorAll("[data-filter]")) chip.setAttribute("aria-pressed", String(chip.dataset.filter === filter));
+  const empty = grid.querySelector("[data-empty]");
+  if (empty && tiles.length) empty.hidden = shown > 0;
+  const root = grid.querySelector("[data-ready-tables]");
+  const badge = document.querySelector("[data-ready-badge]");
+  if (root && badge) {
+    badge.querySelector("[data-ready-count]").textContent = root.dataset.readyTables;
+    badge.hidden = root.dataset.readyTables === "0";
+  }
+  remember();
+}
+
+function select(id, reveal) {
+  selected = id;
+  apply();
+  const panel = document.getElementById("table-" + id);
+  if (reveal && panel && panel.getBoundingClientRect().top > innerHeight - 80) {
+    panel.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  }
+}
+
+grid.addEventListener("click", e => {
+  const tile = e.target.closest(".tile");
+  if (tile) { select(tile.dataset.table, true); return; }
+  const chip = e.target.closest("[data-filter]");
+  if (chip) { filter = filter === chip.dataset.filter ? "" : chip.dataset.filter; apply(); return; }
+  if (e.target.closest("[data-clear-filter]")) { filter = ""; search.value = ""; apply(); return; }
+  const jump = e.target.closest("[data-select]");
+  if (jump) {
+    select(jump.dataset.select, false);
+    document.querySelector(`.tile[data-table="${jump.dataset.select}"]`)?.focus();
+  }
+});
+grid.addEventListener("input", e => {
+  if (e.target.form) e.target.form.dataset.edited = "1";
+});
+search.addEventListener("input", apply);
+document.querySelector("[data-ready-link]")?.addEventListener("click", e => {
+  e.preventDefault();
+  filter = "READY"; search.value = ""; apply();
+});
+
+function setOnline(online) {
+  topbar.setNet(online, online ? "Trực tuyến" : "Đang kết nối lại…");
+}
+
+function busy() {
+  const active = document.activeElement;
+  return grid.querySelector("form[data-edited]") || (grid.contains(active) && active.closest("form"));
+}
+
 async function refresh() {
-  if (document.hidden || grid.contains(document.activeElement) || grid.querySelector("form[data-edited]")) return;
+  if (document.hidden || busy()) return;
   try {
     const response = await fetch(url);
     if (response.redirected) { location.reload(); return; }
-    if (response.ok) {
-      const html = await response.text();
-      if (!grid.contains(document.activeElement) && !grid.querySelector("form[data-edited]")) grid.innerHTML = html;
+    setOnline(response.ok);
+    if (!response.ok) return;
+    const html = await response.text();
+    if (busy()) return;
+    const signature = html.replace(/name="csrfmiddlewaretoken" value="[^"]+"/g, "");
+    if (signature === revision) return;
+    const active = document.activeElement;
+    const focusKey = grid.contains(active)
+      ? (active.dataset.table && `.tile[data-table="${active.dataset.table}"]`)
+        || (active.dataset.filter && `[data-filter="${active.dataset.filter}"]`)
+      : null;
+    const expanded = [...grid.querySelectorAll("[data-more]")].map(d => [d.closest("[data-panel]").dataset.panel, d.dataset.more, d.open]);
+    grid.innerHTML = html;
+    revision = signature;
+    for (const [panel, kind, open] of expanded) {
+      const detail = grid.querySelector(`[data-panel="${panel}"] [data-more="${kind}"]`);
+      if (detail) detail.open = open;
     }
-  } catch { /* Lần cập nhật kế tiếp đọc lại từ server. */ }
+    apply();
+    if (focusKey) grid.querySelector(focusKey)?.focus();
+  } catch {
+    setOnline(false);
+  }
 }
-grid.addEventListener("input", e => { e.target.form.dataset.edited = "1"; });
+
+apply();
 setInterval(refresh, 5000);
+addEventListener("online", refresh);
+addEventListener("offline", () => setOnline(false));
 {% if waiter %}
 function watchKitchen() {
   const socket = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws/board/PHUC_VU/");
   socket.onopen = refresh;
   socket.onmessage = refresh;
-  socket.onclose = e => { if (e.code !== 4403) setTimeout(watchKitchen, 2000); };
+  socket.onclose = e => { if (e.code !== 4403) { refresh(); setTimeout(watchKitchen, 2000); } };
 }
 watchKitchen();
 {% endif %}

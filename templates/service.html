@@ -1,22 +1,26 @@
-{% load static %}<!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{% block title %}Phục vụ bàn{% endblock %}</title>
-<link rel="stylesheet" href="{% static 'bootstrap.min.css' %}">
-<style>
-body{background:#faf9f5;color:#24372f}header{background:#154c41;color:white}header a{color:white}
-main{max-width:72rem;margin:auto;padding:1.25rem}h1{margin:1rem 0 1.5rem}button,input,select,.btn{min-height:44px}
-input,select{max-width:100%;border:1px solid #788780;border-radius:.35rem;padding:.4rem}label{display:block}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.8rem}
-article,fieldset,.panel{background:white;border:1px solid #c2ccc6;border-radius:.65rem;padding:1rem}
-.TRONG{border-top:6px solid #428047}.DA_DAT{border-top:6px solid #d9ad20}.CO_KHACH{border-top:6px solid #326ba2}
-.CHO_THANH_TOAN{border-top:6px solid #d76b24}.DANG_DON{border-top:6px solid #747474}.DA_GOP{border-top:6px solid #865697}
-.errorlist,[role=alert]{color:#923020}article p{margin-bottom:.5rem}form p input,form p select{width:min(100%,30rem)}
-.booking{display:block;padding:.5rem;color:#193d33}.DA_XAC_NHAN{background:#fff1b9}.DA_CHECK_IN{background:#cdeadd}.KHONG_DEN{background:#ffe0bc}.DA_HUY{background:#e9e9e9}
-[data-line]{border-inline-start:5px solid #707a75}[data-state="CHO"]{border-color:#927000}
-[data-state="DANG_LAM"]{border-color:#b85920}[data-state="XONG"]{border-color:#247348}
-[data-state="DA_PHUC_VU"]{border-color:#347590}[data-state="DA_HUY"] strong{text-decoration:line-through}
-#board section{margin-block:1rem}#board form button{border:1px solid #365e4d;border-radius:.45rem;background:#f5faf7;padding:.4rem .7rem;margin:.3rem .2rem .2rem 0}
-#board form label{margin-block:.35rem}#feedback:empty{display:none}
-</style></head><body><header class="p-3 d-flex flex-wrap align-items-center gap-3"><a href="/work/">Khu vực làm việc</a>
-{% if request.user.ma_vai_tro_id == 'PHUC_VU' or request.user.ma_vai_tro_id == 'LE_TAN' %}<a href="{% url 'floor' %}">Sơ đồ bàn</a>{% endif %}{% if request.user.ma_vai_tro_id == 'LE_TAN' %}<a href="{% url 'calendar' %}">Lịch đặt bàn</a>{% endif %}
-<span class="ms-auto">{{ request.user.ho_ten }}</span></header><main>{% block content %}{% endblock %}</main></body></html>
+{% load static %}
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Phục vụ bàn{% endblock %}</title>
+  <link rel="preload" href="{% static 'fonts/be-vietnam-pro-vietnamese-400-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'service.css' %}">
+  {% block screen_css %}{% endblock %}
+  <script src="{% static 'topbar.js' %}"></script>
+</head>
+<body class="{% block body_class %}workspace{% endblock %}">
+  <a class="skip-link visually-hidden-focusable" href="#main-content">Đến nội dung chính</a>
+  <div class="app">
+    {% block header %}{% include "work_nav.html" %}{% endblock %}
+    <div class="app-col">
+      {% block topbar %}{% endblock %}
+      <main id="main-content" class="{% block main_class %}work-main{% endblock %}" tabindex="-1">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+</body>
+</html>

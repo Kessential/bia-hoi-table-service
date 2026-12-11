@@ -1,4 +1,7 @@
 {% if closed %}<p id="closed-order" role="alert">Order đã đóng. Kiểm tra kết quả các lượt đã gửi.</p>{% endif %}
+{% if actor.ma_vai_tro_id == 'BEP' and not order_id %}{% include "board_kitchen.html" %}
+{% elif actor.ma_vai_tro_id == 'QUAN_LY' and not order_id %}{% include "board_approvals.html" %}
+{% else %}
 {% if actor.ma_vai_tro_id != 'QUAN_LY' %}
 {% for label, lines in groups %}<section><h2 class="h4">{{ label }}</h2><div class="cards">
 {% for line in lines %}<article data-line="{{ line.pk }}" data-state="{{ line.trang_thai }}">
@@ -8,17 +11,18 @@
 {% if not closed %}<form method="post" action="{% url 'line-action' line.ma_order_id line.pk %}" data-operation>{% csrf_token %}
 <input type="hidden" name="expected" value="{{ line.trang_thai }}"><input type="hidden" name="original" value="{{ line.so_luong }}">
 {% if actor.ma_vai_tro_id == 'BEP' %}
-{% if line.trang_thai == 'CHO' %}<button name="action" value="start">Bắt đầu làm</button>{% elif line.trang_thai == 'DANG_LAM' %}<button name="action" value="finish" formnovalidate>Hoàn tất</button><details><summary>Thiếu nguyên liệu</summary><label>Lý do báo quản lý <input name="reason" maxlength="255"></label><button name="action" value="shortage">Báo quản lý</button></details>{% endif %}
+{% if line.trang_thai == 'CHO' %}<button class="btn btn-success" name="action" value="start">Bắt đầu làm</button>{% elif line.trang_thai == 'DANG_LAM' %}<button class="btn btn-success" name="action" value="finish" formnovalidate>Hoàn tất</button><details><summary>Thiếu nguyên liệu</summary><label>Lý do báo quản lý <input name="reason" maxlength="255"></label><button name="action" value="shortage">Báo quản lý</button></details>{% endif %}
 {% elif line.trang_thai == 'CHO' or line.trang_thai == 'DANG_LAM' %}<label>Số lượng hủy <input type="number" name="quantity" required min="1" max="{{ line.so_luong }}" value="{{ line.so_luong }}"></label>
 <label>Lý do <input required maxlength="255" name="reason"></label>
 <label>Món dự kiến đổi <select name="dish"><option value="">Chọn khi đổi món</option>{% for d in dishes %}<option value="{{ d.pk }}" {% if d.het_mon %}disabled{% endif %}>{{ d.ten_mon }}</option>{% endfor %}</select></label>
 <button name="action" value="cancel">{% if line.trang_thai == 'CHO' %}Hủy ngay{% else %}Xin duyệt hủy{% endif %}</button><button name="action" value="exchange">Đổi món</button>
 {% elif line.trang_thai == 'XONG' or line.trang_thai == 'DA_PHUC_VU' %}
-{% if line.trang_thai == 'XONG' %}<button name="action" value="serve" formnovalidate>Xác nhận đã giao</button>{% endif %}
+{% if line.trang_thai == 'XONG' %}<button class="btn btn-success" name="action" value="serve" formnovalidate>Xác nhận đã giao</button>{% endif %}
 <input type="hidden" name="quantity" value="{{ line.so_luong }}"><label>Lỗi do nhà hàng <input name="reason" maxlength="255" required></label><button name="action" value="free">Đề nghị miễn phí</button>
-{% endif %}</form>{% endif %}</article>{% endfor %}</div></section>{% empty %}<p>Chưa có dòng món.</p>{% endfor %}
+{% endif %}</form>{% endif %}</article>{% endfor %}</div></section>{% empty %}<p class="empty-state">Chưa có dòng món.</p>{% endfor %}
 {% endif %}
-{% if history %}<h2 class="h4">Theo dõi hủy, đổi và miễn phí</h2>{% endif %}
+{% if history %}<h2 class="h4">Theo dõi hủy, đổi và miễn phí</h2>
+{% elif actor.ma_vai_tro_id == 'QUAN_LY' %}<p class="empty-state">Chưa có yêu cầu về món.</p>{% endif %}
 {% for op in history %}<article><strong>Bàn {{ op.ma_order.ma_ban_id }} · Order #{{ op.ma_order_id }} · Dòng #{{ op.ma_chi_tiet_id }} · {{ op.ma_chi_tiet.ma_mon.ten_mon }}</strong>
 <p>{{ op.nguoi_gui.ho_ten }} · {{ op.data.quantity }}/{{ op.data.original }} · {{ op.data.reason }} · {{ op.ma_chi_tiet.get_trang_thai_display }}{% if op.ma_yeu_cau_id %} · {{ op.ma_yeu_cau.thoi_gian_yeu_cau|date:"H:i" }}{% endif %}</p>
 {% if op.ma_yeu_cau_id %}<p>Yêu cầu #{{ op.ma_yeu_cau_id }} · {{ op.ma_yeu_cau.get_loai_display }} · {{ op.ma_yeu_cau.get_trang_thai_display }} {{ op.ma_yeu_cau.ly_do_quyet_dinh|default:"" }} {{ op.ma_yeu_cau.nguoi_duyet.ho_ten }} {{ op.ma_yeu_cau.thoi_gian_duyet|date:"H:i" }}</p>
@@ -31,3 +35,4 @@
 {% if dish.het_mon %}<button name="choice" value="open">Mở bán lại</button>{% else %}<label>Lý do báo hết <input required maxlength="255" name="reason"></label><button name="choice" value="out">Báo hết</button>{% endif %}</form></article>{% endfor %}</div>{% endif %}
 {% if order_id %}<div hidden id="stock-state">{% for d in dishes %}<i data-id="{{ d.pk }}" data-out="{{ d.het_mon|yesno:'1,0' }}"></i>{% endfor %}</div>
 {% if batches %}<h2 class="h4">Phiếu bếp dự phòng</h2>{% endif %}{% for b in batches %}<p><a href="{% url 'slip' b.ma_order_id b.ma_gui %}" target="_blank">Phiếu lượt {{ b.ma_gui }}</a></p>{% endfor %}{% endif %}
+{% endif %}

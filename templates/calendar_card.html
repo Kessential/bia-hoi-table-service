@@ -1,0 +1,30 @@
+{% with on=t.pk|stringformat:"s" %}
+<article id="tk-{{ t.pk }}" class="panel tk{% if on == selected %} is-on{% endif %}{% if done %} is-done{% endif %}"{% if on == selected %} aria-current="true"{% endif %}>
+  <div class="tk-head">
+    <strong>{% if show_day %}{{ t.ngay_gio_den|date:"d/m" }} · {% endif %}{{ t.ngay_gio_den|date:"H:i" }} · {% if on == selected or show_day %}{{ t.ten_khach }}{% else %}<a class="card-link" href="?day={{ day|date:'Y-m-d' }}&amp;ticket={{ t.pk }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}#tk-{{ t.pk }}">{{ t.ten_khach }}</a>{% endif %}</strong>
+    {% if t.trang_thai == "DA_CHECK_IN" %}
+      <span class="chip rs-{{ t.trang_thai }}">Đến {{ t.thoi_diem_den_thuc_te|date:"H:i"|default:"—" }}</span>
+    {% else %}
+      <span class="chip rs-{{ t.trang_thai }}">{{ t.get_trang_thai_display }}</span>
+    {% endif %}
+  </div>
+  <span class="tk-sub">
+    {{ t.ma_ban_id }} ·
+    {% if t.trang_thai == "KHONG_DEN" %}đã trả bàn lúc {{ t.released_at|date:"H:i" }}
+    {% elif t.trang_thai == "DA_HUY" %}{{ t.cancel_reason|default:"đã hủy phiếu" }}
+    {% else %}{{ t.so_nguoi }} khách{% if t.ghi_chu %} · {{ t.ghi_chu }}{% endif %}{% if t.trang_thai == "DA_XAC_NHAN" and t.thoi_diem_den_thuc_te %} · đã trình diện {{ t.thoi_diem_den_thuc_te|date:"H:i" }}{% endif %}{% endif %}
+  </span>
+  {% if show_day %}<span class="tk-sub muted">Mã phiếu <a href="{% url 'calendar-ticket' t.pk %}">{{ t.pk }}</a></span>{% endif %}
+  {% if on == selected and not show_day %}
+    <div class="tk-actions">
+      {% if t.trang_thai == "DA_XAC_NHAN" %}
+        <a class="btn btn-dark tk-main" href="{% url 'ticket-arrive' t.pk %}">Check-in</a>
+        <a class="btn btn-outline-dark" href="{% url 'ticket-edit' t.pk %}">Sửa</a>
+        <a class="btn btn-outline-dark tk-danger" href="{% url 'ticket-cancel' t.pk %}">Hủy</a>
+      {% else %}
+        <a class="btn btn-outline-dark" href="{% url 'calendar-ticket' t.pk %}">Xem phiếu {{ t.pk }}</a>
+      {% endif %}
+    </div>
+  {% endif %}
+</article>
+{% endwith %}

@@ -1,8 +1,107 @@
-{% extends "service.html" %}{% block content %}<h1>Lịch đặt bàn</h1>
-<div class="d-flex flex-wrap gap-3 mb-4"><form><label for="q">Mã phiếu, tên hoặc số điện thoại</label><input id="q" name="q" value="{{ q }}"> <button class="btn btn-outline-dark">Tìm phiếu</button></form>
-<a class="btn btn-success align-self-end" href="{% url 'ticket-new' %}">Đặt bàn mới</a></div>
-<form class="mb-3"><label for="day">Lịch theo ngày</label><input id="day" type="date" name="day" value="{{ day|date:'Y-m-d' }}"> <button class="btn btn-outline-dark">Xem lịch</button></form>
-{% if slots %}<div class="table-responsive"><table class="table table-bordered"><thead><tr><th>Bàn</th>{% for slot in slots %}<th>{{ slot }}</th>{% endfor %}</tr></thead>
-<tbody>{% for key,cells in grid %}<tr><th>{{ key }}</th>{% for cell in cells %}<td>{% for t in cell %}<a class="booking {{ t.trang_thai }}" href="{% url 'calendar-ticket' t.pk %}">{{ t.ten_khach }} · {{ t.so_nguoi }} khách · {{ t.get_trang_thai_display }}</a>{% endfor %}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>{% endif %}
-<h2 class="h4">{% if q %}Phiếu khớp trên mọi ngày{% else %}Phiếu trong ngày{% endif %}</h2><div class="cards">{% for t in tickets %}<article><h2 class="h5">{{ t.ten_khach }} · {{ t.ma_ban_id }}</h2><p>{{ t.ngay_gio_den|date:"d/m/Y H:i" }} · {{ t.so_nguoi }} khách</p><p>{{ t.get_trang_thai_display }}</p>
-<a href="{% url 'calendar-ticket' t.pk %}">{{ t.pk }}</a></article>{% empty %}<p>Chưa có phiếu phù hợp.</p>{% endfor %}</div>{% endblock %}
+{% extends "service.html" %}
+{% load static %}
+{% block title %}Lịch đặt bàn · Phục vụ bàn{% endblock %}
+{% block screen_css %}<link rel="stylesheet" href="{% static 'screens/mh01.css' %}">{% endblock %}
+{% block topbar %}
+<header class="topbar mh01-top">
+  <h1 class="topbar-title">Lịch đặt bàn</h1>
+  <form class="mh01-day" aria-label="Chọn ngày">
+    <a class="mh01-step" href="?day={{ previous|date:'Y-m-d' }}" aria-label="Ngày trước"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <label class="mh01-date">
+      <span>{{ weekday }}, {{ day|date:"d/m/Y" }}</span>
+      <input type="date" name="day" value="{{ day|date:'Y-m-d' }}" aria-label="Ngày xem lịch" data-day-pick>
+    </label>
+    <a class="mh01-step" href="?day={{ next|date:'Y-m-d' }}" aria-label="Ngày sau"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+    {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
+    <noscript><button class="btn btn-outline-dark">Xem lịch</button></noscript>
+  </form>
+  <form class="search mh01-search" role="search">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg>
+    <input id="q" type="search" name="q" value="{{ q }}" aria-label="Tìm phiếu theo mã, tên khách hoặc số điện thoại" placeholder="Tìm phiếu, tên, SĐT">
+    <input type="hidden" name="day" value="{{ day|date:'Y-m-d' }}">
+  </form>
+  <a class="btn btn-dark" href="{% url 'ticket-new' %}"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Đặt bàn mới</a>
+  <div class="topbar-who">
+    <span class="net" data-net>Trực tuyến</span>
+    <span class="who-name">{{ request.user.ho_ten }} · {{ request.user.ma_vai_tro.ten_vai_tro }}</span>
+    <strong class="clock" data-clock>{% now "H:i" %}</strong>
+  </div>
+</header>
+{% endblock %}
+{% block main_class %}screen mh01{% endblock %}
+{% block content %}
+<section class="mh01-sched" aria-label="Lịch theo khung giờ">
+  {% if grid %}
+    <div class="sched-scroll" tabindex="0" role="region" aria-label="Lịch đặt bàn {{ day|date:'d/m/Y' }}, cuộn ngang để xem thêm giờ">
+      <div class="sched" style="--q:{{ grid.quarters }};--h:{{ grid.halves }}">
+        <div class="sched-corner"></div>
+        {% for head in grid.heads %}<div class="sched-hd">{{ head }}</div>{% endfor %}
+        {% for table, row in grid.rows %}
+          <div class="sched-rh">{{ table }}</div>
+          <div class="sched-lane">
+            {% for t, start in row %}
+              <a class="bk rs-{{ t.trang_thai }}" style="grid-column:{{ start }}/span {{ span }}"
+                 href="?day={{ day|date:'Y-m-d' }}&amp;ticket={{ t.pk }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}#tk-{{ t.pk }}"
+                 title="{{ t.ten_khach }} · {{ t.ngay_gio_den|date:'H:i' }} · {{ t.so_nguoi }} khách · {{ t.get_trang_thai_display }}"
+                 {% if t.pk == selected %}aria-current="true"{% endif %}><strong>{{ t.ten_khach }}</strong> ·
+                {% if t.trang_thai == "DA_CHECK_IN" %}đã đến {{ t.thoi_diem_den_thuc_te|date:"H:i" }}
+                {% elif t.trang_thai == "KHONG_DEN" %}không đến
+                {% elif t.trang_thai == "DA_HUY" %}đã hủy
+                {% else %}{{ t.ngay_gio_den|date:"H:i" }} · {{ t.so_nguoi }} khách{% endif %}</a>
+            {% endfor %}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+    <ul class="mh01-legend" aria-label="Chú giải">
+      <li><span class="sw rs-DA_XAC_NHAN"></span>Đã xác nhận</li>
+      <li><span class="sw rs-DA_CHECK_IN"></span>Đã check-in</li>
+      <li><span class="sw rs-KHONG_DEN"></span>Không đến</li>
+      <li><span class="sw rs-DA_HUY"></span>Đã hủy</li>
+    </ul>
+  {% else %}
+    <div class="panel mh01-empty">
+      <p>Chưa có phiếu đặt bàn nào trong {{ weekday|lower }}, {{ day|date:"d/m/Y" }}.</p>
+      <a class="btn btn-outline-dark" href="{% url 'ticket-new' %}">Đặt bàn mới</a>
+    </div>
+  {% endif %}
+</section>
+
+<aside class="mh01-side" aria-label="{% if q %}Kết quả tìm phiếu{% else %}Phiếu trong ngày{% endif %}">
+  {% if q %}
+    <div class="mh01-side-head">
+      <h2>Kết quả cho “{{ q }}” · {{ matches|length }} phiếu</h2>
+      <a href="?day={{ day|date:'Y-m-d' }}">Bỏ tìm</a>
+    </div>
+    <p class="grp">Tìm trên mọi ngày, mới nhất trước</p>
+    {% for t in matches %}
+      {% include "calendar_card.html" with show_day=True done=False %}
+    {% empty %}
+      <p class="mh01-none">Không có phiếu khớp mã, tên hoặc số điện thoại này.</p>
+    {% endfor %}
+  {% else %}
+    <h2>{{ weekday }} {{ day|date:"d/m" }} · {{ tickets|length }} phiếu</h2>
+    {% if tickets %}
+      <p class="grp">Sắp đến · {{ upcoming|length }}</p>
+      {% for t in upcoming %}{% include "calendar_card.html" with done=False %}{% empty %}<p class="mh01-none">Không còn khách sắp đến.</p>{% endfor %}
+      {% if arrived %}
+        <p class="grp">Đã đến · {{ arrived|length }}</p>
+        {% for t in arrived %}{% include "calendar_card.html" with done=False %}{% endfor %}
+      {% endif %}
+      {% if processed %}
+        <details class="fold mh01-done" open>
+          <summary class="grp">Đã xử lý · {{ processed|length }}<svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <div class="mh01-stack">
+            {% for t in processed %}{% include "calendar_card.html" with done=True %}{% endfor %}
+          </div>
+        </details>
+      {% endif %}
+    {% else %}
+      <p class="mh01-none">Chưa có phiếu trong ngày này.</p>
+    {% endif %}
+  {% endif %}
+</aside>
+<script>
+document.querySelector("[data-day-pick]").addEventListener("change", e => { if (e.target.value) e.target.form.submit(); });
+</script>
+{% endblock %}
