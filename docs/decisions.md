@@ -50,3 +50,15 @@ Mục E của kế hoạch nhóm mô tả bàn phụ về Trống sau thanh toá
 - BR06/14, UC08 và UC10 nhánh 3b, bảng 1.21 R6, D3. Nếu bàn chính hoặc bất kỳ bàn phụ được chọn có order đang chờ duyệt đóng, từ chối toàn bộ lượt gộp. Sau quyết định, kiểm lại điều kiện gộp thông thường.
 - BR04/13, UC06 nhánh 4b và UC19. Cho lập tạm tính nhưng chặn thu khi còn yêu cầu miễn phí chờ duyệt. Nếu duyệt, đối chiếu lại món tính tiền trước khi thu hoặc đi theo nhánh đóng không thu nếu hết món phải trả.
 - BR09/14, FR20 bước 3 trang 76, bảng 3.20 và D4. Khi xác nhận chốt ca, nếu két thừa hoặc thiếu sau tính hoàn tiền thì bắt buộc có ghi chú giải thích. Vẫn được xem trước khi chưa ghi chú.
+
+## 11/12/2026 · Khánh (TV5) chốt phạm vi màn Quản trị (UC26–UC28)
+
+Căn cứ: UC26–UC29 trang 79–81, Hình 3.21–3.24 trang 149–151 của báo cáo và canvas MH03–MH06 đã duyệt. Claude Code triển khai theo các lựa chọn Khánh chốt; chưa ghi nhận nghiệm thu của TV1–TV4.
+
+- **Đổi tên đăng nhập sau khi tạo (UC28):** được phép. Tên mới không trùng tài khoản khác, so sánh không phân biệt hoa thường; ghi `DOI_TEN_DANG_NHAP` vào nhật ký.
+- **Đặt lại mật khẩu (UC28):** quản lý nhập mật khẩu tạm hai lần, kiểm tra bằng validator hiện có như màn Đổi mật khẩu. Nhân viên tự đổi lại sau khi đăng nhập. Ghi `DAT_LAI_MAT_KHAU`, đưa bộ đếm sai về 0.
+- **Khóa tài khoản (UC28 2b):** không có thao tác xóa nhân viên; quản lý không tự khóa và không tự đổi vai trò của mình. Khóa, mở khóa, đổi vai trò đều ghi nhật ký (BR14).
+- **Danh mục có thứ tự hiển thị (UC26):** dùng `danh_muc.thu_tu_hien_thi`, quản lý đổi bằng nút lên/xuống.
+- **Sửa giá khi món đang trong order mở (UC26):** được phép; giá mới chỉ áp cho lượt gọi sau vì `chi_tiet_order.don_gia` lưu giá lúc gọi. Màn MH03 ghi rõ điều này. Xóa món chỉ khi món chưa từng có trong order nào (mở rộng UC26 2a để giữ chứng từ của order đã đóng).
+- **Vị trí bàn theo lưới hàng/cột (UC27):** `vi_tri_x` là cột, `vi_tri_y` là hàng; hai bàn không trùng ô trong cùng khu. Đổi chỗ bằng kéo thả, có ô Hàng/Cột khi không có JS.
+- **Ngừng sử dụng bàn (UC27 2a):** cột `ban.dang_su_dung`. Khóa khi bàn có khách (Có khách, Chờ thanh toán), có phiếu Đã xác nhận/Đã check-in hẹn từ hiện tại trở đi, hoặc thuộc nhóm gộp. Khóa cả khi bàn đang Đã đặt vì UC27 2a liệt kê trạng thái này (Khánh xác nhận ngày 11/12/2026).

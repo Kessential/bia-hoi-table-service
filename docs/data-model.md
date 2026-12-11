@@ -768,3 +768,13 @@ kết quả cũ. Các chức năng nghiệp vụ chỉ được thêm bản ghi 
 Migration `billing.0002_tien_khach_dua` thêm `hoa_don.tien_khach_dua` để in tiền thừa và đối chiếu POST gửi lại. Bản ghi cũ giữ NULL. `tien_mat` là tiền mặt thực thu sau trả thừa. Lượt dùng tính từ hóa đơn Đã thanh toán dưới khóa chương trình. Hủy được duyệt giải phóng lượt và giữ mã trên bản cũ.
 
 Migration `reports.0002_hoan_khac_ca` thêm `hoan_tien_mat`, `hoan_chuyen_khoan`, `hoan_giam_gia` mặc định 0. Giữ các ràng buộc số thu không âm. D4 ghi điều chỉnh theo thời điểm duyệt hủy, quy về thu ngân trên hóa đơn. Chênh lệch bằng thực đếm trừ quỹ đầu, trừ tiền mặt thu trong ca còn hiệu lực tại cuối ca, cộng tiền hoàn khác ca. Biên bản cũ giữ nguyên khi hủy muộn.
+
+### Quản trị UC26–UC28 (11/12/2026)
+
+Migration `tables.0003_ban_dang_su_dung` thêm `ban.dang_su_dung` (boolean, mặc định TRUE, bàn hiện có nhận TRUE) và ràng buộc duy nhất `ban_unique_o` trên (`ma_khu_vuc`, `vi_tri_x`, `vi_tri_y`). Hai cột vị trí giữ kiểu INT nullable của bảng 3.5 nhưng đổi nghĩa thành ô lưới: `vi_tri_x` là cột, `vi_tri_y` là hàng, đánh số từ 1. Ô có giá trị NULL không vướng ràng buộc; màn MH04 xếp tạm bàn chưa có vị trí vào ô trống đầu tiên theo hàng và ghi vị trí đó khi quản lý đổi chỗ hoặc thêm bàn trong khu.
+
+- `dang_su_dung = FALSE` chỉ ẩn bàn khỏi sơ đồ phục vụ (MH10), danh sách chọn bàn khi đặt, chuyển, gộp và mở bàn. `trang_thai` giữ nguyên. Service khóa dòng `ban` rồi từ chối khi bàn Có khách, Chờ thanh toán, Đã đặt, Đã gộp, là bàn chính của nhóm gộp, hoặc có phiếu Đã xác nhận/Đã check-in với `ngay_gio_den` từ hiện tại trở đi. `save_ticket` và `change_tables` kiểm tra lại cờ sau khi khóa bàn.
+- `mon_an` không đổi schema. Xóa món chỉ khi không có `chi_tiet_order` nào trỏ tới (khóa FOR UPDATE xung đột với FOR NO KEY UPDATE của gửi món). Đổi giá không chạm `chi_tiet_order.don_gia`.
+- `danh_muc.thu_tu_hien_thi` đánh số lại 1..n khi đổi thứ tự, dưới khóa toàn bộ danh mục.
+- `nhan_vien` không đổi schema. Đổi `ten_dang_nhap` kiểm tra trùng không phân biệt hoa thường, ràng buộc UNIQUE sẵn có chặn lần cuối. Đặt lại mật khẩu ghi `mat_khau_bam` mới và đưa `so_lan_sai`, `khoa_den` về 0/NULL.
+- `nhat_ky_kiem_toan.thao_tac` mới: `TAO_NHAN_VIEN`, `SUA_NHAN_VIEN`, `DOI_VAI_TRO`, `DOI_TEN_DANG_NHAP`, `KHOA_TAI_KHOAN`, `MO_KHOA_TAI_KHOAN`, `DAT_LAI_MAT_KHAU` (đối tượng `nhan_vien`); `THEM_MON`, `SUA_MON`, `DOI_GIA`, `NGUNG_BAN`, `BAN_LAI`, `XOA_MON` (`mon_an`); `THEM_DANH_MUC`, `SUA_DANH_MUC`, `DOI_THU_TU` (`danh_muc`); `THEM_BAN`, `SUA_BAN`, `DOI_VI_TRI_BAN`, `NGUNG_SU_DUNG_BAN`, `DUNG_LAI_BAN` (`ban`); `SUA_KHU_VUC` (`khu_vuc`).
