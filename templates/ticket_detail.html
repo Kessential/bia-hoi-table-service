@@ -1,7 +1,42 @@
-{% extends "service.html" %}{% block content %}<h1>Phiếu đặt bàn {{ ticket.ma_ban_id }}</h1>
-<article><h2 class="h5">{{ ticket.ten_khach }} · {{ ticket.so_dien_thoai }}</h2>
-<p>Mã phiếu {{ ticket.pk }}</p><p>{{ ticket.so_nguoi }} khách · {{ ticket.ngay_gio_den|date:"d/m/Y H:i" }}</p><p>{{ ticket.get_trang_thai_display }}{% if ticket.thoi_diem_den_thuc_te %} · Trình diện {{ ticket.thoi_diem_den_thuc_te|date:"H:i" }}{% endif %}</p>
-<p>{{ ticket.khu_vuc_mong_muon|default:"" }} {{ ticket.ghi_chu|default:"" }}</p>
-{% if ticket.trang_thai == "DA_XAC_NHAN" %}<a class="btn btn-success" href="{% url 'ticket-arrive' ticket.pk %}">Check-in</a>
-<a class="btn btn-outline-dark" href="{% url 'ticket-edit' ticket.pk %}">Sửa phiếu</a>
-<a class="btn btn-outline-danger" href="{% url 'ticket-cancel' ticket.pk %}">Hủy phiếu</a>{% endif %}</article>{% endblock %}
+{% extends "service.html" %}
+{% load static %}
+{% block title %}Phiếu đặt bàn {{ ticket.ma_ban_id }} · Phục vụ bàn{% endblock %}
+{% block screen_css %}<link rel="stylesheet" href="{% static 'screens/mh02.css' %}">{% endblock %}
+{% block topbar %}
+<header class="topbar mh02-top">
+  <a class="btn btn-outline-dark mh02-back" href="{% url 'calendar' %}?day={{ ticket.ngay_gio_den|date:'Y-m-d' }}&amp;ticket={{ ticket.pk|urlencode }}">
+    <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>Lịch đặt bàn</span>
+  </a>
+  <h1 class="topbar-title">Phiếu đặt bàn {{ ticket.ma_ban_id }}</h1>
+  <span class="chip chip-sm mh02-chip rs-{{ ticket.trang_thai }}">{{ ticket.get_trang_thai_display }}</span>
+  <div class="topbar-who">
+    <span class="net" data-net>Trực tuyến</span>
+    <span class="who-name">{{ request.user.ho_ten }} · {{ request.user.ma_vai_tro.ten_vai_tro }}</span>
+    <strong class="clock" data-clock>{% now "H:i" %}</strong>
+  </div>
+</header>
+{% endblock %}
+{% block main_class %}screen mh02{% endblock %}
+{% block content %}
+<div class="mh02-row">
+  <article class="panel mh02-form mh02-single" aria-labelledby="mh02-guest">
+    <h2 id="mh02-guest">{{ ticket.ten_khach }} · {{ ticket.so_dien_thoai }}</h2>
+    <dl class="facts">
+      <dt>Mã phiếu</dt><dd>{{ ticket.pk }}</dd>
+      <dt>Bàn</dt><dd>{{ ticket.ma_ban_id }} · {{ ticket.so_nguoi }} khách</dd>
+      <dt>Giờ đến</dt><dd>{{ ticket.ngay_gio_den|date:"H:i d/m/Y" }}</dd>
+      {% if ticket.thoi_diem_den_thuc_te %}<dt>Trình diện</dt><dd>{{ ticket.thoi_diem_den_thuc_te|date:"H:i" }}</dd>{% endif %}
+      {% if ticket.khu_vuc_mong_muon %}<dt>Khu vực mong muốn</dt><dd>{{ ticket.khu_vuc_mong_muon }}</dd>{% endif %}
+      {% if ticket.ghi_chu %}<dt>Ghi chú</dt><dd>{{ ticket.ghi_chu }}</dd>{% endif %}
+    </dl>
+    {% if ticket.trang_thai == "DA_XAC_NHAN" %}
+      <div class="mh02-actions">
+        <a class="btn btn-outline-dark mh02-danger" href="{% url 'ticket-cancel' ticket.pk %}">Hủy phiếu</a>
+        <span class="mh02-gap"></span>
+        <a class="btn btn-outline-dark" href="{% url 'ticket-edit' ticket.pk %}">Sửa phiếu</a>
+        <a class="btn btn-dark btn-lg" href="{% url 'ticket-arrive' ticket.pk %}">Check-in</a>
+      </div>
+    {% endif %}
+  </article>
+</div>
+{% endblock %}

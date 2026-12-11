@@ -1,14 +1,176 @@
-{% extends "service.html" %}{% load static %}{% block content %}<h1>Gọi món · {{ order.ma_ban_id }}</h1>
-<p>Order #{{ order.pk }} · {{ order.so_khach }} khách</p><h2 class="h4">Món đã gọi</h2>
-{% include "live_board.html" %}
-{% regroup dishes by ma_danh_muc as categories %}
-<div class="d-flex flex-wrap gap-3"><label>Tìm tên hoặc mã món <input id="search" type="search"></label>
-<label>Danh mục <select id="category"><option value="">Tất cả</option>{% for group in categories %}<option value="{{ group.grouper.pk }}">{{ group.grouper.ten_danh_muc }}</option>{% endfor %}</select></label></div><div class="cards my-3">
-{% for dish in dishes %}<article data-category="{{ dish.ma_danh_muc_id }}" data-dish="{{ dish.pk }}" data-name="{{ dish.ten_mon }}" data-price="{{ dish.don_gia|stringformat:'d' }}">
-<small>{{ dish.ma_danh_muc.ten_danh_muc }} · #{{ dish.pk }}</small><h2 class="h5">{{ dish.ten_mon }}</h2><p>{{ dish.don_gia }} đ / {{ dish.don_vi_tinh }}</p>
-<label>Số lượng <input type="number" min="1" value="1" max="2147483647" class="qty w-50"></label><label>Ghi chú <input class="note w-100" maxlength="255"></label>
-<button class="add btn btn-outline-dark mt-2" {% if dish.het_mon %}disabled{% endif %}>{% if dish.het_mon %}Hết món{% else %}Thêm vào lượt{% endif %}</button>{% if dish.het_mon %}<p class="alternatives"></p>{% endif %}</article>{% endfor %}</div>
-<section class="panel"><h2 class="h4">Lượt đang gọi</h2><ul id="cart"></ul><p id="total"></p>
-<form id="batch" data-key="p3.{{ actor.pk }}.{{ order.pk }}" action="{% url 'send-items' order.pk %}" method="post">{% csrf_token %}
-<button class="btn btn-success">Xác nhận và gửi bếp</button></form><p id="notice" role="status"></p></section>
-<script src="{% static 'menu.js' %}" defer></script>{% endblock %}
+{% extends "service.html" %}
+{% load static %}
+{% block title %}Gọi món · {{ order.ma_ban_id }} · Phục vụ bàn{% endblock %}
+{% block screen_css %}<link rel="stylesheet" href="{% static 'screens/mh11.css' %}"><link rel="stylesheet" href="{% static 'screens/mh21.css' %}">{% endblock %}
+{% block topbar %}
+<div class="offline-banner" role="status"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0M12 19h.01M3 3l18 18"/></svg>Mất kết nối. Lượt mới vẫn được giữ trên máy và tự gửi lại khi có mạng.</div>
+<header class="topbar">
+  <a class="icon-btn" href="{% url 'floor' %}?table={{ order.ma_ban_id|urlencode }}" aria-label="Về sơ đồ bàn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <div class="mh11-heading">
+    <h1 class="topbar-title">{{ order.ma_ban_id }} · Gọi món</h1>
+    <span>Order #{{ order.pk }} · {{ order.so_khach }} khách · mở {{ order.thoi_gian_mo|date:"H:i" }}</span>
+  </div>
+  <div class="topbar-who">
+    <span class="net" data-net>Trực tuyến</span>
+    <span class="who-name">{{ request.user.ho_ten }} · {{ request.user.ma_vai_tro.ten_vai_tro }}</span>
+    <strong class="clock" data-clock>{% now "H:i" %}</strong>
+  </div>
+</header>
+{% endblock %}
+{% block main_class %}screen mh11{% endblock %}
+{% block content %}
+<div class="mh11-row">
+<section class="mh11-menu" aria-labelledby="menu-heading">
+  <h2 id="menu-heading" class="visually-hidden">Thực đơn</h2>
+  <div class="mh11-tools">
+    <label class="search mh11-search">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg>
+      <input id="search" type="search" aria-label="Tìm tên hoặc mã món" placeholder="Tìm tên hoặc mã món" autocomplete="off">
+    </label>
+  </div>
+  <div id="category" class="seg" role="tablist" aria-label="Danh mục">
+    <button type="button" class="seg-item" role="tab" aria-selected="true" aria-controls="dishes" data-tab="">Tất cả</button>
+    {% for pk, name in categories %}
+      <button type="button" class="seg-item" role="tab" aria-selected="false" aria-controls="dishes" tabindex="-1" data-tab="{{ pk }}">{{ name }}</button>
+    {% endfor %}
+  </div>
+  <a class="mh11-jump" href="#cart-panel" hidden><span>Lượt mới · <span id="cart-count">0</span> phần</span><strong id="jump-total">0 đ</strong></a>
+  <p id="menu-empty" class="empty" role="status" hidden>Không tìm thấy món phù hợp.</p>
+  <div id="dishes" class="dishes" role="tabpanel" aria-label="Món">
+    {% for dish in dishes %}
+      <button type="button" class="dish{% if dish.het_mon %} is-out{% endif %}" aria-disabled="{% if dish.het_mon or closed %}true{% else %}false{% endif %}" data-category="{{ dish.ma_danh_muc_id }}" data-dish="{{ dish.pk }}" data-name="{{ dish.ten_mon }}" data-price="{{ dish.don_gia|stringformat:'d' }}">
+        <span class="dish-count" hidden><span class="visually-hidden">Đã chọn </span><span data-count></span></span>
+        <span class="dish-name">{{ dish.ten_mon }}</span>
+        <span class="dish-price">{{ dish.price_text }}</span>
+        <span class="dish-out"><span class="chip out-chip">Hết món</span><span class="alternatives"></span></span>
+      </button>
+    {% endfor %}
+  </div>
+</section>
+
+<aside class="cart" aria-label="Order bàn {{ order.ma_ban_id }}">
+  <section id="cart-panel" class="panel cart-panel" aria-labelledby="cart-heading" tabindex="-1">
+    <div class="cart-head"><h2 id="cart-heading">Lượt mới</h2><span id="cart-state">Chưa gửi bếp</span></div>
+    <p id="cart-empty" class="cart-empty">Chạm vào món để thêm vào lượt.</p>
+    <ul id="cart" class="cart-list"></ul>
+    <div class="cart-total"><span id="cart-units">Tạm tính</span><strong id="total">0 đ</strong></div>
+    <form id="batch" data-key="p3.{{ actor.pk }}.{{ order.pk }}" action="{% url 'send-items' order.pk %}" method="post">
+      {% csrf_token %}
+      <button class="btn btn-success btn-lg btn-block" disabled>Gửi bếp</button>
+    </form>
+    <p id="notice" class="feedback" role="status">{{ notice }}</p>
+  </section>
+
+  <details class="panel ordered" id="ordered-summary">
+    <summary><strong>Đã gọi · {{ batch_count }} lượt</strong><span id="ordered-sum">{{ ordered_count }} món · {{ ordered_total }} đ</span></summary>
+    <div id="ordered-lines">
+      {% for line in ordered %}
+        <div class="ord-line" data-ordered="{{ line.pk }}" data-unit="{{ line.don_gia|stringformat:'d' }}">
+          <span class="ord-name">{{ line.ma_mon.ten_mon }} ×{{ line.so_luong }}</span>
+          <span class="chip chip-sm ord-chip mon-{{ line.trang_thai }}">{{ line.chip }}{% if line.trang_thai == "DA_PHUC_VU" and line.thoi_gian_giao %} {{ line.thoi_gian_giao|date:"H:i" }}{% endif %}</span>
+          {% if not closed and line.trang_thai == "CHO" or not closed and line.trang_thai == "DANG_LAM" %}<a class="ord-act" href="?line={{ line.pk }}#mh21" data-change="{{ line.pk }}" aria-label="Hủy hoặc đổi {{ line.ma_mon.ten_mon }}">Hủy/đổi</a>{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+    <p class="ord-empty" id="ordered-empty"{% if ordered %} hidden{% endif %}>Chưa có món nào gửi bếp.</p>
+    <a class="ord-more" href="#ordered">Giao, hủy hoặc đổi món đã gọi</a>
+  </details>
+
+  <form class="bill" method="post" action="{% url 'billing-order' order.pk 'queue' %}">
+    {% csrf_token %}
+    <button id="bill" class="btn btn-outline-dark btn-block" aria-describedby="why-bill" data-lock="{{ bill_lock }}"><svg class="icon icon-sm lock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg>Yêu cầu thanh toán</button>
+    <span id="why-bill" class="why"></span>
+  </form>
+</aside>
+</div>
+
+<section id="ordered" class="panel mh11-board" aria-labelledby="ordered-heading" tabindex="-1">
+  <h2 id="ordered-heading">Giao, hủy hoặc đổi món đã gọi</h2>
+  {% include "live_board.html" %}
+</section>
+<script src="{% static 'menu.js' %}" defer></script>
+{# Hộp thoại hủy hoặc đổi món: máy chủ dựng khi có ?line=, mh21.js mở tại chỗ và nâng thành modal. #}
+<div class="mh21-scrim" data-mh21-scrim aria-hidden="true"{% if not change %} hidden{% endif %}></div>
+<dialog id="mh21" class="mh21" aria-labelledby="mh21-title" data-mh21{% if change %} open{% endif %}>
+{% if change %}{% with line=change.line %}
+  <form method="post" action="{{ request.path }}" data-mh21-form
+        data-action-url="{% url 'line-action' order.pk line.pk %}" data-name="{{ line.ma_mon.ten_mon }}"
+        data-qty="{{ line.so_luong }}" data-amount="{{ change.amount }}" data-approval="{{ change.approval|yesno:'1,0' }}">
+    {% csrf_token %}
+    <input type="hidden" name="line" value="{{ line.pk }}">
+    <input type="hidden" name="token" value="{{ change.token }}">
+    <input type="hidden" name="expected" value="{{ line.trang_thai }}">
+    <input type="hidden" name="original" value="{{ line.so_luong }}">
+    <input type="hidden" name="quantity" value="{{ line.so_luong }}">
+    <div class="mh21-head">
+      <div class="mh21-heading">
+        <h2 id="mh21-title"><span class="mh21-t-cancel">Yêu cầu hủy món</span><span class="mh21-t-swap">Yêu cầu đổi món</span></h2>
+        <span>{{ order.ma_ban_id }} · Order #{{ order.pk }} · {{ line.nguoi_goi.ho_ten }} · gọi lúc {{ line.thoi_gian_goi|date:"H:i" }}</span>
+      </div>
+      <a class="icon-btn plain" href="{{ request.path }}" data-mh21-close aria-label="Đóng">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </a>
+    </div>
+    <div class="mh21-body">
+      {% if change.error %}
+        <div class="note note-error" role="alert">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5M12 16.5h.01M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"/></svg>
+          <p>{{ change.error }}</p>
+        </div>
+      {% endif %}
+      <div class="mh21-item">
+        <div class="mh21-item-text">
+          <div class="mh21-item-name">{{ line.so_luong }} × {{ line.ma_mon.ten_mon }}</div>
+          <div class="mh21-item-meta">{% if line.ghi_chu %}Ghi chú: {{ line.ghi_chu }} · {% endif %}{{ change.amount }} đ</div>
+        </div>
+        <span class="chip chip-sm mon-{{ line.trang_thai }}">{{ line.chip }}</span>
+      </div>
+      {% if change.locked %}
+        <p class="note"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg><span>{{ change.locked }}</span></p>
+        <div class="mh21-actions"><a class="btn btn-outline-dark" href="{{ request.path }}" data-mh21-close>Đóng</a></div>
+      {% else %}
+        {% if change.approval %}
+          <p class="note note-warn"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9L2.5 17.5A2 2 0 0 0 4.2 20.5h15.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span>Bếp đang làm món này nên yêu cầu cần quản lý duyệt. Món vẫn ở trạng thái Đang làm cho đến khi có quyết định.</span></p>
+        {% else %}
+          <p class="note"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5M12 16.5h.01M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"/></svg><span>Bếp chưa làm món này nên hủy ngay, không cần quản lý duyệt.</span></p>
+        {% endif %}
+        <div class="seg mh21-tabs" role="radiogroup" aria-label="Loại yêu cầu">
+          <label class="seg-item"><input class="visually-hidden" type="radio" name="action" value="cancel"{% if change.mode == "cancel" %} checked{% endif %}>Hủy món</label>
+          <label class="seg-item"><input class="visually-hidden" type="radio" name="action" value="exchange"{% if change.mode == "exchange" %} checked{% endif %}>Đổi món</label>
+        </div>
+        <label class="mh21-field">
+          <span>Lý do yêu cầu <span class="req" aria-hidden="true">*</span></span>
+          <textarea name="reason" rows="3" maxlength="255" required>{{ change.reason }}</textarea>
+        </label>
+        <div class="mh21-quick" data-quick hidden>
+          <span class="mh21-hint">Lý do hay dùng:</span>
+          <button type="button" class="mh21-qr" aria-pressed="false" data-reason="Khách đổi ý">Khách đổi ý</button>
+          <button type="button" class="mh21-qr" aria-pressed="false" data-reason="Phục vụ ghi nhầm">Phục vụ ghi nhầm</button>
+        </div>
+        <div class="mh21-swap">
+          <label class="mh21-field" for="mh21-dish"><span>Món thay thế <span class="req" aria-hidden="true">*</span></span></label>
+          <div class="mh21-swap-row">
+            <select id="mh21-dish" name="dish">
+              <option value="">Chọn món còn bán</option>
+              {% for d in change.options %}<option value="{{ d.pk }}" data-name="{{ d.ten_mon }}" data-price="{{ d.don_gia|stringformat:'d' }}"{% if change.picked == d.pk|stringformat:'d' %} selected{% endif %}>{{ d.ten_mon }} · {{ d.price_text }} đ</option>{% endfor %}
+            </select>
+            <span class="chip chip-sm mh21-onsale">Còn bán</span>
+          </div>
+          <p class="mh21-hint">Số lượng thay thế bằng số lượng hủy ({{ line.so_luong }}). {% if change.approval %}Món thay thế chỉ gửi bếp khi yêu cầu hủy món cũ được duyệt. Nếu quản lý từ chối, hỏi lại khách trước khi gọi thêm.{% else %}Món cũ hủy ngay; xác nhận gửi món thay thế ở mục theo dõi bên dưới.{% endif %}</p>
+        </div>
+        <div class="mh21-sum" aria-live="polite">
+          <div class="mh21-sum1" data-sum1>Hủy {{ line.so_luong }} {{ line.ma_mon.ten_mon }}.</div>
+          <div class="mh21-sum2" data-sum2>Tiền món giảm {{ change.amount }} đ{% if change.approval %} sau khi được duyệt{% endif %}.</div>
+        </div>
+        <div class="mh21-actions">
+          <a class="btn btn-outline-dark" href="{{ request.path }}" data-mh21-close>Đóng</a>
+          <button class="btn btn-dark btn-lg mh21-send">{% if change.approval %}Gửi quản lý duyệt{% else %}<span class="mh21-t-cancel">Hủy món</span><span class="mh21-t-swap">Hủy và đổi món</span>{% endif %}</button>
+        </div>
+      {% endif %}
+    </div>
+  </form>
+{% endwith %}{% endif %}
+</dialog>
+<script src="{% static 'screens/mh21.js' %}" defer></script>
+
+{% endblock %}

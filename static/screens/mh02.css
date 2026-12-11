@@ -1,0 +1,121 @@
+/* ==========================================================================
+   MH02 Phiếu đặt bàn. Bản tham chiếu: .impeccable/reference/canvas/MH02.dc.html
+   Token, nút, ô nhập, .field-error, .note-error, .empty, .facts nằm trong
+   static/service.css; file này chỉ giữ phần riêng của màn.
+   ========================================================================== */
+
+/* Top bar: nút quay lại có chữ, chip trạng thái phiếu */
+.mh02-back { padding: 0 10px; }
+.mh02-chip {
+  background: var(--rs-bg);
+  color: var(--rs-ink);
+  box-shadow: inset 0 0 0 1.5px var(--rs-bd);
+}
+
+/* Hai panel: form co giãn, panel chọn bàn rộng tối đa 440 px */
+.mh02-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; }
+.mh02 .panel h2 { margin: 0; font-size: 16px; }
+.mh02-form { flex: 999 1 520px; display: flex; flex-direction: column; gap: 18px; padding: 20px 24px; }
+.mh02-single { flex: 0 1 560px; }
+.mh02-tables { flex: 1 1 360px; max-width: 440px; display: flex; flex-direction: column; gap: 10px; }
+
+/* Nhãn: chữ 13 px, dấu * bắt buộc cùng dòng */
+.mh02-form label { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.mh02 .req { color: var(--error); font-weight: 500; }
+.mh02-form :is(input, select, textarea) { width: 100%; }
+.mh02-form textarea { min-height: 72px; padding: 8px 12px; line-height: 1.45; resize: vertical; }
+.mh02-form input:not([type=radio]), .mh02-form select { padding: 0 12px; }
+
+/* Lưới form 2 cột; ghi chú và dòng lỗi giờ đến chiếm hết chiều ngang */
+.mh02-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+.mh02-grid .wide { grid-column: 1 / -1; }
+.mh02-grid .field-error.wide { margin-top: -8px; }
+
+.mh02-hint { margin: 4px 0 0; font-size: 13px; color: var(--ink-3); }
+
+/* Khối tóm tắt */
+.mh02-sum { padding: 12px 14px; border-radius: var(--r-ctl); background: var(--page); font-size: 14px; line-height: 1.55; }
+.mh02-sum1 { font-weight: 600; }
+.mh02-sum2 { color: var(--ink-2); }
+
+/* Hàng nút: Hủy phiếu bên trái, Hủy bỏ và Lưu bên phải */
+.mh02-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.mh02-gap { flex: 1; }
+.mh02-save { padding: 0 18px; }
+.mh02 .mh02-danger { --bs-btn-color: var(--error); --bs-btn-hover-color: var(--error-ink); --bs-btn-border-color: #E8B4B4; --bs-btn-hover-border-color: var(--error-line); }
+.mh02 .mh02-danger-solid {
+  --bs-btn-color: #fff; --bs-btn-bg: var(--error); --bs-btn-border-color: var(--error);
+  --bs-btn-hover-color: #fff; --bs-btn-hover-bg: var(--error-ink); --bs-btn-hover-border-color: var(--error-ink);
+  --bs-btn-active-color: #fff; --bs-btn-active-bg: var(--error-ink); --bs-btn-active-border-color: var(--error-ink);
+  padding: 0 18px;
+}
+
+/* Panel "Bàn được gán" */
+.mh02-tables-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.mh02-sub { margin: 4px 0 0; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.mh02-opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.mh02 .mh02-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 64px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1.5px solid var(--khach-bd);
+  border-radius: var(--r-ctl);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+.mh02 .mh02-opt:hover { background: #F5F8FF; }
+.mh02 .mh02-opt:has(input:checked) { padding: 7.5px 9.5px; border: 2px solid var(--ink); background: var(--khach-bg); }
+.mh02 .mh02-opt:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.mh02-opt-head { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 22px; }
+.mh02-opt-head strong { font-size: 16px; }
+.mh02-tick {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--r-ctl);
+  background: var(--ink);
+  color: #fff;
+}
+.mh02-tick .icon { width: 14px; height: 14px; stroke-width: 2.6; }
+.mh02-opt:has(input:checked) .mh02-tick { display: flex; }
+.mh02-seats { font-size: 13px; font-weight: 400; color: var(--ink-2); }
+
+/* Bàn không gán được: nền xám, khóa, lý do bằng lời */
+.mh02-no { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.mh02-no li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: var(--r-ctl);
+  background: var(--soft);
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.mh02-no strong { flex: none; width: 34px; font-size: 15px; color: var(--ink-3); }
+.mh02-status { margin: 0; font-size: 13px; color: var(--ink-2); }
+.mh02-status:empty { display: none; }
+
+/* Có JS: danh sách bàn tự cập nhật, ẩn nút xem lại */
+.mh02-live [data-refresh] { display: none; }
+.mh02-tables[aria-busy="true"] .mh02-opts, .mh02-tables[aria-busy="true"] .mh02-no { opacity: .6; }
+
+@media (max-width: 600px) {
+  .mh02-back span { display: none; }
+  .mh02-form { padding: 16px; }
+  .mh02-grid { grid-template-columns: minmax(0, 1fr); }
+  .mh02-grid .field-error.wide { margin-top: 0; }
+  .mh02-tables { max-width: none; }
+  .mh02-opts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mh02-actions .btn { flex: 1 1 auto; }
+  .mh02-gap { display: none; }
+}

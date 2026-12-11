@@ -85,6 +85,8 @@ def save_ticket(actor, data, key=None):
         raise ValidationError("Khách đã trình diện. Hãy giữ giờ hẹn khi xếp lại bàn.")
     if (when < now and not waiting) or not time(10) <= timezone.localtime(when).time() <= time(22, 30):
         raise ValidationError("Chọn giờ hẹn sắp tới trong khoảng 10:00–22:30.")
+    if not tables[destination].dang_su_dung:
+        raise ValidationError("Bàn đã ngừng sử dụng. Hãy chọn bàn khác.")
     if not 1 <= data["so_nguoi"] <= tables[destination].so_cho:
         raise ValidationError("Chọn bàn đủ chỗ cho số khách.")
     clash = conflicts(when, key).filter(ma_ban_id=destination).order_by("ngay_gio_den").first()

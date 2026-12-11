@@ -24,7 +24,7 @@ class Availability(Schedule):
 
 
 class Ticket(Schedule):
-    ma_ban = TableChoice(label="Bàn", queryset=Ban.objects.select_related("ma_khu_vuc").order_by("pk"))
+    ma_ban = TableChoice(label="Bàn", queryset=Ban.objects.filter(dang_su_dung=True).select_related("ma_khu_vuc").order_by("pk"))
     ten_khach = forms.CharField(label="Họ tên khách", max_length=100)
     so_dien_thoai = forms.RegexField(label="Số điện thoại", regex=r"^\+?[0-9]{9,14}$", max_length=15)
     khu_vuc_mong_muon = forms.CharField(label="Khu vực mong muốn", max_length=100, required=False)

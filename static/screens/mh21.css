@@ -1,0 +1,106 @@
+/* ==========================================================================
+   MH21 Hủy hoặc đổi món. Bản tham chiếu: .impeccable/reference/canvas/MH21.dc.html
+   Hộp thoại trên nền màn gọi món. Nút, cụm tab .seg, chip món .mon-*,
+   .note-warn, .note-error nằm trong static/service.css.
+   ========================================================================== */
+
+/* Mục "Đã gọi": liên kết mở hộp thoại cho món Chờ hoặc Đang làm */
+.ord-line .ord-name { flex: 1; min-width: 0; }
+.ord-act {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 4px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* Bảng trực tiếp: bỏ ô hủy một phần, thay bằng nút mở hộp thoại */
+.mh11-board #board-rows article:is([data-state="CHO"], [data-state="DANG_LAM"]) form[data-operation] { display: none; }
+.mh21-open { margin-top: 8px; }
+
+/* Lớp phủ khi không có JS; có JS dùng ::backdrop của showModal */
+.mh21-scrim { position: fixed; inset: 0; z-index: 30; background: rgba(22, 24, 29, .52); }
+.mh21 {
+  position: fixed;
+  inset: 48px 0 auto;
+  z-index: 31;
+  width: min(640px, calc(100% - 32px));
+  max-width: none;
+  max-height: calc(100vh - 72px);
+  max-height: calc(100dvh - 72px);
+  margin: 0 auto;
+  padding: 0;
+  overflow: auto;
+  border: 0;
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 24px 64px rgba(10, 12, 18, .32), 0 2px 8px rgba(10, 12, 18, .12);
+}
+.mh21:not([open]) { display: none; }
+.mh21::backdrop { background: rgba(22, 24, 29, .52); }
+.mh21 form { margin: 0; }
+
+.mh21-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px 12px 20px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.mh21-heading { flex: 1 1 240px; min-width: 0; }
+.mh21-heading h2 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
+.mh21-heading > span { font-size: 13px; color: var(--ink-3); }
+
+.mh21-body { display: flex; flex-direction: column; gap: 14px; padding: 16px 20px 20px; }
+
+/* Khối món kèm chip trạng thái */
+.mh21-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--r-ctl); background: var(--page); }
+.mh21-item-text { flex: 1; min-width: 0; }
+.mh21-item-name { font-size: 15px; font-weight: 600; }
+.mh21-item-meta { font-size: 13px; color: var(--ink-2); }
+
+/* Cụm tab radio Hủy món / Đổi món chiếm hết chiều ngang */
+.mh21 .mh21-tabs { display: flex; align-self: stretch; }
+.mh21-tabs .seg-item { flex: 1; justify-content: center; margin: 0; cursor: pointer; color: var(--ink-3); }
+.mh21-tabs .seg-item:has(input:checked) { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(22, 24, 29, .14); }
+.mh21-tabs .seg-item:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; }
+
+.mh21-field { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.mh21 .req { color: var(--error); font-weight: 500; }
+.mh21 textarea { width: 100%; min-height: 72px; padding: 8px 12px; line-height: 1.45; resize: vertical; }
+.mh21-hint { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink-3); }
+
+/* Chip lý do gợi ý */
+.mh21-quick:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: -6px; }
+.mh21 .mh21-qr { min-height: 32px; padding: 0 10px; font-size: 13px; font-weight: 400; }
+.mh21 .mh21-qr[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+/* Phần đổi món: chỉ hiện khi chọn tab Đổi món */
+.mh21-swap { display: none; flex-direction: column; gap: 6px; }
+.mh21:has(input[value="exchange"]:checked) .mh21-swap { display: flex; }
+.mh21-swap-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.mh21-swap-row select { flex: 1 1 260px; padding: 0 12px; }
+.mh21-onsale { background: var(--trong-bg); color: var(--trong-ink); }
+
+/* Tiêu đề và nhãn nút đổi theo tab */
+.mh21-t-swap { display: none; }
+.mh21:has(input[value="exchange"]:checked) .mh21-t-cancel { display: none; }
+.mh21:has(input[value="exchange"]:checked) .mh21-t-swap { display: inline; }
+
+.mh21-sum { padding: 12px 14px; border-radius: var(--r-ctl); background: var(--page); font-size: 14px; line-height: 1.55; }
+.mh21-sum1 { font-weight: 600; }
+.mh21-sum2 { color: var(--ink-2); }
+
+.mh21-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
+.mh21-send { padding: 0 18px; }
+
+/* Điện thoại: hộp thoại chiếm toàn màn hình */
+@media (max-width: 600px) {
+  .mh21 { inset: 0; width: 100%; max-height: none; height: 100%; border-radius: 0; }
+  .mh21-head { padding: 12px 12px 10px 16px; }
+  .mh21-body { padding: 14px 16px 20px; }
+  .mh21-actions .btn { flex: 1; }
+}

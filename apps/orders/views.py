@@ -5,6 +5,10 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from uuid import uuid4
+
+from apps.kitchen.forms import Operation
+from apps.kitchen.services import operate
 from apps.kitchen.views import board_context
 from apps.accounts.services import require_role
 from apps.approvals.models import YeuCauDuyet
@@ -19,14 +23,43 @@ from .models import ChiTietOrder, Order
 from .services import open_table, send_items
 
 
+# Thứ tự chú giải trên MH10 theo canvas đã chốt.
+FLOOR_LEGEND = [State.TRONG, State.DA_DAT, State.CO_KHACH, State.CHO_THANH_TOAN, State.DA_GOP, State.DANG_DON]
+
+
+def floor_locks(table):
+    """Thao tác phục vụ đang khóa trên MH10, mỗi thao tác kèm lý do bằng lời."""
+    if table.trang_thai == State.TRONG:
+        return [("Gọi món", "Mở bàn trước"), ("Yêu cầu thanh toán", "Bàn chưa có order")]
+    if table.trang_thai == State.DA_DAT:
+        locks = [] if table.ticket else [("Mở bàn", "Chờ lễ tân check-in khách đặt")]
+        return locks + [("Gọi món", "Mở bàn trước")]
+    if table.trang_thai == State.CO_KHACH:
+        locks = [("Mở bàn", "Bàn đang có khách"), ("Báo đã dọn xong", "Bàn chưa thanh toán")]
+        if table.group_head:
+            locks.append(("Chuyển bàn", "Bàn chính của nhóm gộp không chuyển riêng"))
+        return locks
+    if table.trang_thai == State.CHO_THANH_TOAN:
+        return [("Gọi thêm món", "Thu ngân cần chọn Quay lại phục vụ"),
+                ("Chuyển hoặc gộp bàn", "Bàn đang chờ thu")]
+    if table.trang_thai == State.DA_GOP:
+        return [("Gọi món riêng", f"Gọi trên bàn chính {table.ma_ban_chinh_id}"),
+                ("Mở bàn", "Bàn thuộc nhóm gộp")]
+    if table.trang_thai == State.DANG_DON:
+        return [("Mở bàn", "Bàn đang được dọn")]
+    return []
+
+
 @login_required
 def floor(request, error="", status=200):
     actor = require_role(request.user, MaVaiTro.LE_TAN, MaVaiTro.PHUC_VU)
-    tables = Ban.objects.select_related("ma_khu_vuc").order_by("ma_khu_vuc", "pk")
+    # Bàn ngừng sử dụng (UC27) không hiện trên sơ đồ phục vụ.
+    tables = Ban.objects.filter(dang_su_dung=True).select_related("ma_khu_vuc").order_by("ma_khu_vuc", "pk")
     area = request.GET.get("area", "")
     if area:
         tables = tables.filter(ma_khu_vuc__ten_khu_vuc=area)
-    orders = dict(Order.objects.filter(trang_thai="DANG_MO").values_list("ma_ban_id", "pk"))
+    open_orders = {order.ma_ban_id: order for order in Order.objects.filter(trang_thai="DANG_MO")}
+    orders = {table_id: order.pk for table_id, order in open_orders.items()}
     ready = dict(ChiTietOrder.objects.filter(ma_order_id__in=orders.values(), trang_thai="XONG")
                  .values_list("ma_order_id").annotate(Count("pk")))
     used = Order.objects.exclude(ma_phieu=None).values("ma_phieu")
@@ -44,9 +77,16 @@ def floor(request, error="", status=200):
         for req in history:
             latest.setdefault(req.ma_order.ma_ban_id,req)
     counts = dict.fromkeys(State.values, 0)
-    heads = set(Ban.objects.exclude(ma_ban_chinh=None).values_list("ma_ban_chinh_id", flat=True))
+    members = {}
+    for member, head in Ban.objects.exclude(ma_ban_chinh=None).order_by("pk").values_list("pk", "ma_ban_chinh_id"):
+        members.setdefault(head, []).append(member)
+    heads = set(members)
+    now = timezone.now()
     for table in tables:
         table.group_head = table.pk in heads
+        table.members = members.get(table.pk, [])
+        table.order = open_orders.get(table.pk)
+        table.minutes = int((now - table.order.thoi_gian_mo).total_seconds() // 60) if table.order else None
         table.held = held.get(table.pk)
         table.ticket = table.held if table.held and table.held.trang_thai == "DA_CHECK_IN" else None
         table.order_id = orders.get(table.pk)
@@ -54,13 +94,19 @@ def floor(request, error="", status=200):
         table.ready = ready.get(table.order_id, 0)
         table.can_open = table.trang_thai == State.TRONG or (
             table.trang_thai == State.DA_DAT and table.ticket)
+        table.locks = floor_locks(table)
         counts[table.trang_thai] += 1
+    areas = KhuVuc.objects.order_by("pk")
+    sizes = dict(Ban.objects.filter(dang_su_dung=True).values_list("ma_khu_vuc").annotate(Count("pk")))
+    for each in areas:
+        each.size = sizes.get(each.pk, 0)
     if not request.GET.get("fragment"):
         request.session.modified = True
     return render(request, "floor_grid.html" if request.GET.get("fragment") else "floor.html", {
         "notice": request.session.pop("uc08_result", "") if not request.GET.get("fragment") else "",
-        "tables": tables, "areas": KhuVuc.objects.order_by("pk"), "area": area,
-        "counts": [(label, counts[key]) for key, label in State.choices],
+        "tables": tables, "areas": areas, "area": area, "total": sum(sizes.values()),
+        "counts": [(key, State(key).label, counts[key]) for key in FLOOR_LEGEND],
+        "ready_tables": sum(1 for table in tables if table.ready),
         "waiter": actor.ma_vai_tro_id == MaVaiTro.PHUC_VU, "error": error,
     }, status=status)
 
@@ -69,7 +115,7 @@ def floor(request, error="", status=200):
 @require_POST
 def opening(request, table_id):
     require_role(request.user, MaVaiTro.PHUC_VU)
-    get_object_or_404(Ban, pk=table_id)
+    get_object_or_404(Ban, pk=table_id, dang_su_dung=True)
     form = Opening(request.POST)
     if form.is_valid():
         try:
@@ -99,11 +145,101 @@ def menu(request, order_id):
     request.session.modified = True
     if order.ma_order_gop_id:
         return redirect("menu-order", order_id=order.ma_order_gop_id)
-    dishes = MonAn.objects.select_related("ma_danh_muc").filter(
-        dang_ban=True, ma_danh_muc__dang_ban=True).order_by("ma_danh_muc__thu_tu_hien_thi", "pk")
+    change_error, change_values = "", {}
+    if request.method == "POST":
+        # Hộp thoại hủy hoặc đổi món gửi thẳng khi không có JS; cùng service với bảng trực tiếp.
+        form = Operation(request.POST)
+        key = request.POST.get("line", "")
+        if (form.is_valid() and key.isdigit() and form.cleaned_data["action"] in ("cancel", "exchange")
+                and ChiTietOrder.objects.filter(pk=key, ma_order_id=order_id).exists()):
+            data = form.cleaned_data
+            token = str(data.pop("token"))
+            data["quantity"] = data["original"]  # Chỉ hủy cả dòng.
+            if data["action"] == "cancel":
+                data["dish"] = None
+            try:
+                result = operate(actor, order_id, int(key), token, data)
+                request.session["mh21_result"] = change_message(data["action"], result)
+                return redirect("menu-order", order_id=order_id)
+            except ValidationError as error:
+                change_error = error.messages[0]
+        else:
+            change_error = "Nhập lý do và chọn món thay thế khi đổi món."
+        change_values = request.POST
+    dishes = list(MonAn.objects.select_related("ma_danh_muc").filter(
+        dang_ban=True, ma_danh_muc__dang_ban=True).order_by("ma_danh_muc__thu_tu_hien_thi", "pk"))
+    categories = {}
+    for dish in dishes:
+        dish.price_text = vnd(dish.don_gia)
+        categories.setdefault(dish.ma_danh_muc_id, dish.ma_danh_muc.ten_danh_muc)
     context = board_context(actor, order_id)
-    context.update(order=order, dishes=dishes)
+    ordered = sorted((line for _, lines in context["groups"] for line in lines), key=lambda line: line.pk)
+    total = 0
+    for line in ordered:
+        line.chip = ORDERED_CHIPS.get(line.trang_thai, line.get_trang_thai_display())
+        line.amount = 0 if line.trang_thai in NOT_CHARGED else line.so_luong * line.don_gia
+        total += line.amount
+    # Lý do khóa yêu cầu thanh toán phía server; phần "còn lượt chưa gửi" do menu.js thêm.
+    bill_lock = ""
+    if order.trang_thai != "DANG_MO" or order.ma_ban.trang_thai not in (State.CO_KHACH, State.CHO_THANH_TOAN):
+        bill_lock = "Bàn không còn phục vụ."
+    elif order.ma_ban.trang_thai == State.CHO_THANH_TOAN:
+        bill_lock = "Đã gửi thu ngân, đang chờ thanh toán."
+    elif not any(line.amount or line.trang_thai == "MIEN_PHI" for line in ordered):
+        bill_lock = "Chưa có món nào gửi bếp."
+    key = request.POST.get("line") if request.method == "POST" else request.GET.get("line")
+    change = change_context(context, ordered, dishes, key, change_error, change_values)
+    context.update(change=change, notice=request.session.pop("mh21_result", ""))
+    context.update(order=order, dishes=dishes, categories=list(categories.items()), ordered=ordered,
+                   ordered_total=vnd(total), ordered_count=sum(1 for line in ordered if line.amount),
+                   batch_count=len(context["batches"]), bill_lock=bill_lock)
     return render(request, "menu.html", context)
+
+
+# Nhãn chip trạng thái món trên MH11; trạng thái khác dùng nhãn gốc.
+ORDERED_CHIPS = {"CHO": "Chờ", "DANG_LAM": "Đang làm", "XONG": "Xong chờ giao", "DA_PHUC_VU": "Đã giao"}
+NOT_CHARGED = ("DA_HUY", "HET_MON", "MIEN_PHI")
+
+
+# Hủy hoặc đổi món chỉ áp dụng cho dòng Chờ hoặc Đang làm, luôn cả dòng.
+CHANGEABLE = ("CHO", "DANG_LAM")
+
+
+def change_message(action, result):
+    if result.get("duplicate"):
+        return "Món này đã có yêu cầu chờ quản lý duyệt."
+    if result.get("approval"):
+        return "Đã gửi quản lý duyệt. Món vẫn Đang làm cho đến khi có quyết định."
+    if action == "exchange":
+        return "Đã hủy món. Xác nhận gửi món thay thế ở mục theo dõi bên dưới."
+    return "Đã hủy món."
+
+
+def change_context(context, ordered, dishes, key, error="", values=None):
+    """Dữ liệu hộp thoại hủy hoặc đổi món cho một dòng đã gọi (tham số ?line=)."""
+    line = next((line for line in ordered if str(line.pk) == str(key or "")), None)
+    if line is None:
+        return None
+    values = values or {}
+    mode = values.get("action") if values.get("action") in ("cancel", "exchange") else "cancel"
+    if line.trang_thai not in CHANGEABLE:
+        locked = f"Món đang ở trạng thái {line.chip}. Chỉ hủy hoặc đổi được món Chờ hoặc Đang làm."
+    elif context["closed"]:
+        locked = "Order đã đóng."
+    elif line.pending:
+        locked = "Món này đã có yêu cầu chờ quản lý duyệt."
+    else:
+        locked = ""
+    options = [dish for dish in dishes if not dish.het_mon and dish.pk != line.ma_mon_id]
+    picked = str(values.get("dish", ""))
+    return dict(line=line, mode=mode, locked=locked, error=error, token=uuid4(),
+                reason=values.get("reason", ""), options=options, picked=picked,
+                amount=vnd(line.so_luong * line.don_gia), approval=line.trang_thai == "DANG_LAM")
+
+
+def vnd(amount):
+    """Số tiền VND nguyên, dấu chấm ngăn cách hàng nghìn: 185000 → 185.000."""
+    return f"{int(amount):,}".replace(",", ".")
 
 
 @login_required
