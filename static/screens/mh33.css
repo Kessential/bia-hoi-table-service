@@ -1,0 +1,54 @@
+/* Duyệt ngoại lệ thanh toán (quản lý): mỗi yêu cầu một khối có lưới số liệu,
+   lý do của người gửi và lý do quyết định. Dùng .chip, .note, .field-error chung. */
+
+.mh30 .mh33 { flex: 999 1 560px; max-width: 760px; min-width: 0; padding: 0; overflow: hidden; }
+.mh33-head { display: flex; flex-direction: column; gap: 2px; padding: 14px 20px 12px; border-bottom: 1px solid var(--line-soft); }
+.mh33-head h2 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
+.mh33-head span { font-size: 13px; color: var(--ink-3); }
+
+.mh33-rq { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 16px 20px; }
+.mh33-rq + .mh33-rq { border-top: 1px solid var(--line); }
+.mh33-rq-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.mh33-rq-head h3 { margin: 0; font-size: 16px; font-weight: 600; }
+.mh33-who { margin-left: auto; font-size: 13px; color: var(--ink-2); }
+.mh33 .chip { border: 0; }
+.mh33-kind { background: var(--soft); color: var(--ink-2); }
+.mh33-HUY_HOA_DON { background: #FDE2E1; color: #8A1C1C; }
+.mh33-paid { background: var(--mon-xong-bg); color: var(--mon-xong-ink); }
+
+.mh33-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px 16px; margin: 0; }
+.mh33-grid dt { font-size: 13px; font-weight: 400; color: var(--ink-3); }
+.mh33-grid dd { margin: 0; font-size: 15px; font-weight: 500; }
+.mh33-grid .mh33-strong { font-weight: 600; }
+.mh33-lines { margin: 0; padding-left: 18px; font-size: 13px; color: var(--ink-2); }
+
+.mh33-rq p { margin: 0; }
+.mh33-text { font-size: 14px; }
+.mh33-text span { color: var(--ink-3); }
+.mh33-warn { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.45; }
+.mh33-hint { font-size: 13px; color: var(--ink-3); }
+
+.mh33-source { display: flex; flex-wrap: wrap; gap: 0 24px; margin: 0; padding: 0; border: 0; }
+.mh33-source legend { float: none; width: 100%; margin: 0 0 2px; padding: 0; font-size: 13px; font-weight: 500; color: var(--ink-2); }
+.mh33-radio { display: flex; align-items: center; gap: 10px; min-height: var(--h-ctl); font-size: 14px; font-weight: 400; color: var(--ink); cursor: pointer; }
+.mh33-radio input { width: 18px; height: 18px; margin: 0; accent-color: var(--ink); }
+.mh33-field { display: flex; flex-direction: column; gap: 6px; }
+.mh33-field[hidden] { display: none; }
+.mh33-field textarea { width: 100%; min-height: 72px; line-height: 1.45; resize: vertical; }
+.mh33-field textarea[aria-invalid="true"] { border-color: var(--error); box-shadow: 0 0 0 1px var(--error); }
+.mh33-req { color: var(--error); font-weight: 500; }
+.mh33 .field-error { margin-top: -6px; }
+.mh33 .field-error[hidden] { display: none; }
+
+.mh33-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.mh33 .mh33-danger { --bs-btn-bg: #B91C1C; --bs-btn-border-color: #B91C1C; --bs-btn-hover-bg: #991B1B; --bs-btn-hover-border-color: #991B1B; --bs-btn-active-bg: #991B1B; --bs-btn-active-border-color: #991B1B; --bs-btn-color: #fff; --bs-btn-hover-color: #fff; }
+
+.mh33-empty { margin: 0; padding: 16px 20px; font-size: 14px; color: var(--ink-3); }
+.mh33-foot { display: flex; align-items: center; gap: 8px; margin: 0; padding: 12px 20px; border-top: 1px solid var(--line); background: #F7F8F9; font-size: 13px; color: var(--ink-2); }
+
+@media (max-width: 600px) {
+  .mh30 .mh33 { max-width: none; }
+  .mh33-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; }
+  .mh33-who { margin-left: 0; flex-basis: 100%; }
+  .mh33-rq, .mh33-head, .mh33-foot { padding-inline: 16px; }
+}

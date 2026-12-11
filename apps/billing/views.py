@@ -38,16 +38,60 @@ def feedback(request, exc):
     return render(request, "billing_error.html", {"error": " ".join(exc.messages)}, status=409)
 
 
+BILLING_REQUESTS = ["GIAM_GIA", "HUY_HOA_DON", "BO_VE", "DONG_KHONG_THU_TIEN"]
+BLOCKED_LINES = ("CHO", "DANG_LAM", "XONG")
+
+
+def queue_orders():
+    """Bàn chờ thanh toán cho cột trái: dòng món, tạm tính đang mở, số tiền và lý do đang khóa."""
+    from collections import defaultdict
+
+    orders = list(
+        Order.objects.filter(trang_thai="DANG_MO", ma_ban__trang_thai="CHO_THANH_TOAN").order_by(
+            "ma_ban_id"
+        )
+    )
+    keys = [o.pk for o in orders]
+    order_lines = defaultdict(list)
+    for row in (
+        ChiTietOrder.objects.filter(ma_order_id__in=keys).select_related("ma_mon").order_by("pk")
+    ):
+        order_lines[row.ma_order_id].append(row)
+    drafts = {
+        b.ma_order_id: b for b in HoaDon.objects.filter(ma_order_id__in=keys, trang_thai="TAM_TINH")
+    }
+    waiting = defaultdict(list)
+    for req in YeuCauDuyet.objects.filter(
+        ma_order_id__in=keys,
+        trang_thai="CHO_DUYET",
+        loai__in=["GIAM_GIA", "BO_VE", "DONG_KHONG_THU_TIEN", "MIEN_PHI"],
+    ).order_by("pk"):
+        waiting[req.ma_order_id].append(req)
+    for order in orders:
+        order.lines = order_lines[order.pk]
+        order.blocked = any(r.trang_thai in BLOCKED_LINES for r in order.lines)
+        order.unserved = [r for r in order.lines if r.trang_thai in BLOCKED_LINES]
+        order.billable = any(r.trang_thai == "DA_PHUC_VU" for r in order.lines)
+        order.draft = drafts.get(order.pk)
+        order.pending = waiting[order.pk]
+        if order.draft:
+            order.amount = order.draft.tong_tien
+        else:
+            estimate = HoaDon(
+                tien_mon=sum(r.don_gia * r.so_luong for r in order.lines if r.trang_thai == "DA_PHUC_VU")
+            )
+            svc.price(estimate, 0)
+            order.amount = estimate.tong_tien
+    return orders
+
+
 @login_required
 def desk(request):
     actor = require_role(request.user, "THU_NGAN", "QUAN_LY")
-    orders = Order.objects.filter(trang_thai="DANG_MO", ma_ban__trang_thai="CHO_THANH_TOAN")
     history = HoaDon.objects.select_related("ma_order", "thu_ngan").order_by("-pk")
     requests = (
-        YeuCauDuyet.objects.filter(
-            loai__in=["GIAM_GIA", "HUY_HOA_DON", "BO_VE", "DONG_KHONG_THU_TIEN"]
-        )
-        .select_related("ma_order", "ma_hoa_don", "nguoi_yeu_cau")
+        YeuCauDuyet.objects.filter(loai__in=BILLING_REQUESTS)
+        .select_related("ma_order", "ma_hoa_don", "nguoi_yeu_cau__ma_vai_tro")
         .order_by("-pk")
     )
     from collections import defaultdict
@@ -59,16 +103,11 @@ def desk(request):
         .order_by("pk")
     ):
         lines[row.ma_order_id].append(row)
-    orders = list(orders)
-    order_lines = defaultdict(list)
-    for row in ChiTietOrder.objects.filter(ma_order_id__in=[o.pk for o in orders]).select_related(
-        "ma_mon"
-    ):
-        order_lines[row.ma_order_id].append(row)
-    for order in orders:
-        order.lines = order_lines[order.pk]
-        order.blocked = any(r.trang_thai in ("CHO", "DANG_LAM", "XONG") for r in order.lines)
-        order.billable = any(r.trang_thai == "DA_PHUC_VU" for r in order.lines)
+    orders = queue_orders()
+    selected = None
+    if orders:
+        wanted = request.GET.get("order", "")
+        selected = next((o for o in orders if str(o.pk) == wanted), orders[0])
     requests = list(requests)
     for req in requests:
         req.lines = lines[req.ma_order_id]
@@ -80,6 +119,24 @@ def desk(request):
             )
             svc.price(estimate, 0)
             req.outstanding = estimate.tong_tien
+        if req.loai == "GIAM_GIA" and req.ma_hoa_don_id and req.trang_thai == "CHO_DUYET":
+            # Lưới số liệu khi duyệt giảm giá: tổng trước giảm và tổng nếu duyệt, tính như services.price.
+            before, after = HoaDon(tien_mon=req.ma_hoa_don.tien_mon), HoaDon(
+                tien_mon=req.ma_hoa_don.tien_mon
+            )
+            svc.price(before, 0)
+            try:
+                svc.price(after, req.tien_giam_de_xuat or 0)
+                req.after = after.tong_tien
+            except ValidationError:
+                req.after = None
+            req.before = before.tong_tien
+            base = req.ma_hoa_don.tien_mon
+            req.rate = (
+                svc.dong((req.tien_giam_de_xuat or 0) * 1000 / base) / 10 if base else None
+            )
+            req.over = bool(base) and (req.tien_giam_de_xuat or 0) * 10 > base
+    review = sorted((r for r in requests if r.trang_thai == "CHO_DUYET"), key=lambda r: r.pk)
     revenue = (
         history.filter(trang_thai="DA_THANH_TOAN").aggregate(total=Sum("tong_tien"))["total"] or 0
     )
@@ -89,7 +146,11 @@ def desk(request):
         {
             "actor": actor,
             "orders": orders,
+            "selected": selected,
             "requests": requests,
+            "open_requests": len(review),
+            "review": review,
+            "decided": len(requests) - len(review),
             "bills": history,
             "revenue": revenue,
         },
@@ -138,7 +199,12 @@ def decision(request, pk, action):
         if action == "withdraw":
             svc.withdraw(request.user, pk, reason(request.POST))
         elif action in ("approve", "deny"):
-            svc.decide(request.user, pk, action == "approve", reason(request.POST))
+            data = request.POST
+            if action == "approve" and data.get("reason_source") == "request":
+                # Duyệt giảm giá bằng chính lý do thu ngân đã ghi (MH33); vẫn lưu người duyệt và thời điểm.
+                req = YeuCauDuyet.objects.get(pk=pk, loai="GIAM_GIA")
+                data = {"reason": req.ly_do}
+            svc.decide(request.user, pk, action == "approve", reason(data))
         else:
             raise Http404
     except ValidationError as exc:
@@ -146,6 +212,17 @@ def decision(request, pk, action):
     except ObjectDoesNotExist:
         raise Http404
     return redirect("billing")
+
+
+COMPANY_FIELDS = ("ma_so_thue", "ten_doanh_nghiep", "dia_chi_doanh_nghiep", "email_nhan")
+
+
+def payment_form(data=None, **kwargs):
+    """Phiếu thu. Ô thông tin doanh nghiệp nằm ở cột hóa đơn nên gắn về form #payment."""
+    form = Payment(data, **kwargs)
+    for name in COMPANY_FIELDS:
+        form.fields[name].widget.attrs["form"] = "payment"
+    return form
 
 
 @login_required
@@ -162,24 +239,19 @@ def bill(request, pk):
         ma_order=receipt.ma_order, trang_thai__in=["CHO", "DANG_LAM", "XONG"]
     ).select_related("ma_mon")
     pending = svc.payment_blockers(receipt.ma_order_id)
-    parts, error = [], ""
-    payment = Payment(initial={"expected": receipt.tong_tien})
+    parts, error, split = [], "", ""
+    payment = payment_form(initial={"expected": receipt.tong_tien})
     if request.method == "POST":
         data = request.POST
         action = data.get("action")
         try:
             if action == "pay":
-                payment = Payment(data)
+                payment = payment_form(data)
                 if payment.is_valid():
                     args = payment.cleaned_data.copy()
                     company = {
                         k: args.pop(k)
-                        for k in (
-                            "ma_so_thue",
-                            "ten_doanh_nghiep",
-                            "dia_chi_doanh_nghiep",
-                            "email_nhan",
-                        )
+                        for k in COMPANY_FIELDS
                     }
                     svc.pay(actor, pk, **args, company=company)
                     if receipt.trang_thai == "TAM_TINH":
@@ -203,12 +275,15 @@ def bill(request, pk):
             elif action == "replace":
                 return redirect("bill", svc.replace(actor, pk).pk)
             elif action == "equal":
-                parts = svc.divide(receipt, integer(data, "count"))
+                count = integer(data, "count")
+                svc.check(2 <= count <= 10, "Chia đều cho 2 đến 10 người.")
+                parts = [{"total": v} for v in svc.divide(receipt, count)]
             elif action == "items":
                 groups = {}
                 for row in rows:
                     value = data.get(f"group_{row.ma_chi_tiet_id}", "").strip()
-                    for pair in value.split(","):
+                    # Ô rỗng là món chưa phân bổ; split_items báo số phần còn thiếu.
+                    for pair in value.split(",") if value else []:
                         fields = pair.strip().split(":")
                         svc.check(
                             len(fields) in (1, 2)
@@ -219,14 +294,16 @@ def bill(request, pk):
                         quantity = int(fields[1]) if len(fields) == 2 else row.so_luong
                         svc.check(group > 0, "Nhập nhóm cho từng món.")
                         groups.setdefault(group, []).append((row.ma_chi_tiet_id, quantity))
-                parts = svc.divide_items(receipt, [groups[k] for k in sorted(groups)])
-                parts = list(zip(sorted(groups), parts))
+                parts = svc.split_items(receipt, [groups[k] for k in sorted(groups)])
             else:
                 raise Http404
-            if action == "equal":
-                parts = list(enumerate(parts, 1))
+            for n, part in enumerate(parts, 1):
+                part["n"] = n
+            split = action
         except ValidationError as exc:
             error = " ".join(exc.messages)
+            if action in ("equal", "items", "discount", "remove"):
+                split = action
     return render(
         request,
         "bill.html",
@@ -235,6 +312,8 @@ def bill(request, pk):
             "rows": rows,
             "payment": payment,
             "parts": parts,
+            "split": split,
+            "queue": queue_orders(),
             "blocked": blocked,
             "pending": pending,
             "qr_demo": not (settings.VIETQR_BANK_BIN or settings.VIETQR_ACCOUNT),
@@ -251,7 +330,11 @@ def receipt(request, pk):
     original = request.session.get("first_receipt") == pk
     if original:
         del request.session["first_receipt"]
-    rows = ChiTietHoaDon.objects.filter(ma_hoa_don=bill).select_related("ma_chi_tiet__ma_mon")
+    rows = (
+        ChiTietHoaDon.objects.filter(ma_hoa_don=bill)
+        .select_related("ma_chi_tiet__ma_mon")
+        .order_by("ma_chi_tiet_id")
+    )
     return render(
         request,
         "receipt.html",
@@ -259,6 +342,8 @@ def receipt(request, pk):
             "bill": bill,
             "rows": rows,
             "original": original,
+            # In lại bản sao: trang tự mở hộp thoại in; bản gốc chỉ in một lần khi vừa thu.
+            "autoprint": original or request.GET.get("print") == "1",
             "qr_demo": not (settings.VIETQR_BANK_BIN or settings.VIETQR_ACCOUNT),
             "change": (bill.tien_khach_dua or 0) - (bill.tien_mat or 0)
             if bill.tien_khach_dua is not None
@@ -283,16 +368,20 @@ def shifts(request):
         report = get_object_or_404(records, pk=key)
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data.copy()
+        cashier = data.pop("cashier")
         try:
-            report = shift(
-                actor, data.pop("cashier"), **data, confirm=request.POST.get("action") == "confirm"
-            )
+            report = shift(actor, cashier, **data, confirm=request.POST.get("action") == "confirm")
             if report.pk:
                 return redirect(f"/billing/shifts/?id={report.pk}")
         except ObjectDoesNotExist:
             form.add_error("cashier", "Mã thu ngân không tồn tại.")
         except ValidationError as exc:
             form.add_error(None, exc)
+            # Chốt ca bị từ chối vẫn hiện số liệu tạm để thu ngân và quản lý đối chiếu.
+            try:
+                report = shift(actor, cashier, **data)
+            except (ValidationError, ObjectDoesNotExist):
+                report = None
     if report and report.pk:
         report.void_ids = list(
             HoaDonHuyTrongCa.objects.filter(ma_bien_ban=report).values_list(
@@ -305,6 +394,16 @@ def shifts(request):
             or 0
         )
         report.expected_cash = report.quy_dau_ca + report.tien_mat_he_thong - report.hoan_tien_mat
+        report.discounted = (
+            HoaDon.objects.filter(
+                thu_ngan=report.thu_ngan,
+                thoi_gian_tt__gte=report.bat_dau_ca,
+                thoi_gian_tt__lt=report.ket_thuc_ca,
+                giam_gia__gt=0,
+            )
+            .exclude(pk__in=report.void_ids)
+            .count()
+        )
     return render(
         request,
         "shift.html",
@@ -314,7 +413,10 @@ def shifts(request):
             "records": records,
             "report": report,
             "waiting": Ban.objects.filter(trang_thai="CHO_THANH_TOAN").order_by("pk"),
-            "cashiers": NhanVien.objects.filter(ma_vai_tro_id="THU_NGAN"),
+            "cashiers": NhanVien.objects.filter(ma_vai_tro_id="THU_NGAN").order_by("ho_ten"),
+            "pending": YeuCauDuyet.objects.filter(
+                trang_thai="CHO_DUYET", loai__in=BILLING_REQUESTS + ["MIEN_PHI"]
+            ).count(),
         },
     )
 

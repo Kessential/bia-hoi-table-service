@@ -1,0 +1,136 @@
+/* Chia hóa đơn: hộp thoại mở từ dòng "Chia hóa đơn" trên màn Thanh toán, và khối kết quả
+   hiện lại trên cột hóa đơn. Chỉ chia phần hiển thị, không lưu hóa đơn con (D2). */
+
+.mh31 {
+  width: min(960px, calc(100% - 32px));
+  max-width: none;
+  max-height: calc(100vh - 64px);
+  max-height: calc(100dvh - 64px);
+  margin: 32px auto auto;
+  padding: 0;
+  overflow: auto;
+  border: 0;
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 24px 64px rgba(10, 12, 18, .32), 0 2px 8px rgba(10, 12, 18, .12);
+}
+.mh31::backdrop { background: rgba(22, 24, 29, .52); }
+.mh31-form { margin: 0; }
+
+.mh31-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px 12px 20px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.mh31-heading { flex: 1 1 260px; min-width: 0; }
+.mh31-heading h2 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
+.mh31-heading span { font-size: 13px; color: var(--ink-3); }
+
+.mh31-body { display: flex; flex-direction: column; gap: 14px; padding: 16px 20px 20px; }
+.mh31-hint { margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink-3); font-weight: 400; }
+
+/* Theo món: bảng món với ô chọn số lượng cho từng phần */
+.mh31-items, .mh31-equal { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.mh31-items[hidden], .mh31-equal[hidden] { display: none; }
+.mh31-scroll { flex: 999 1 500px; min-width: 0; overflow-x: auto; }
+.mh31-table { width: 100%; min-width: 500px; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+.mh31-table th { padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 500; color: var(--ink-2); text-align: left; white-space: nowrap; }
+.mh31-table td { padding: 10px 12px; border-bottom: 1px solid var(--row-line); vertical-align: middle; }
+.mh31-table tbody tr:last-child td { border-bottom: 0; }
+.mh31-table .c-name { width: 52%; padding-left: 0; }
+.mh31-table .c-part { width: 24%; text-align: center; }
+.mh31-dish { display: block; font-weight: 500; }
+.mh31-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13px; color: var(--ink-3); }
+.mh31-left { display: inline-flex; padding: 1px 6px; border-radius: var(--r-ctl); background: var(--warn-soft); color: var(--warn-ink); font-size: 13px; font-weight: 500; }
+.mh31-left[hidden] { display: none; }
+
+/* Ô chọn số lượng −/+ cao 36 px */
+.mh31-step {
+  display: inline-flex;
+  align-items: center;
+  height: var(--h-ctl);
+  border: 1px solid var(--field-line);
+  border-radius: var(--r-ctl);
+  background: var(--surface);
+  box-sizing: border-box;
+}
+.mh31 .mh31-step button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  min-height: 0;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+.mh31 .mh31-step button:hover { background: var(--soft); }
+.mh31 .mh31-step button[aria-disabled="true"] { color: #9CA3AF; background: none; cursor: not-allowed; }
+.mh31-step output { min-width: 28px; text-align: center; font-size: 15px; font-weight: 600; }
+
+/* Tiền từng phần */
+.mh31-bills { flex: 1 1 280px; display: flex; flex-direction: column; gap: 10px; }
+.mh31-bill { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: var(--r-ctl); background: #F7F8F9; }
+.mh31-bill h3 { margin: 0 0 4px; font-size: 14px; font-weight: 600; }
+.mh31-bill .ln { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; font-size: 14px; color: var(--ink-2); }
+.mh31-bill .tot { display: flex; justify-content: space-between; gap: 12px; margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--line); font-size: 16px; font-weight: 600; }
+
+/* Chia đều */
+.mh31-count { flex: 1 1 260px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.mh31-label { font-size: 13px; font-weight: 500; color: var(--ink-2); }
+.mh31-shares { flex: 999 1 420px; min-width: 0; }
+.mh31-shares h3 { margin: 0; padding-bottom: 8px; border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 500; color: var(--ink-2); }
+.mh31-shares ul { margin: 0; padding: 0; list-style: none; }
+.mh31-shares li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--row-line); font-size: 14px; }
+.mh31-shares strong { font-weight: 500; }
+
+/* Tóm tắt và nút */
+.mh31-sum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 12px 14px;
+  border-radius: var(--r-ctl);
+  background: var(--page);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.mh31-sum-text { flex: 1 1 280px; font-weight: 600; }
+.mh31-ok { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; font-weight: 500; color: #14532D; }
+.mh31-ok[hidden], .mh31-sum .why[hidden] { display: none; }
+.mh31-sum .why { margin: 0; align-items: center; }
+.mh31-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
+.mh31-actions .mh31-hint { flex: 1 1 240px; }
+.mh31-actions .btn-lg { padding-inline: 18px; }
+.mh31 .note { margin: 0; }
+
+/* Kết quả chia hiện lại trên cột hóa đơn */
+.mh31-result { display: flex; flex-direction: column; gap: 10px; margin: 0 0 12px; padding: 12px 14px; border-radius: var(--r-ctl); background: #F7F8F9; }
+.mh31-result-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.mh31-result-head h3 { margin: 0; font-size: 14px; font-weight: 600; }
+.mh31-parts { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.mh31-parts li { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface); }
+.mh31-part-name { font-size: 13px; color: var(--ink-2); }
+.mh31-parts strong { font-size: 18px; font-weight: 600; }
+.mh31-part-meta { font-size: 13px; color: var(--ink-3); }
+
+/* Điện thoại: hộp thoại chiếm toàn màn hình, bảng món thu hẹp */
+@media (max-width: 600px) {
+  .mh31 { width: 100%; height: 100%; max-height: none; margin: 0; border-radius: 0; }
+  .mh31-body { padding: 14px 16px 20px; }
+  .mh31-table { min-width: 0; }
+  .mh31-table th, .mh31-table td { padding-left: 4px; padding-right: 4px; }
+  .mh31 .mh31-step button { width: 28px; }
+  .mh31-step output { min-width: 20px; }
+  .mh31-actions .mh31-hint { flex-basis: 100%; }
+}

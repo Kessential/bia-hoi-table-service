@@ -156,29 +156,59 @@ def divide(bill, count):
     return [share] * (count - 1) + [bill.tong_tien - share * (count - 1)]
 
 
-def divide_items(bill, groups):
-    from collections import Counter
+def allocate(total, weights):
+    """Chia total theo tỷ trọng weights: làm tròn ROUND_HALF_UP trên phần cộng dồn,
+    nên tổng các phần luôn đúng bằng total và phần cuối nhận phần còn lại."""
+    whole = sum(weights)
+    parts, previous, running = [], Decimal(0), Decimal(0)
+    for weight in weights:
+        running += weight
+        current = dong(Decimal(total) * running / whole) if whole else Decimal(0)
+        parts.append(current - previous)
+        previous = current
+    return parts
 
+
+def split_items(bill, groups):
+    """MH31 theo món (D2): chỉ chia phần hiển thị, không lưu hóa đơn con.
+
+    groups là danh sách các phần, mỗi phần gồm (ma_chi_tiet, số lượng). Tiền món,
+    phí phục vụ, giảm giá và VAT của hóa đơn được phân bổ theo tỷ trọng tiền món
+    từng phần; cần thu = tiền món + phí − giảm + VAT nên tổng các phần bằng tổng hóa đơn.
+    """
     rows = {r.ma_chi_tiet_id: r for r in ChiTietHoaDon.objects.filter(ma_hoa_don=bill)}
-    counts = Counter()
-    totals = []
+    counts = {}
+    weights, units = [], []
     for group in groups:
-        subtotal = 0
-        check(group, "Nhóm chưa có món.")
+        subtotal = Decimal(0)
+        check(group, "Mỗi phần cần ít nhất một món.")
         for key, quantity in group:
             check(key in rows and quantity > 0, "Số lượng phân bổ không hợp lệ.")
-            counts[key] += quantity
+            counts[key] = counts.get(key, 0) + quantity
             subtotal += rows[key].thanh_tien * quantity / rows[key].so_luong
-        totals.append(subtotal)
-    check(counts == {k: r.so_luong for k, r in rows.items()}, "Phải phân bổ đủ số lượng từng món.")
-    cumulative = previous = 0
+        weights.append(subtotal)
+        units.append(sum(q for _, q in group))
+    left = sum(r.so_luong for r in rows.values()) - sum(counts.values())
+    check(
+        counts == {k: r.so_luong for k, r in rows.items()},
+        f"Còn {left} phần món chưa được phân bổ." if left > 0 else "Phân bổ vượt số lượng món.",
+    )
+    columns = {
+        name: allocate(getattr(bill, name), weights)
+        for name in ("tien_mon", "phi_phuc_vu", "giam_gia", "vat")
+    }
     parts = []
-    for subtotal in totals:
-        cumulative += subtotal
-        allocated = dong(bill.tong_tien * cumulative / bill.tien_mon) if bill.tien_mon else 0
-        parts.append(allocated - previous)
-        previous = allocated
+    for i, count in enumerate(units):
+        base, fee, cut, vat = (columns[n][i] for n in ("tien_mon", "phi_phuc_vu", "giam_gia", "vat"))
+        parts.append(
+            {"units": count, "base": base, "fee": fee, "discount": cut, "vat": vat,
+             "total": base + fee - cut + vat}
+        )
     return parts
+
+
+def divide_items(bill, groups):
+    return [part["total"] for part in split_items(bill, groups)]
 
 
 def request(actor, order, kind, reason, **fields):

@@ -1,9 +1,77 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hóa đơn K80 #{{ bill.pk }}</title>
-<style>@page{size:80mm 200mm;margin:3mm}body{width:72mm;max-width:95vw;margin:auto;font:13px monospace}table{width:100%}td,th{text-align:right}td:first-child,th:first-child{text-align:left}dl{display:grid;grid-template-columns:1fr auto}dd{margin:0;text-align:right}button{min-height:44px;min-width:44px}@media print{button,a{display:none}}</style>
-<p>NHÀ HÀNG SEN VIỆT</p><h1>{% if bill.trang_thai == "TAM_TINH" %}Phiếu tạm tính{% elif bill.trang_thai == "DA_HUY" %}Hóa đơn đã hủy{% elif original %}Hóa đơn thanh toán{% else %}Bản sao{% endif %}</h1><p>{{ bill.get_trang_thai_display }}</p><p>HĐ #{{ bill.pk }} · Bàn {{ bill.ma_order.ma_ban_id }} · Order #{{ bill.ma_order_id }} · {{ bill.ma_order.so_khach }} khách</p>
-{% include "bill_rows.html" %}{% if bill.thoi_gian_tt %}<p>{{ bill.thu_ngan.ho_ten }} · {{ bill.thoi_gian_tt }}</p><p>{{ bill.get_hinh_thuc_tt_display }} · Thực thu tiền mặt {{ bill.tien_mat }} đ · Chuyển khoản {{ bill.chuyen_khoan }} đ</p>
-{% if change != None %}<p>Khách đưa {{ bill.tien_khach_dua }} đ · Tiền thừa {{ change }} đ</p>{% endif %}{% endif %}
-{% if bill.chuyen_khoan and bill.trang_thai == "DA_THANH_TOAN" %}<p>{% if qr_demo %}VietQR demo · {% endif %}SENVIET HD{{ bill.pk|stringformat:"04d" }} {{ bill.ma_order.ma_ban_id }}</p><img width="120" height="120" alt="VietQR khoản chuyển" src="{% url 'bill-qr' bill.pk %}?amount={{ bill.chuyen_khoan }}">{% endif %}
-{% if bill.ma_so_thue %}<p>{{ bill.ten_doanh_nghiep }} · {{ bill.ma_so_thue }} · {{ bill.dia_chi_doanh_nghiep }} · {{ bill.email_nhan }}</p>{% endif %}
-{% if bill.ma_so_thue and bill.trang_thai == "DA_THANH_TOAN" %}<a href="{% url 'invoice-xml' bill.pk %}">Tải XML demo</a>{% endif %}
-<button onclick="window.print()">In K80</button> <a href="{% url 'bill' bill.pk %}">Về hóa đơn</a>{% if original %}<script>window.addEventListener("load", () => window.print());</script>{% endif %}</html>
+{% extends "billing_base.html" %}
+{% load static billing_ui %}
+{% block page_title %}Hóa đơn K80 #{{ bill.pk }}{% endblock %}
+{% block billing_css %}<link rel="stylesheet" href="{% static 'screens/mh32.css' %}">{% endblock %}
+{% block topbar %}
+<header class="topbar mh32-bar">
+  <a class="btn btn-outline-dark mh32-back" href="{% url 'bill' bill.pk %}"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Về hóa đơn</a>
+  <h1 class="topbar-title">Hóa đơn in K80 · {{ bill.ma_order.ma_ban_id }}</h1>
+  <span class="chip chip-sm mh32-state mh32-{{ bill.trang_thai }}">{{ bill.get_trang_thai_display }}</span>
+  <div class="mh32-tools">
+    {% if bill.trang_thai == "TAM_TINH" %}
+    <button type="button" class="btn btn-dark btn-lg" data-print><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7z"/></svg>In phiếu tạm tính</button>
+    {% else %}
+    <a class="btn btn-dark btn-lg" href="{% url 'receipt' bill.pk %}?print=1"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7z"/></svg>In lại bản sao</a>
+    {% endif %}
+  </div>
+</header>
+{% endblock %}
+{% block billing_main %}screen mh32-main{% endblock %}
+{% block content %}
+{% now "H:i" as printed_at %}
+<div class="mh32-paper"{% if autoprint %} data-autoprint{% endif %}>
+  <p class="mh32-cap">{% if bill.trang_thai == "TAM_TINH" %}Phiếu tạm tính · {{ printed_at }}{% elif original %}Bản in khi thu tiền · {{ bill.thoi_gian_tt|date:"H:i" }}{% else %}Bản in lại · {{ printed_at }}{% endif %}</p>
+  <article class="mh32-slip" aria-label="{% if original %}Bản in khi thu tiền{% elif bill.trang_thai == 'TAM_TINH' %}Phiếu tạm tính{% else %}Bản in lại{% endif %}">
+    <header class="mh32-head">
+      <p class="mh32-shop">NHÀ HÀNG ẨM THỰC SEN VIỆT</p>
+      <p>128 Phố Huế, Hà Nội · ĐT 024.3822.6868</p>
+      <h2>{% if bill.trang_thai == "TAM_TINH" %}PHIẾU TẠM TÍNH{% elif bill.trang_thai == "DA_HUY" %}HÓA ĐƠN ĐÃ HỦY{% else %}HÓA ĐƠN THANH TOÁN{% endif %}</h2>
+      {% if bill.trang_thai != "TAM_TINH" and not original %}<p class="mh32-copy">Bản sao</p>{% endif %}
+    </header>
+    <div class="mh32-cut"></div>
+    <div class="mh32-info">
+      <p>Số HĐ: {% if bill.thoi_gian_tt %}{{ bill.thoi_gian_tt|date:"Ymd" }}-{{ bill.pk|stringformat:"04d" }}{% else %}#{{ bill.pk }}{% endif %}{% if bill.ma_hoa_don_goc_id %} · thay HĐ #{{ bill.ma_hoa_don_goc_id }}{% endif %}</p>
+      <p>Bàn {{ bill.ma_order.ma_ban_id }} · {{ bill.ma_order.so_khach }} khách · Order #{{ bill.ma_order_id }}</p>
+      {% if bill.thoi_gian_tt %}
+      <p>Thu ngân: {{ bill.thu_ngan.ho_ten }}</p>
+      <p>Thời gian thu: {{ bill.thoi_gian_tt|date:"d/m/Y H:i" }}</p>
+      {% if not original %}<p class="mh32-reprint">In lại {{ printed_at }} · {{ request.user.ho_ten }}</p>{% endif %}
+      {% else %}
+      <p>In lúc: {% now "d/m/Y H:i" %} · {{ request.user.ho_ten }}</p>
+      {% endif %}
+    </div>
+    <div class="mh32-cut"></div>
+    {% include "bill_rows.html" %}
+    {% if bill.thoi_gian_tt %}
+    <div class="mh32-cut"></div>
+    {% if bill.tien_mat %}<div class="mh32-sum"><span>Tiền mặt</span><span>{{ bill.tien_mat|vnd }}</span></div>{% endif %}
+    {% if change %}<div class="mh32-sum"><span>Khách đưa</span><span>{{ bill.tien_khach_dua|vnd }}</span></div><div class="mh32-sum"><span>Tiền thừa</span><span>{{ change|vnd }}</span></div>{% endif %}
+    {% if bill.chuyen_khoan %}<div class="mh32-sum"><span>Chuyển khoản VietQR</span><span>{{ bill.chuyen_khoan|vnd }}</span></div>{% endif %}
+    {% if bill.chuyen_khoan and bill.trang_thai == "DA_THANH_TOAN" %}
+    <div class="mh32-qr">
+      <img width="148" height="148" alt="Mã VietQR cho khoản chuyển {{ bill.chuyen_khoan|vnd }} đồng{% if qr_demo %} (tài khoản demo){% endif %}" src="{% url 'bill-qr' bill.pk %}?amount={{ bill.chuyen_khoan }}">
+      <p class="mh32-qr-amount">VietQR · {{ bill.chuyen_khoan|vnd }} đ{% if qr_demo %} · tài khoản demo{% endif %}</p>
+      <p>Nội dung: SENVIET HD{{ bill.pk|stringformat:"04d" }} {{ bill.ma_order.ma_ban_id }}</p>
+    </div>
+    {% endif %}
+    {% endif %}
+    {% if bill.ma_so_thue %}
+    <div class="mh32-cut"></div>
+    <p>Hóa đơn điện tử (bản demo): {{ bill.ten_doanh_nghiep }} · MST {{ bill.ma_so_thue }} · {{ bill.dia_chi_doanh_nghiep }} · email nhận {{ bill.email_nhan }}</p>
+    {% endif %}
+    {% if bill.trang_thai == "DA_THANH_TOAN" %}
+    <p class="mh32-stamp">ĐÃ THANH TOÁN · KHÔNG SỬA SAU KHI THU</p>
+    {% elif bill.trang_thai == "DA_HUY" %}
+    <p class="mh32-stamp">ĐÃ HỦY · KHÔNG CÓ GIÁ TRỊ THANH TOÁN</p>
+    {% else %}
+    <p class="mh32-stamp">CHƯA THANH TOÁN</p>
+    {% endif %}
+    <p class="mh32-thanks">Cảm ơn quý khách</p>
+  </article>
+  {% if bill.trang_thai == "DA_THANH_TOAN" %}
+  <p class="mh32-hint">Hóa đơn đã thu không sửa được. Bản in lại luôn mang nhãn Bản sao.{% if bill.chuyen_khoan %} Mã VietQR gắn với số tiền chuyển khoản và nội dung SENVIET HD{{ bill.pk|stringformat:"04d" }} {{ bill.ma_order.ma_ban_id }}.{% endif %}</p>
+  {% if bill.ma_so_thue %}<p class="mh32-hint"><a href="{% url 'invoice-xml' bill.pk %}">Tải XML hóa đơn điện tử demo</a></p>{% endif %}
+  {% endif %}
+</div>
+<script src="{% static 'screens/mh32.js' %}" defer></script>
+{% endblock %}

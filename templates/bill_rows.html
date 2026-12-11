@@ -1,3 +1,12 @@
-<table class="table"><thead><tr><th>Món</th><th>SL</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead><tbody>
-{% for row in rows %}<tr><td>{{ row.ma_chi_tiet.ma_mon.ten_mon }}</td><td>{{ row.so_luong }}</td><td>{{ row.ma_chi_tiet.don_gia }}</td><td>{{ row.thanh_tien }}</td></tr>{% endfor %}</tbody></table>
-<dl><dt>Tiền món</dt><dd>{{ bill.tien_mon }} đ</dd><dt>Phí phục vụ 5%</dt><dd>{{ bill.phi_phuc_vu }} đ</dd><dt>Giảm giá {{ bill.ma_voucher_id|default:"" }}</dt><dd>{{ bill.giam_gia }} đ</dd><dt>VAT 8%</dt><dd>{{ bill.vat }} đ</dd><dt>Tổng cộng</dt><dd><strong>{{ bill.tong_tien }} đ</strong></dd></dl>
+{% load billing_ui %}<table class="mh32-items">
+  <thead><tr><th scope="col" class="c-name">Món</th><th scope="col" class="c-qty">SL</th><th scope="col" class="c-sum">Thành tiền</th></tr></thead>
+  <tbody>
+    {% for row in rows %}<tr><td class="c-name">{{ row.ma_chi_tiet.ma_mon.ten_mon }}</td><td class="c-qty">{{ row.so_luong }}</td><td class="c-sum">{{ row.thanh_tien|vnd }}</td></tr>{% endfor %}
+  </tbody>
+</table>
+<div class="mh32-cut"></div>
+<div class="mh32-sum"><span>Tiền món đã phục vụ</span><span>{{ bill.tien_mon|vnd }}</span></div>
+<div class="mh32-sum"><span>Phí phục vụ 5%</span><span>{{ bill.phi_phuc_vu|vnd }}</span></div>
+{% if bill.giam_gia %}<div class="mh32-sum"><span>Giảm giá{% if bill.ma_khuyen_mai_id %} {{ bill.ma_voucher_id|default:bill.ma_khuyen_mai.ma_chuong_trinh }}{% if bill.ma_khuyen_mai.kieu_giam == "PHAN_TRAM" %} · {{ bill.ma_khuyen_mai.gia_tri|floatformat:"-1" }}% tiền món{% endif %}{% endif %}</span><span>−{{ bill.giam_gia|vnd }}</span></div>{% endif %}
+<div class="mh32-sum"><span>Thuế GTGT 8%</span><span>{{ bill.vat|vnd }}</span></div>
+<div class="mh32-sum mh32-grand"><span>TỔNG THANH TOÁN</span><span>{{ bill.tong_tien|vnd }} đ</span></div>

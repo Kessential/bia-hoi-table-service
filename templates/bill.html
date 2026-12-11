@@ -1,17 +1,232 @@
-{% extends "billing_base.html" %}{% block content %}<span hidden id="live-state" data-role="THU_NGAN">{{ bill.trang_thai }}.{{ bill.tong_tien }}{% for r in pending %}.{{ r.pk }}{% endfor %}{% for r in blocked %}.{{ r.pk }}{% endfor %}</span><script src="/static/billing-live.js" defer></script><h1>Hóa đơn #{{ bill.pk }}</h1><p>Bàn {{ bill.ma_order.ma_ban_id }} · Order #{{ bill.ma_order_id }} · {{ bill.get_trang_thai_display }}{% if bill.ma_hoa_don_goc_id %} · Thay cho HĐ #{{ bill.ma_hoa_don_goc_id }}{% endif %}</p>
-{% if error %}<p class="alert alert-danger" role="alert">{{ error }}</p>{% endif %}
-<section>{% include "bill_rows.html" %}<a href="{% url 'receipt' bill.pk %}">Mở bản in K80</a></section>
-{% if bill.trang_thai == "TAM_TINH" %}<section><h2>Giảm giá</h2>
-<form method="post">{% csrf_token %}<label>Chương trình hoặc mã voucher <input name="code" maxlength="50"></label> hoặc
-<label>Số tiền giảm <input type="number" name="amount" min="1"></label><label>Lý do đề nghị <input name="reason" maxlength="255"></label>
-<button name="action" value="discount">Áp dụng</button></form>
-{% if bill.giam_gia %}<form method="post">{% csrf_token %}<button name="action" value="remove">Bỏ mức giảm</button></form>{% endif %}</section>
-<section><h2>Chia phần thanh toán</h2><form method="post">{% csrf_token %}<label>Số người <input name="count" required type="number" min="1" max="1000"></label><button name="action" value="equal">Chia đều</button></form>
-<form method="post">{% csrf_token %}<p>Nhập số nhóm để gán cả dòng, hoặc chia số lượng theo mẫu 1:2,2:1.</p>{% for row in rows %}<label>{{ row.ma_chi_tiet.ma_mon.ten_mon }} · nhóm <input name="group_{{ row.ma_chi_tiet_id }}" required maxlength="200" style="width:8rem"></label>{% endfor %}<button name="action" value="items">Chia theo món</button></form>
-{% if parts %}<ul>{% for n,v in parts %}<li>Phần {{ n }}: {{ v }} đ</li>{% endfor %}</ul>{% endif %}</section>
-<section><h2>Xác nhận thu</h2><p>{% if qr_demo %}VietQR demo dùng tài khoản giả. {% endif %}Nội dung chuyển khoản: SENVIET HD{{ bill.pk|stringformat:"04d" }} {{ bill.ma_order.ma_ban_id }}</p>
-{% if blocked %}<p role="alert">Món chặn thanh toán: {% for r in blocked %}{{ r.ma_mon.ten_mon }} ({{ r.get_trang_thai_display }}) {% endfor %}</p>{% endif %}
-{% for r in pending %}<p>Yêu cầu #{{ r.pk }} · {{ r.get_loai_display }} đang chờ quản lý duyệt.</p>{% endfor %}
-<form method="post" id="payment" {% if blocked or pending %}data-blocked="1"{% endif %} data-total="{{ bill.tong_tien }}" data-qr="{% url 'bill-qr' bill.pk %}">{% csrf_token %}{{ payment.as_p }}<p id="payment-info" role="status"></p><img id="qr" hidden width="200" height="200" alt="VietQR cho khoản chuyển"><button class="btn btn-success" name="action" value="pay">Xác nhận thanh toán</button></form><script src="/static/billing.js" defer></script></section>
-{% elif bill.trang_thai == "DA_THANH_TOAN" %}<form method="post">{% csrf_token %}<label>Lý do hủy <input required name="reason" maxlength="255"></label><button name="action" value="void">Đề nghị hủy hóa đơn</button></form>
-{% elif bill.thoi_gian_tt %}<form method="post">{% csrf_token %}<button name="action" value="replace">Mở chứng từ thay thế</button></form>{% endif %}{% endblock %}
+{% extends "billing_base.html" %}
+{% load static billing_ui %}
+{% block page_title %}{{ bill.ma_order.ma_ban_id }} · Thanh toán{% endblock %}
+{% block billing_main %}screen bl-main mh30{% endblock %}
+{% block billing_css %}<link rel="stylesheet" href="{% static 'screens/mh31.css' %}">{% endblock %}
+{% block content %}
+<span hidden id="live-state" data-role="THU_NGAN">{{ bill.trang_thai }}.{{ bill.tong_tien }}{% for r in pending %}.{{ r.pk }}{% endfor %}{% for r in blocked %}.{{ r.pk }}{% endfor %}|{% for o in queue %}{{ o.pk }}.{{ o.draft.pk }}.{{ o.pending|length }}.{{ o.blocked }} {% endfor %}</span>
+<script src="{% static 'billing-live.js' %}" defer></script>
+<script src="{% static 'screens/billing-ui.js' %}" defer></script>
+{% if error %}
+<div class="feedback mh30-error" role="alert">
+  <span>{{ error }}</span>
+  {% if bill.trang_thai == "TAM_TINH" and not bill.ma_hoa_don_goc_id %}
+  <form method="post" action="{% url 'billing-order' bill.ma_order_id 'draft' %}">{% csrf_token %}<button class="btn btn-outline-dark">Lập lại tạm tính</button></form>
+  {% endif %}
+</div>
+{% endif %}
+<div class="mh30-cols">
+  {% include "billing_queue.html" with current=bill.ma_order_id %}
+
+  <section class="panel mh30-bill" aria-labelledby="bill-title">
+    <div class="mh30-bill-head">
+      <h2 id="bill-title">{{ bill.ma_order.ma_ban_id }} · {% if bill.trang_thai == "TAM_TINH" %}Tạm tính{% else %}{{ bill.get_trang_thai_display }}{% endif %}</h2>
+      <span>HĐ #{{ bill.pk }} · Order #{{ bill.ma_order_id }} · {{ bill.ma_order.so_khach }} khách{% if bill.ma_hoa_don_goc_id %} · Thay cho HĐ #{{ bill.ma_hoa_don_goc_id }}{% endif %}</span>
+    </div>
+    <table class="mh30-table">
+      <thead><tr><th scope="col" class="c-name">Món đã phục vụ</th><th scope="col" class="c-qty">SL</th><th scope="col" class="c-sum">Thành tiền</th></tr></thead>
+      <tbody>
+        {% for row in rows %}<tr><td>{{ row.ma_chi_tiet.ma_mon.ten_mon }}</td><td class="c-qty">{{ row.so_luong }}</td><td class="c-sum">{{ row.thanh_tien|vnd }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    <div class="mh30-totals">
+      <div class="tr"><span>Tiền món</span><span>{{ bill.tien_mon|vnd }} đ</span></div>
+      <div class="tr"><span>Phí phục vụ 5%</span><span>{{ bill.phi_phuc_vu|vnd }} đ</span></div>
+      {% if bill.giam_gia %}<div class="tr"><span>{% if bill.ma_khuyen_mai_id %}Khuyến mãi {{ bill.ma_voucher_id|default:bill.ma_khuyen_mai.ma_chuong_trinh }}{% else %}Giảm giá{% endif %}</span><span class="mh30-minus">−{{ bill.giam_gia|vnd }} đ</span></div>{% endif %}
+      <div class="tr"><span>VAT 8%</span><span>{{ bill.vat|vnd }} đ</span></div>
+      <div class="mh30-grand"><strong>Tổng cộng</strong><strong>{{ bill.tong_tien|vnd }} đ</strong></div>
+    </div>
+
+    {% if bill.trang_thai == "TAM_TINH" %}
+    <div class="mh30-tools">
+      <details class="mh30-tool" data-keep="discount"{% if split == "discount" or split == "remove" %} open{% endif %}>
+        <summary class="mh30-row">
+          <span class="row-text">{% if bill.giam_gia and bill.ma_khuyen_mai_id %}Khuyến mãi <strong>{{ bill.ma_voucher_id|default:bill.ma_khuyen_mai.ma_chuong_trinh }}</strong> · {{ bill.ma_khuyen_mai.ten_khuyen_mai }}{% elif bill.giam_gia %}Giảm giá <strong>{{ bill.giam_gia|vnd }} đ</strong>{% else %}Khuyến mãi · chưa áp dụng{% endif %}</span>
+          <span class="btn btn-outline-dark">{% if bill.giam_gia %}Đổi mã{% else %}Nhập mã{% endif %}</span>
+        </summary>
+        <div class="mh30-tool-body">
+          {% if bill.giam_gia %}
+          <p class="mh30-hint">Không cộng dồn giảm giá. Bỏ mức giảm hiện tại rồi nhập mã khác.</p>
+          <form method="post">{% csrf_token %}<button class="btn btn-outline-dark" name="action" value="remove">Bỏ mức giảm</button></form>
+          {% else %}
+          <form method="post" class="form-row">{% csrf_token %}
+            <label>Chương trình hoặc mã voucher<input name="code" maxlength="50" autocomplete="off"></label>
+            <label>Hoặc số tiền giảm<span class="money"><input name="amount" inputmode="numeric" autocomplete="off" data-money><span aria-hidden="true">đ</span></span></label>
+            <label class="wide">Lý do đề nghị<input name="reason" maxlength="255" autocomplete="off"></label>
+            <p class="mh30-hint wide">Giảm trên 10% tiền món cần quản lý duyệt trước khi thu.</p>
+            <button class="btn btn-dark" name="action" value="discount">Áp dụng</button>
+          </form>
+          {% endif %}
+        </div>
+      </details>
+
+      <div class="mh30-row mh30-split">
+        <span class="row-text">Chia hóa đơn</span>
+        <button type="button" class="btn btn-outline-dark" aria-haspopup="dialog" aria-controls="split-dialog" data-split-open="equal">Chia đều</button>
+        <button type="button" class="btn btn-outline-dark" aria-haspopup="dialog" aria-controls="split-dialog" data-split-open="items">Theo món</button>
+      </div>
+      {% if parts %}
+      <section class="mh31-result" aria-labelledby="split-result">
+        <div class="mh31-result-head">
+          <h3 id="split-result">{% if split == "equal" %}Chia đều {{ parts|length }} người{% else %}Chia theo món · {{ parts|length }} phần{% endif %}</h3>
+          <button type="button" class="btn btn-outline-dark" aria-haspopup="dialog" aria-controls="split-dialog" data-split-open="{{ split }}">Chia lại</button>
+        </div>
+        <ul class="mh31-parts">
+          {% for part in parts %}
+          <li>
+            <span class="mh31-part-name">{% if split == "equal" %}Người {{ part.n }}{% else %}Phần {{ part.n }} · {{ part.units }} phần món{% endif %}</span>
+            <strong>{{ part.total|vnd }} đ</strong>
+            {% if split == "items" %}<span class="mh31-part-meta">Món {{ part.base|vnd }} · phí {{ part.fee|vnd }}{% if part.discount %} · giảm −{{ part.discount|vnd }}{% endif %} · VAT {{ part.vat|vnd }}</span>{% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+        <p class="mh31-ok"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Khớp hóa đơn gốc {{ bill.tong_tien|vnd }} đ. Chỉ để đọc cho khách, vẫn thu một lần ở cột bên phải.</p>
+      </section>
+      {% endif %}
+
+      <label class="mh30-row mh30-check"><input type="checkbox" data-einvoice{% if payment.ma_so_thue.value or payment.ten_doanh_nghiep.value or payment.dia_chi_doanh_nghiep.value or payment.email_nhan.value %} checked{% endif %}>Xuất hóa đơn điện tử (MST, tên đơn vị, email)</label>
+      <div class="mh30-company" data-company>
+        {% for field in payment %}{% if field.name in "ma_so_thue ten_doanh_nghiep dia_chi_doanh_nghiep email_nhan" %}
+        <label for="{{ field.id_for_label }}">{{ field.label }}{{ field }}</label>
+        {% endif %}{% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="panel mh30-pay" aria-labelledby="pay-title">
+    {% if bill.trang_thai == "TAM_TINH" %}
+    <h2 id="pay-title">Hình thức</h2>
+    <form method="post" id="payment" {% if blocked or pending %}data-blocked="1"{% endif %} data-total="{{ bill.tong_tien }}" data-qr="{% url 'bill-qr' bill.pk %}">{% csrf_token %}
+      {{ payment.expected }}
+      {% if payment.non_field_errors %}<div class="why" role="alert">{{ payment.non_field_errors|join:" " }}</div>{% endif %}
+      <div class="seg mh30-methods" role="radiogroup" aria-label="Hình thức thanh toán">
+        {% for value, label in payment.fields.method.choices %}
+        <label class="seg-item"><input type="radio" name="method" value="{{ value }}"{% if payment.method.value == value or not payment.method.value and value == "TIEN_MAT" %} checked{% endif %}>{% if value == "CHUYEN_KHOAN" %}VietQR{% else %}{{ label }}{% endif %}</label>
+        {% endfor %}
+      </div>
+      <label class="mh30-cash" data-cash-row>
+        <span data-cash-label>Tiền mặt khách đưa</span>
+        <span class="money money-lg"><input id="id_cash" name="cash" inputmode="numeric" autocomplete="off" required value="{% if payment.is_bound %}{{ payment.cash.value|default_if_none:'' }}{% endif %}" data-money aria-describedby="payment-info"><span aria-hidden="true">đ</span></span>
+      </label>
+      {% if payment.cash.errors %}<p class="why" role="alert">{{ payment.cash.errors|join:" " }}</p>{% endif %}
+      <input type="hidden" name="transfer" id="id_transfer" value="{{ payment.transfer.value|default:0 }}">
+      <div class="mh30-qr" data-qr-row hidden>
+        <img id="qr" width="132" height="132" src="{% url 'bill-qr' bill.pk %}?amount={{ bill.tong_tien }}" alt="Mã VietQR chuyển khoản {{ bill.tong_tien|vnd }} đồng{% if qr_demo %} (tài khoản demo){% endif %}">
+        <p><span>Chuyển khoản</span><strong data-qr-amount>0 đ</strong>VietQR{% if qr_demo %} · tài khoản demo{% endif %}<br>SENVIET HD{{ bill.pk|stringformat:"04d" }} {{ bill.ma_order.ma_ban_id }}</p>
+      </div>
+      <p class="mh30-status" id="payment-info" role="status" data-state="short"><span data-status-text>Nhập số tiền khách đưa.</span><span data-status-amount></span></p>
+      {% if blocked %}<p class="why"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg><span>Còn món chưa phục vụ: {% for r in blocked %}{{ r.ma_mon.ten_mon }} ({{ r.get_trang_thai_display|lower }}){% if not forloop.last %}, {% endif %}{% endfor %}.</span></p>{% endif %}
+      {% for r in pending %}<p class="why"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg><span>Yêu cầu #{{ r.pk }} · {{ r.get_loai_display }} đang chờ quản lý duyệt.</span></p>{% endfor %}
+      <button class="btn btn-dark btn-lg btn-block" name="action" value="pay" data-pay>Thu {{ bill.tong_tien|vnd }} đ</button>
+    </form>
+    <a class="btn btn-outline-dark btn-block" href="{% url 'receipt' bill.pk %}">In phiếu tạm tính</a>
+    <script src="{% static 'screens/mh30.js' %}" defer></script>
+    {% else %}
+    <h2 id="pay-title">{{ bill.get_trang_thai_display }}</h2>
+    {% if bill.thoi_gian_tt %}
+    <dl class="facts">
+      <dt>Hình thức</dt><dd>{{ bill.get_hinh_thuc_tt_display }}</dd>
+      <dt>Tiền mặt</dt><dd>{{ bill.tien_mat|vnd }} đ</dd>
+      <dt>Chuyển khoản</dt><dd>{{ bill.chuyen_khoan|vnd }} đ</dd>
+      <dt>Thu ngân</dt><dd>{{ bill.thu_ngan.ho_ten }}</dd>
+      <dt>Thời điểm</dt><dd>{{ bill.thoi_gian_tt|date:"H:i d/m/Y" }}</dd>
+    </dl>
+    {% endif %}
+    <a class="btn btn-outline-dark btn-block" href="{% url 'receipt' bill.pk %}">Mở bản in K80</a>
+    {% if bill.trang_thai == "DA_THANH_TOAN" %}
+    <form method="post" class="form-row">{% csrf_token %}
+      <label class="wide">Lý do hủy<input required name="reason" maxlength="255" autocomplete="off"></label>
+      <button class="btn btn-outline-dark btn-block" name="action" value="void">Đề nghị hủy hóa đơn</button>
+    </form>
+    <p class="mh30-hint">Hủy hóa đơn đã thu cần quản lý duyệt.</p>
+    {% elif bill.thoi_gian_tt %}
+    <form method="post">{% csrf_token %}<button class="btn btn-dark btn-block" name="action" value="replace">Mở chứng từ thay thế</button></form>
+    {% endif %}
+    {% endif %}
+  </section>
+</div>
+{% if bill.trang_thai == "TAM_TINH" %}
+<dialog id="split-dialog" class="mh31" aria-labelledby="split-title" aria-describedby="split-meta"
+  data-split data-total="{{ bill.tong_tien }}" data-base="{{ bill.tien_mon }}" data-fee="{{ bill.phi_phuc_vu }}" data-discount="{{ bill.giam_gia }}" data-vat="{{ bill.vat }}"{% if error and split in "equal items" and split %} data-open="{{ split }}"{% endif %}>
+  <form method="post" class="mh31-form">{% csrf_token %}
+    <div class="mh31-head">
+      <div class="mh31-heading">
+        <h2 id="split-title">Chia hóa đơn {{ bill.ma_order.ma_ban_id }}</h2>
+        <span id="split-meta">HĐ #{{ bill.pk }} · tổng {{ bill.tong_tien|vnd }} đ{% if bill.giam_gia %} · đã áp {% if bill.ma_khuyen_mai_id %}{{ bill.ma_voucher_id|default:bill.ma_khuyen_mai.ma_chuong_trinh }}{% else %}giảm {{ bill.giam_gia|vnd }} đ{% endif %}{% endif %}</span>
+      </div>
+      <div class="seg" role="tablist" aria-label="Cách chia">
+        <button type="button" class="seg-item" role="tab" id="split-tab-equal" aria-controls="split-equal" aria-selected="false" data-split-tab="equal">Chia đều</button>
+        <button type="button" class="seg-item" role="tab" id="split-tab-items" aria-controls="split-items" aria-selected="true" data-split-tab="items">Theo món</button>
+      </div>
+    </div>
+
+    <div class="mh31-body">
+      <div id="split-items" class="mh31-items" role="tabpanel" aria-labelledby="split-tab-items" data-split-panel="items">
+        <div class="mh31-scroll">
+          <table class="mh31-table">
+            <thead><tr><th scope="col" class="c-name">Món · số lượng</th><th scope="col" class="c-part">Phần 1</th><th scope="col" class="c-part">Phần 2</th></tr></thead>
+            <tbody>
+              {% for row in rows %}
+              <tr data-split-line="{{ row.ma_chi_tiet_id }}" data-qty="{{ row.so_luong }}" data-amount="{{ row.thanh_tien }}">
+                <td class="c-name"><span class="mh31-dish">{{ row.ma_chi_tiet.ma_mon.ten_mon }}</span><span class="mh31-meta">{{ row.so_luong }} × {{ row.ma_chi_tiet.don_gia|vnd }} đ<span class="mh31-left" data-left hidden></span></span><input type="hidden" name="group_{{ row.ma_chi_tiet_id }}" value=""></td>
+                {% for part in "12" %}
+                <td class="c-part"><span class="mh31-step" role="group" aria-label="{{ row.ma_chi_tiet.ma_mon.ten_mon }}, phần {{ part }}" data-part="{{ part }}">
+                  <button type="button" aria-label="Bớt một" data-step="-1"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+                  <output aria-live="polite">0</output>
+                  <button type="button" aria-label="Thêm một" data-step="1"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+                </span></td>
+                {% endfor %}
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="mh31-bills">
+          {% for part in "12" %}
+          <section class="mh31-bill" aria-labelledby="split-part-{{ part }}" data-split-part="{{ part }}">
+            <h3 id="split-part-{{ part }}">Phần {{ part }} · <span data-v="units">0</span> phần món</h3>
+            <div class="ln"><span>Tiền món</span><span data-v="base">0</span></div>
+            <div class="ln"><span>Phí phục vụ 5%</span><span data-v="fee">0</span></div>
+            {% if bill.giam_gia %}<div class="ln"><span>{% if bill.ma_khuyen_mai_id %}Giảm {{ bill.ma_voucher_id|default:bill.ma_khuyen_mai.ma_chuong_trinh }}{% else %}Giảm giá{% endif %}</span><span data-v="discount">0</span></div>{% endif %}
+            <div class="ln"><span>VAT 8%</span><span data-v="vat">0</span></div>
+            <div class="tot"><span>Cần thu</span><span><span data-v="total">0</span> đ</span></div>
+          </section>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div id="split-equal" class="mh31-equal" role="tabpanel" aria-labelledby="split-tab-equal" data-split-panel="equal" hidden>
+        <div class="mh31-count">
+          <span class="mh31-label" id="split-count-label">Số người chia</span>
+          <span class="mh31-step" role="group" aria-labelledby="split-count-label" data-count>
+            <button type="button" aria-label="Bớt một người" data-step="-1"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+            <output aria-live="polite">4</output>
+            <button type="button" aria-label="Thêm một người" data-step="1"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+          </span>
+          <input type="hidden" name="count" value="4">
+          <p class="mh31-hint">Từ 2 đến 10 người. Phần lẻ do làm tròn được cộng vào phần cuối để tổng luôn bằng hóa đơn.</p>
+        </div>
+        <div class="mh31-shares">
+          <h3>Số tiền từng người</h3>
+          <ul data-shares></ul>
+        </div>
+      </div>
+
+      {% if error and split in "equal items" and split %}<p class="note note-error" role="alert">{{ error }}</p>{% endif %}
+      <div class="mh31-sum">
+        <span class="mh31-sum-text" data-split-sum></span>
+        <span class="mh31-ok" data-split-ok><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Khớp hóa đơn gốc {{ bill.tong_tien|vnd }} đ</span>
+        <span class="why" id="split-why" data-split-why hidden><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg><span data-split-why-text></span></span>
+      </div>
+      <div class="mh31-actions">
+        <p class="mh31-hint">Chỉ chia phần hiển thị để đọc cho khách. Hóa đơn vẫn thu một lần.</p>
+        <button type="button" class="btn btn-outline-dark" data-split-close>Hủy</button>
+        <button class="btn btn-dark btn-lg" name="action" value="items" data-split-apply><svg class="icon icon-sm lock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg>Áp dụng cách chia</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+<script src="{% static 'screens/mh31.js' %}" defer></script>
+{% endif %}
+{% endblock %}

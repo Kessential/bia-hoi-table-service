@@ -148,6 +148,22 @@ class DecisionTable(TestCase):
         self.assertEqual(svc.divide_items(bill, groups), [626886, 406296])
         with self.assertRaises(ValidationError):
             svc.divide_items(bill, groups[:1])
+        # MH31 theo món: mỗi phần có tiền món, phí 5%, giảm KM10 và VAT 8%; phần cuối lấy phần còn lại.
+        first, second = svc.split_items(bill, groups)
+        self.assertEqual(
+            [first[k] for k in ("units", "base", "fee", "discount", "vat", "total")],
+            [6, 611000, 30550, 61100, 46436, 626886],
+        )
+        self.assertEqual(
+            [second[k] for k in ("units", "base", "fee", "discount", "vat", "total")],
+            [6, 396000, 19800, 39600, 30096, 406296],
+        )
+        # TC07-3: còn món chưa phân bổ thì không áp dụng được cách chia.
+        self.assertEqual(groups[1][-1][1], 1)
+        short = [groups[0], groups[1][:-1]]
+        with self.assertRaisesMessage(ValidationError, "Còn 1 phần món chưa được phân bổ."):
+            svc.split_items(bill, short)
+        self.assertEqual(svc.allocate(10, [1, 1, 1]), [3, 4, 3])
         with self.assertRaises(ValidationError):
             svc.pay(self.cashier, bill.pk, "KET_HOP", 500001, 533182)
         paid = svc.pay(self.cashier, bill.pk, "KET_HOP", 500000, 533182)
@@ -523,8 +539,10 @@ class DecisionTable(TestCase):
         self.assertEqual(report.void_ids, [original.pk])
         self.client.force_login(self.manager)
         saved = self.client.get("/billing/shifts/", {"id": report.pk})
-        self.assertContains(saved, "Tổng hủy 1033182 đ")
-        self.assertContains(saved, "Cần có 16650000 đ")
+        # MH34 hiển thị tiền VND có dấu chấm ngăn cách: ô "Hủy sau khi thu" và dòng "Cần có trong két".
+        self.assertContains(saved, '<strong class="mh34-void">1.033.182 đ</strong>', html=False)
+        self.assertContains(saved, 'data-expected="16650000"')
+        self.assertContains(saved, "<strong>16.650.000 đ</strong>")
 
 
 class CashierContention(TransactionTestCase):
@@ -562,3 +580,113 @@ class CashierContention(TransactionTestCase):
         with ThreadPoolExecutor(2) as pool:
             self.assertCountEqual(pool.map(attempt, [cashier, other]), [False, True])
         self.assertEqual(HoaDon.objects.filter(trang_thai="DA_THANH_TOAN").count(), 1)
+
+
+class SplitBill(TestCase):
+    """MH31 chia hóa đơn (BR07, D2) trên dữ liệu B05 của TC10-1: tổng 1.033.182 đ."""
+
+    MENU = [("Nộm ngó sen tôm thịt", 85000, 1), ("Bò lúc lắc khoai tây", 165000, 1),
+            ("Lẩu riêu cua bắp bò sườn sụn", 320000, 1), ("Bia Trúc Bạch lon", 28000, 4),
+            ("Ba chỉ bò Mỹ nhúng thêm", 95000, 2), ("Rau tổng hợp và váng đậu", 45000, 1),
+            ("Trà đào cam sả tươi", 45000, 2)]
+
+    @classmethod
+    def setUpTestData(cls):
+        from apps.menu.models import DanhMuc
+
+        seed()
+        cls.waiter, cls.cashier, cls.manager = [
+            NhanVien.objects.get(ma_vai_tro_id=role) for role in ("PHUC_VU", "THU_NGAN", "QUAN_LY")
+        ]
+        category = DanhMuc.objects.first()
+        cls.order = open_table(cls.waiter, "B05", 4)
+        items = []
+        for name, price, quantity in cls.MENU:
+            dish = MonAn.objects.create(ma_danh_muc=category, ten_mon=name, don_vi_tinh="phần",
+                                        don_gia=price, dang_ban=True, het_mon=False)
+            items.append((dish.pk, "", quantity))
+        cls.lines = dict(zip([name for name, _, _ in cls.MENU],
+                             send_items(cls.waiter, cls.order.pk, str(uuid4()), items)["lines"]))
+        ChiTietOrder.objects.filter(ma_order=cls.order).update(trang_thai="DA_PHUC_VU")
+        svc.queue(cls.waiter, cls.order.pk)
+        cls.bill = svc.draft(cls.cashier, cls.order.pk)
+        svc.discount(cls.cashier, cls.bill.pk, 100700)
+        cls.bill.refresh_from_db()
+
+    def key(self, name):
+        return self.lines[name]
+
+    def test_tc10_1_fixture(self):
+        self.assertEqual((self.bill.tien_mon, self.bill.phi_phuc_vu, self.bill.giam_gia, self.bill.vat, self.bill.tong_tien),
+                         (1007000, 50350, 100700, 76532, 1033182))
+
+    def test_tc07_1_split_items_by_dish(self):
+        first = [(self.key("Lẩu riêu cua bắp bò sườn sụn"), 1), (self.key("Bia Trúc Bạch lon"), 2),
+                 (self.key("Ba chỉ bò Mỹ nhúng thêm"), 2), (self.key("Trà đào cam sả tươi"), 1)]
+        second = [(self.key("Nộm ngó sen tôm thịt"), 1), (self.key("Bò lúc lắc khoai tây"), 1),
+                  (self.key("Bia Trúc Bạch lon"), 2), (self.key("Rau tổng hợp và váng đậu"), 1),
+                  (self.key("Trà đào cam sả tươi"), 1)]
+        parts = svc.split_items(self.bill, [first, second])
+        self.assertEqual([p["total"] for p in parts], [626886, 406296])
+        self.assertEqual(sum(p["total"] for p in parts), self.bill.tong_tien)
+        self.assertEqual([p["base"] for p in parts], [611000, 396000])
+        for column, name in (("base", "tien_mon"), ("fee", "phi_phuc_vu"), ("discount", "giam_gia"), ("vat", "vat")):
+            self.assertEqual(sum(p[column] for p in parts), getattr(self.bill, name))
+        self.assertEqual(svc.divide_items(self.bill, [first, second]), [626886, 406296])
+
+    def test_tc07_2_divide_equally_for_four(self):
+        self.assertEqual(svc.divide(self.bill, 4), [258295, 258295, 258295, 258297])
+        self.assertEqual(sum(svc.divide(self.bill, 4)), 1033182)
+
+    def test_tc07_3_unallocated_items_rejected(self):
+        first = [(self.key("Lẩu riêu cua bắp bò sườn sụn"), 1), (self.key("Bia Trúc Bạch lon"), 2)]
+        second = [(self.key("Nộm ngó sen tôm thịt"), 1)]
+        # Tổng 12 phần món, mới phân bổ 4.
+        with self.assertRaisesMessage(ValidationError, "Còn 8 phần món chưa được phân bổ."):
+            svc.split_items(self.bill, [first, second])
+        self.client.force_login(self.cashier)
+        response = self.client.post(f"/billing/bills/{self.bill.pk}/", {
+            "action": "items",
+            f"group_{self.key('Lẩu riêu cua bắp bò sườn sụn')}": "1",
+            f"group_{self.key('Bia Trúc Bạch lon')}": "1:2",
+            f"group_{self.key('Nộm ngó sen tôm thịt')}": "2",
+        })
+        self.assertEqual(response.context["error"], "Còn 8 phần món chưa được phân bổ.")
+        self.assertEqual(response.context["parts"], [])
+        self.bill.refresh_from_db()
+        self.assertEqual((self.bill.trang_thai, self.bill.tong_tien), ("TAM_TINH", 1033182))
+
+    def test_allocate_sum_and_round_half_up(self):
+        from decimal import Decimal
+
+        for total, weights in [(1033182, [611000, 396000]), (100, [1, 1, 1]), (7, [3, 5, 2, 9]), (0, [1, 2])]:
+            parts = svc.allocate(total, [Decimal(w) for w in weights])
+            self.assertEqual(sum(parts), total)
+        # 25 × 0,4996 = 12,49 → 12; 25 × 0,5 = 12,50 → 13 (ROUND_HALF_UP, phần sau nhận phần còn lại).
+        self.assertEqual(svc.allocate(25, [Decimal("0.4996"), Decimal("0.5004")]), [12, 13])
+        self.assertEqual(svc.allocate(25, [Decimal(1), Decimal(1)]), [13, 12])
+        self.assertEqual((svc.dong("12.49"), svc.dong("12.50")), (12, 13))
+
+    def test_decision_reason_source_request_only_for_discount(self):
+        from apps.accounts.models import NhatKyKiemToan
+        from apps.approvals.models import YeuCauDuyet
+
+        svc.remove_discount(self.cashier, self.bill.pk)
+        req = svc.discount(self.cashier, self.bill.pk, 200000, reason="Khách quen, đặt tiệc tuần sau")
+        self.assertEqual(req.trang_thai, "CHO_DUYET")
+        self.client.force_login(self.manager)
+        response = self.client.post(f"/billing/requests/{req.pk}/approve/", {"reason_source": "request"})
+        self.assertEqual(response.status_code, 302)
+        req.refresh_from_db()
+        self.assertEqual((req.trang_thai, req.nguoi_duyet_id, req.ly_do_quyet_dinh),
+                         ("DA_DUYET", self.manager.pk, "Khách quen, đặt tiệc tuần sau"))
+        self.assertIsNotNone(req.thoi_gian_duyet)
+        log = NhatKyKiemToan.objects.get(thao_tac="DUYET", ma_yeu_cau=req)
+        self.assertEqual((log.nguoi_thuc_hien_id, log.ly_do), (self.manager.pk, "Khách quen, đặt tiệc tuần sau"))
+
+        other = svc.request(self.cashier, self.order, "DONG_KHONG_THU_TIEN", "Lý do của thu ngân")
+        response = self.client.post(f"/billing/requests/{other.pk}/approve/", {"reason_source": "request"})
+        self.assertEqual(response.status_code, 404)
+        other.refresh_from_db()
+        self.assertEqual((other.trang_thai, other.ly_do_quyet_dinh, other.nguoi_duyet_id), ("CHO_DUYET", None, None))
+        self.assertFalse(NhatKyKiemToan.objects.filter(ma_yeu_cau=other).exists())
