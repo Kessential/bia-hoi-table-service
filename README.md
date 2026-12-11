@@ -17,7 +17,7 @@ test -f .env.demo || python3 init_demo.py
 podman compose build web reservations-clock
 podman compose up -d db redis web
 podman compose exec -T web python manage.py migrate
-podman compose exec -T web python manage.py seed_demo < .env.demo
+podman compose exec -T web python manage.py seed_demo --scenario < .env.demo
 podman compose up -d reservations-clock
 podman compose ps
 python3 smoke.py
@@ -26,6 +26,17 @@ python3 smoke.py
 Với cổng mặc định, mở [trang đăng nhập](http://localhost:8000/login/). [Trang kiểm tra dịch vụ](http://localhost:8000/) trả HTTP 200 khi web kết nối được cả PostgreSQL và Redis. Nếu đã đặt `WEB_PORT`, thay 8000 trong hai địa chỉ bằng cổng đã chọn.
 
 `.env` chứa cấu hình và bí mật riêng của môi trường. `.env.demo` chứa mật khẩu ban đầu của năm tài khoản giả. Hai file được tạo trên từng máy và được Git bỏ qua. Giữ chúng cùng checkout để dùng lại dữ liệu. Nếu đã đổi mật khẩu qua giao diện, dùng mật khẩu mới khi đăng nhập.
+
+## Ca phục vụ mẫu cho nhóm kiểm tra
+
+Trên máy đã cài, chạy `podman compose exec -T web python manage.py seed_demo --scenario < .env.demo` để bổ sung **Khu demo** một lần. Với bản cài mới, khối lệnh trên đã thực hiện bước này. Chạy lại giữ tiến độ thao tác của nhóm. Các bàn A/B vẫn dùng được cho kịch bản tự diễn từ đầu.
+
+| Vai trò | Dữ liệu để kiểm tra ngay |
+|---|---|
+| Lễ tân | Phiếu D06 lúc 20:00 ngày nạp và D07 cùng giờ ngày kế tiếp. Chọn đúng ngày trên lịch. |
+| Bếp và phục vụ | D01 có món Chờ, Đang làm và Xong để thử bắt đầu, hoàn tất và giao món. |
+| Thu ngân | D02 sẵn sàng thu, D03 có tạm tính chờ duyệt giảm giá, D04 có hóa đơn đã thu kết hợp. |
+| Quản lý | D03 có yêu cầu chờ duyệt. Ngày nạp có doanh thu D04, biên bản chốt ca và khoản thất thu D05 đã duyệt. |
 
 ## Tài khoản và màn hình
 

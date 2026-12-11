@@ -6,6 +6,8 @@
 
 **P7 ngày 09/12/2026.** Đã tinh chỉnh giao diện dùng trong ca, kiểm tra Chrome với năm vai trò ở các cỡ màn hình 390, 768 và 1440 px. Đã sửa ba lỗi ưu tiên P1 sau review, hồi quy PostgreSQL đạt 71/71. Đã chạy nghiệm thu kỹ thuật trên stack riêng, sửa lỗi nút và hoàn tất hồi quy. Đã xác minh phục hồi từ bản sao theo lịch 23:00. Chờ thiết bị, kỳ quan sát, source tương ứng PDF 08/12 và TV1–TV4. [Biên bản kỹ thuật](docs/p7/nghiem-thu.md).
 
+**Demo nhóm ngày 11/12/2026.** README hướng dẫn nạp ca mẫu D01–D07 cho năm vai trò.
+
 ## 1. Cách dùng với Claude Code hoặc Codex
 
 Quy tắc làm việc chung nằm trong [AGENTS.md](AGENTS.md). Claude Code nạp file này qua [CLAUDE.md](CLAUDE.md). Mở terminal tại gốc repository. Khi muốn bắt đầu, gửi cho trợ lý đoạn sau.
@@ -540,3 +542,9 @@ Có thể bắt đầu phần kỹ thuật P7 theo mục 11 từ checkout riêng
 - Thử khối lệnh sao lưu/phục hồi trên dữ liệu vừa seed, chưa có hóa đơn hoặc biên bản. Sau stop và up -d, yêu cầu HTTP đầu tiên bị ngắt trong lúc web khởi động. Thử lại smoke và năm tài khoản đều đạt, đã dừng stack thử. README bổ sung cách xác minh web sẵn sàng và đưa lựa chọn cổng lên trước lệnh cài đặt. Bước tiếp theo là nghiệm thu nhóm theo P7.
 
 - Rà soát trước commit: đối chiếu hàm `replace` trong `apps/billing/services.py`. Hệ thống tạo bản tạm tính khi thu ngân chọn **Mở chứng từ thay thế** lần đầu sau khi duyệt hủy. Các lần sau mở lại cùng chứng từ. Đã chỉnh README và MH33 cho đúng thời điểm tạo.
+
+### 11/12/2026 · Codex · Bổ sung ca phục vụ mẫu
+
+- [x] Thêm tùy chọn `--scenario` vào seed_demo, tạo dữ liệu trong apps/accounts/demo_scenario.py và cập nhật README.
+- Đã nạp trên stack demo bằng `python manage.py seed_demo --scenario`. Chạy lại giữ nguyên số order, dòng món, hóa đơn, biên bản, phiếu đặt và yêu cầu duyệt. Truy vấn PostgreSQL xác nhận D01–D03 đang mở, D04 đã thu 453.600 đồng và D05 bỏ về. Django check và git diff --check đạt.
+- Nhóm có thể đăng nhập năm vai trò theo README để nghiệm thu giao diện với ca mẫu.

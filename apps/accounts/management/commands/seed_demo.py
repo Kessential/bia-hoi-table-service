@@ -5,6 +5,7 @@ from datetime import date
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection, transaction
 
+from apps.accounts.demo_scenario import seed_scenario
 from apps.accounts.models import NhanVien, VaiTro
 from apps.billing.models import KhuyenMai, Voucher
 from apps.menu.models import DanhMuc, MonAn
@@ -14,6 +15,9 @@ from apps.tables.models import Ban, KhuVuc
 
 class Command(BaseCommand):
     help = "Tạo dữ liệu giả. Truyền JSON mật khẩu qua stdin khi tạo tài khoản."
+
+    def add_arguments(self, parser):
+        parser.add_argument("--scenario", action="store_true", help="Tạo thêm ca phục vụ mẫu D01–D07.")
 
     @transaction.atomic
     def handle(self, **options):
@@ -94,4 +98,6 @@ class Command(BaseCommand):
             "ten_khuyen_mai": "Giảm 10% cho nhóm từ 4 khách", "tu_ngay": date(2026, 1, 1),
             "so_khach_toi_thieu": 4, "kieu_giam": "PHAN_TRAM", "gia_tri": 10, "dung_mot_lan": False})
         Voucher.objects.get_or_create(pk="KM10", defaults={"ma_khuyen_mai": promo})
+        if options["scenario"]:
+            seed_scenario()
         self.stdout.write("Đã chuẩn bị dữ liệu demo.")
