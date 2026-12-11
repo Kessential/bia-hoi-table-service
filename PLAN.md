@@ -6,7 +6,7 @@
 
 **P7 ngày 09/12/2026.** Đã tinh chỉnh giao diện dùng trong ca, kiểm tra Chrome với năm vai trò ở các cỡ màn hình 390, 768 và 1440 px. Đã sửa ba lỗi ưu tiên P1 sau review, hồi quy PostgreSQL đạt 71/71. Đã chạy nghiệm thu kỹ thuật trên stack riêng, sửa lỗi nút và hoàn tất hồi quy. Đã xác minh phục hồi từ bản sao theo lịch 23:00. Chờ thiết bị, kỳ quan sát, source tương ứng PDF 08/12 và TV1–TV4. [Biên bản kỹ thuật](docs/p7/nghiem-thu.md).
 
-**Demo nhóm ngày 11/12/2026.** README hướng dẫn nạp ca mẫu D01–D07 cho năm vai trò.
+**Demo nhóm ngày 11/12/2026.** README hướng dẫn nạp ca mẫu D01–D22 cho năm vai trò.
 
 ## 1. Cách dùng với Claude Code hoặc Codex
 
@@ -548,3 +548,9 @@ Có thể bắt đầu phần kỹ thuật P7 theo mục 11 từ checkout riêng
 - [x] Thêm tùy chọn `--scenario` vào seed_demo, tạo dữ liệu trong apps/accounts/demo_scenario.py và cập nhật README.
 - Đã nạp trên stack demo bằng `python manage.py seed_demo --scenario`. Chạy lại giữ nguyên số order, dòng món, hóa đơn, biên bản, phiếu đặt và yêu cầu duyệt. Truy vấn PostgreSQL xác nhận D01–D03 đang mở, D04 đã thu 453.600 đồng và D05 bỏ về. Django check và git diff --check đạt.
 - Nhóm có thể đăng nhập năm vai trò theo README để nghiệm thu giao diện với ca mẫu.
+
+### 11/12/2026 · Codex · Kiểm tra ca mở rộng trên clone
+
+- [x] Bổ sung D08–D22 trong apps/accounts/demo_scenario.py, hướng dẫn kiểm từng vai trò và cách tách hai checkout trong README.
+- Trên project biahoi_clone cổng 18770, chạy seed_demo --scenario hai lần và smoke.py đạt. Đăng nhập HTTP năm vai trò bằng tài khoản của clone, kiểm tra nội dung lịch, sơ đồ, bảng bếp, bàn thu ngân, duyệt món và đối soát. Quản lý mở được biên bản đã khóa và tính thử két 124.740 đồng.
+- Bước tiếp theo là nhóm kiểm tra tương tác trên trình duyệt. Mốc phiếu hẹn và hoạt động trong ngày phụ thuộc thời điểm nạp.

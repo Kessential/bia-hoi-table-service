@@ -6,7 +6,7 @@
 
 Chuẩn bị Git, Python 3, Podman và một Compose provider hỗ trợ lệnh `podman compose`. Các lệnh dưới đây dùng Bash trên Linux, chạy bằng tài khoản người dùng thường từ thư mục chứa [compose.yaml](compose.yaml). Lần dựng đầu cần Internet để tải image và các gói Python. Môi trường đã kiểm tra là Fedora 45 với Podman 6.2.1 và podman-compose 1.6.0. Trên Fedora có thể cài công cụ bằng `sudo dnf install git python3 podman podman-compose`.
 
-Sau khi clone repository, mở terminal ở thư mục dự án. Web dùng cổng 8000 trên máy chạy Podman. Nếu cổng này đang bận, chạy `export WEB_PORT=18770` (thay 18770 bằng một cổng trống) trong terminal đó trước khi chạy các lệnh dưới đây. Giữ cùng giá trị khi chạy Compose và `smoke.py`.
+Sau khi clone repository, mở terminal ở thư mục dự án. Web dùng cổng 8000 trên máy chạy Podman. Nếu cổng này đang bận, chạy `export WEB_PORT=18770` (thay 18770 bằng một cổng trống) trong terminal đó trước khi chạy các lệnh dưới đây. Giữ cùng giá trị khi chạy Compose và `smoke.py`. Nếu chạy hai checkout cùng tên trên một máy, đặt thêm tên project riêng cho checkout thứ hai để tách volume PostgreSQL. Ví dụ, với bản clone thử, chạy `export COMPOSE_PROJECT_NAME=biahoi_clone WEB_PORT=18770` trong mỗi terminal trước khi dùng Compose hoặc smoke.
 
 Chạy lần lượt các lệnh sau.
 
@@ -31,12 +31,17 @@ Với cổng mặc định, mở [trang đăng nhập](http://localhost:8000/log
 
 Trên máy đã cài, chạy `podman compose exec -T web python manage.py seed_demo --scenario < .env.demo` để bổ sung **Khu demo** một lần. Với bản cài mới, khối lệnh trên đã thực hiện bước này. Chạy lại giữ tiến độ thao tác của nhóm. Các bàn A/B vẫn dùng được cho kịch bản tự diễn từ đầu.
 
-| Vai trò | Dữ liệu để kiểm tra ngay |
+Bản đã nạp D01–D07 cũng dùng lệnh trên để thêm D08–D22. Phiếu hẹn tính theo giờ nạp và tự chuyển trạng thái theo thời gian. Khi kiểm tra vào ngày khác, chọn ngày nạp trên lịch để xem lại.
+
+| Vai trò | Dữ liệu và thao tác kiểm tra |
 |---|---|
-| Lễ tân | Phiếu D06 lúc 20:00 ngày nạp và D07 cùng giờ ngày kế tiếp. Chọn đúng ngày trên lịch. |
-| Bếp và phục vụ | D01 có món Chờ, Đang làm và Xong để thử bắt đầu, hoàn tất và giao món. |
-| Thu ngân | D02 sẵn sàng thu, D03 có tạm tính chờ duyệt giảm giá, D04 có hóa đơn đã thu kết hợp. |
-| Quản lý | D03 có yêu cầu chờ duyệt. Ngày nạp có doanh thu D04, biên bản chốt ca và khoản thất thu D05 đã duyệt. |
+| Lễ tân | D16, D17 và D21 hẹn sau lúc nạp lần lượt 10, 25 và 90 phút. D18 đã check-in, D19 đã hủy, D20 không đến. D07 hẹn ngày kế tiếp. |
+| Phục vụ | Mở **Sơ đồ bàn → Khu demo**. D08 có khách, D09 đã gộp vào D08, D18 đã đặt, D11 chờ thanh toán, D14 đang dọn và D22 trống. |
+| Bếp | Xem D01, D08 và D10 trong ba cột Chờ, Đang làm, Xong. D08 có cả món đã giao, đã hủy và hết món. Trong tình trạng bán, **Nấm xào demo** đang hết để thử mở bán lại. |
+| Thu ngân | D02 sẵn sàng thu. Yêu cầu giảm giá của D11 đã duyệt, D12 bị từ chối, D13 chờ duyệt. Lịch sử có D04 thu kết hợp, D14 tiền mặt và D15 chuyển khoản. |
+| Quản lý | Mở **Duyệt món** để xem đề nghị hủy, miễn phí và các quyết định trong ngày. Mở **Đối soát và chốt ca**, chọn **Biên bản đã chốt** để xem ca D04. |
+
+Để thử **Tính đối soát** cho các giao dịch mới, chọn **Demo Thu ngân**, nhập khoảng giờ bao gồm thời điểm thu D14 và D15 trong lịch sử hóa đơn. Mỗi hóa đơn là 124.740 đ. Nếu khoảng giờ chỉ có hai giao dịch này, nhập quỹ đầu ca 0 đ và thực đếm 124.740 đ sẽ cho két khớp, chuyển khoản 124.740 đ. Chọn **Tính đối soát** để xem trước và giữ ca mở cho thành viên tiếp theo.
 
 ## Tài khoản và màn hình
 
