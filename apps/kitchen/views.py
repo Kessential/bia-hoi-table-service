@@ -138,6 +138,19 @@ def filter_tables():
     return Ban.objects.filter(Q(dang_su_dung=True) | Q(pk__in=busy)).order_by("pk")
 
 
+def delivery_wait(completed, now):
+    if completed is None:
+        return "Chưa có giờ hoàn thành"
+    minutes = int((now - completed).total_seconds() // 60)
+    if minutes < 1:
+        return "Vừa xong"
+    hours, minutes = divmod(minutes, 60)
+    parts = [f"{hours} giờ"] if hours else []
+    if minutes:
+        parts.append(f"{minutes} phút")
+    return "Chờ " + " ".join(parts)
+
+
 @login_required
 def delivery(request):
     actor = require_role(request.user, "PHUC_VU")
@@ -145,7 +158,9 @@ def delivery(request):
         ma_order__trang_thai="DANG_MO", trang_thai="XONG"
     ).select_related("ma_order", "ma_mon").order_by("thoi_gian_hoan_tat", "pk")
     tables = {}
+    now = timezone.now()
     for line in lines:
+        line.wait_label = delivery_wait(line.thoi_gian_hoan_tat, now)
         tables.setdefault(line.ma_order.ma_ban_id, []).append(line)
     template = "board_rows.html" if request.GET.get("fragment") else "delivery.html"
     return render(request, template, {

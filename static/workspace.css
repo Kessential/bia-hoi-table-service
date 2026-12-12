@@ -21,8 +21,8 @@
 .flash.failed { background: #c14353; }
 .flash .btn, .flash .btn:hover { color: white; font-size: 22px; line-height: 1; }
 dialog.popup {
-  margin: auto; padding: 22px; border: 0; border-radius: 10px; color: var(--ink);
-  width: min(94vw, 680px); max-height: 92dvh; overflow: auto; box-shadow: var(--shadow-pop);
+  margin: auto; padding: 20px; border: 0; border-radius: 10px; color: var(--ink);
+  width: min(94vw, 400px); max-height: 92dvh; overflow: auto; box-shadow: var(--shadow-pop);
 }
 dialog.popup:not([open]) { display: none; }
 dialog.popup::backdrop { background: #13213770; }
@@ -41,7 +41,7 @@ dialog.popup .mh30-hint { margin-top: 8px; }
 dialog.popup .btn { max-width: 100%; }
 dialog.popup label { text-align: left; }
 .popup p { overflow-wrap: anywhere; }
-.popup.ticket-popup { width: min(94vw, 608px); padding: 16px 22px 8px; overflow: hidden; }
+.popup.ticket-popup { width: min(94vw, 440px); padding: 16px 20px 8px; overflow: hidden; }
 .popup.ticket-popup.large { width: min(96vw, 1360px); }
 .ticket-popup h2 { font-size: 19px; margin: 3px 0 10px; }
 .ticket-frame { height: 79dvh; display: block; width: 100%; max-height: calc(92dvh - 94px); border: 0; clear: both; }
@@ -70,8 +70,8 @@ dialog.popup label { text-align: left; }
 .service-lane article p, .served article p { margin: 5px 0; font-size: 14px; }
 .served { padding: 12px; margin-bottom: 18px; }
 #board .popup form label, #board .popup form :is(input, select) { display: block; width: 100%; }
-#board .popup form button { background: var(--ink); color: white; padding: 8px 14px; border: 0; border-radius: 5px; }
-.work-main:has(.service-lanes) { width: 100%; }
+#board .popup form button[name=action] { background: var(--ink); color: white; padding: 8px 14px; border: 0; border-radius: 5px; }
+
 .mh30 .records .mh30-history, .mh30 .mh33 { max-width: none; }
 .records .mh30-history li { grid-template-columns: 150px 96px 1fr auto auto; padding: 15px 0; }
 .records .mh30-req-head { flex-wrap:wrap; }
@@ -90,19 +90,33 @@ dialog.popup label { text-align: left; }
 .empty-desk { grid-column: 1/-1; text-align: center; width: 100%; padding: 16vh 12px; }
 .empty-desk h2 { font-size: 20px; }
 .service-heading { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: flex-start; }
-.service-heading h1 { margin: 0 auto 0 0; font-size: 22px; }
+.service-heading #connection { margin-right: auto; }
+.service-heading h1 + :empty + a { margin-left: auto; }
+#staff-form .mh05-foot { justify-content: flex-end; }
+#staff-form .mh05-note { flex-basis: 100%; }
+#staff-form .mh05-note:empty { display: none; }
+#staff-form .fld-end { grid-column: 1 / -1; justify-self: end; }
+#staff-form .mh05-foot form { margin-right: auto; }
+.service-heading #connection { padding-left: 8px; color: var(--ink-3); }
+
 .delivery { padding: 16px 24px; }
-.delivery-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr)); align-items:start; gap:16px; }
+.delivery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(320px, (100% - 48px) / 4)), 1fr));
+  align-items: start;
+  gap: 16px;
+}
+.delivery-grid section.panel:only-child { width: 100%; max-width: 520px; }
 .delivery-grid section.panel { padding: 18px; margin: 0 !important; }
 .delivery-grid section h2 { font-size: 20px; display:flex; align-items:center; justify-content:space-between; }
 .delivery-grid h2 a { font-size: 14px; }
-.delivery-grid article { border-top: 1px solid var(--line); padding: 14px 0 0; margin-top: 12px; }
+.delivery-grid article { border: 1px solid var(--line); border-radius: 6px; padding: 12px; margin-top: 12px; }
 .delivery-grid article p { font-size: 13px; margin: 6px 0; color: var(--ink-3); }
-.delivery-grid button { width:100%; }
+#board .delivery-grid form button { width: 100%; margin: 4px 0 0; }
 .stock-warning { padding: 10px; background: #fff3dc; color: #803d08; border-radius: 6px; }
 .stock-warning p { margin: 4px 0; }
 .mh01-sched .mh01-legend { margin: 0 0 12px; }
-.tiles .page-steps, .mh04-map .page-steps { grid-column: 1 / -1; justify-content: center; margin: 8px 0 0; }
+.tiles .page-steps, .mh04-map .page-steps { grid-column: 1 / -1; justify-content: flex-end; margin: 8px 0 0; }
 .records .seg { max-width:100%; flex-wrap:wrap; }
 @media (max-width: 600px) {
   .page-steps { gap: 4px; }
@@ -139,7 +153,76 @@ dialog.popup.adm .adm-form { max-height: none; overflow: visible; }
   .mh20 .mh20-more { max-height: 65dvh; overflow: auto; }
   .records .popup { max-width: 94vw; }
   .records .mh30-history li { grid-template-columns: 1fr auto; }
-  .popup.ticket-popup { width: min(94vw, 608px); padding: 6px; }
+  .popup.ticket-popup { padding: 12px; }
   .popup.adm { padding: 12px; }
   .record-filters > * { max-width: 100%; }
 }
+
+/* Hộp thoại theo nội dung */
+dialog.popup:has(#dish-form) { width: min(94vw, 560px); }
+dialog.popup:has(#staff-form) { width: min(94vw, 520px); }
+dialog.popup:has(select[name=dish]) { width: min(94vw, 440px); }
+dialog.popup.ticket-popup.detail, .records dialog.popup { width: min(94vw, 480px); }
+dialog.popup.adm > .dismiss { position: absolute; top: 12px; right: 14px; }
+dialog.popup.adm :is(h2, h3):first-of-type { padding-right: 36px; margin: 0; line-height: 26px; }
+dialog.popup.adm .adm-actions, .dialog-actions {
+  display: flex; justify-content: flex-end; align-items: center;
+  gap: 8px; flex-wrap: wrap; padding: 0; margin: 6px 0 0;
+}
+dialog.popup.adm .adm-actions > * { flex: none; }
+dialog.popup.adm .cat-form .hint { margin: 0; }
+#board .dialog-actions button { margin: 0; }
+#board .dialog-actions { margin-top: 14px; }
+#dish-form .fg, #staff-form .fg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#dish-form .fld { grid-column: auto; }
+#dish-form .fld:last-child { grid-column: 1 / -1; }
+@media (max-width: 480px) {
+  #dish-form .fg, #staff-form .fg { grid-template-columns: 1fr; }
+  .service-heading .topbar-title { flex: 1 0 100%; }
+  .service-heading #connection { font-size: 12px; }
+}
+@media (min-width: 601px) {
+  dialog.mh21 { width: min(94vw, 440px); }
+}
+/* MH02: khoảng 57% cho phiếu, phần còn lại cho bàn. */
+.embedded .mh02-tables { container-type: inline-size; }
+.embedded .mh02-opts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@container (min-width: 350px) {
+  .embedded .mh02-opts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container (min-width: 458px) {
+  .embedded .mh02-opts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (min-width: 900px) {
+  .embedded .mh02-row:has(#ticket) { display: grid; grid-template-columns: minmax(0,57fr) minmax(0,43fr); }
+}
+
+.vn-date { position: relative; display: inline-flex; align-items: center; min-width: 0; }
+.vn-date input.vn-display[type=text] { width: 100%; min-width: 0; padding-right: 36px; font-variant-numeric: tabular-nums; }
+.vn-date input:not(.vn-display) { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.vn-date .vn-picker { position: absolute; right: 1px; padding: 6px; width: 34px; min-height: 32px; color: var(--ink-3); }
+.vn-picker svg { display: block; width: 18px; height: 18px; }
+.record-filters .vn-date { width: 158px; }
+.service-board #board .service-lane { margin-top: 0; }
+
+/* MH30 · Các thao tác ngoài luồng thu tiền */
+#table-actions { width: min(94vw, 392px); padding: 18px 20px 12px; }
+#table-actions h2 { margin: 4px 0 12px; font-size: 17px; }
+#table-actions [hidden] { display: none; }
+#table-actions .action-list > * { border-top: 1px solid var(--line); }
+#table-actions .action-item {
+  display: grid; grid-template-columns: 20px 1fr 16px; align-items: center;
+  width: 100%; gap: 10px; padding: 12px 6px; border-radius: 0;
+  color: var(--ink); text-align: left; font-weight: 500; font-size: 14px;
+}
+#table-actions .action-item:hover { background: var(--page); }
+#table-actions .action-item:disabled { color: var(--ink-3); opacity: 1; border-inline: 0; border-bottom: 0; }
+#table-actions .action-item small { display: block; font-weight: 400; font-size: 12px; margin-top: 3px; }
+#table-actions .action-item svg { width: 18px; height: 18px; }
+#table-actions .action-item .next { font-size: 21px; line-height: 1; color: var(--ink-3); }
+#table-actions .back-list { padding: 0 8px 0 0; min-height: 28px; }
+#table-actions .back-list svg { width: 18px; height: 18px; }
+#table-actions .loss-step h2 { display: flex; align-items: center; }
+#table-actions .loss-step label { margin: 0; }
+#table-actions .loss-step input { margin-top: 6px; width: 100%; }
+#table-actions .dialog-actions { margin: 2px 0 6px; }

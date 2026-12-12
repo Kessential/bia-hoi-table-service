@@ -2,6 +2,25 @@
 // ngăn cách. Đồng hồ và trạng thái mạng nằm trong static/topbar.js. Ô [data-money] hiển thị
 // 1.033.182 nhưng gửi lên máy chủ 1033182 để IntegerField của form nhận đúng.
 (() => {
+    const actions = document.getElementById("table-actions");
+    const loss = actions?.querySelector(".loss-step");
+    if (loss) {
+        const menu = actions.querySelector(".actions-step");
+        const open = menu.querySelector("[data-loss-open]");
+        const showStep = showLoss => {
+            menu.hidden = showLoss;
+            loss.hidden = !showLoss;
+            actions.setAttribute("aria-labelledby", showLoss ? "loss-heading" : "actions-heading");
+            if (actions.open) (showLoss ? loss.querySelector("input[name=reason]") : open).focus();
+        };
+        open.addEventListener("click", () => showStep(true));
+        loss.querySelector(".back-list").addEventListener("click", () => showStep(false));
+        actions.addEventListener("close", () => {
+            loss.querySelector("form").reset();
+            showStep(false);
+        });
+    }
+
     const digits = value => String(value).replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 12);
     const group = value => value.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
     window.moneyValue = input => Number(digits(input.value) || 0);

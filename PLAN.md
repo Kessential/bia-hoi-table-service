@@ -10,6 +10,8 @@
 
 **P7 ngày 12/12/2026.** Đã kiểm tra lại bốn lỗi HTTP 500 và điều hướng năm vai trò trên nhánh codex/fix-demo. Đã sửa giao diện theo vai trò, phiếu giao bàn gộp, hiển thị đề xuất giảm và đổi chỗ trên sơ đồ. Đã gộp tra cứu, bổ sung Chờ giao, chuẩn hóa modal và kiểm tra ảnh năm vai trò. Đã chỉnh phân trang, modal, màu nền và kiểm tra giờ khi chọn bàn. Hồi quy PostgreSQL đạt 111/111. Khánh đã yêu cầu tích hợp bản sửa vào main. Xem mục 12.
 
+**Bản góp ý ngày 12/12/2026.** Nhánh codex/ui-review từ 7b82e2e đã chạy riêng trên cổng 18788. Đã kiểm tra sáu thay đổi giao diện, ba góp ý bổ sung và 112 kiểm thử. Khánh đã yêu cầu tích hợp bản 18788 vào main.
+
 ## 1. Cách dùng với Claude Code hoặc Codex
 
 Quy tắc làm việc chung nằm trong [AGENTS.md](AGENTS.md). Claude Code nạp file này qua [CLAUDE.md](CLAUDE.md). Mở terminal tại gốc repository. Khi muốn bắt đầu, gửi cho trợ lý đoạn sau.
@@ -222,6 +224,8 @@ podman compose exec web python manage.py test
 - [x] Chạy từ DB sạch trong môi trường test riêng. Không xóa volume đang dùng. Kiểm tra migration và bộ test.
 - [x] Các ca thực thi P7 ghi mã gốc, dữ liệu đầu vào, mong đợi, thực tế, trạng thái, người chạy và bằng chứng. Phân biệt Chưa chạy, Bị chặn, Đạt, Không đạt. Không tự điền Đạt.
 - [x] Kiểm lại ba quy tắc Khánh chốt sau review trên MH42, MH30 và MH34. Hồi quy đạt 71/71.
+- [x] Kiểm tra căn hàng mở bàn, thời gian và lưới Chờ giao, modal Xử lý bàn hai bước.
+- [x] Kiểm tra modal, ngày giờ Việt Nam, thanh Theo dõi món, phân trang bên phải, thông tin bàn và lưới gán bàn 4/3/2 cột trên bản 18788.
 - [x] Kiểm tra giờ 10:00–22:30 khi gợi ý bàn, phân trang dưới lưới và màu ô khóa trên Chrome.
 - [x] Kiểm tra lại lịch, phân trang, modal, thông báo, Chờ giao, báo hết món và Tra cứu bằng ảnh Chrome ngày 12/12/2026.
 - [x] Rà giao diện thao tác theo vai trò trên Chrome ở cỡ điện thoại, máy tính bảng và máy tính. Kết quả kiểm tra trên thiết bị thật vẫn theo NFR08.
@@ -592,3 +596,21 @@ Có thể bắt đầu phần kỹ thuật P7 theo mục 11 từ checkout riêng
 
 - Khánh yêu cầu hợp nhất codex/fix-demo vào main và đẩy lên origin/main. Phạm vi gồm apps, config/urls.py, templates và static của bản 18785. Đã đối chiếu bản sửa UUID và hai ca kiểm thử có sẵn tại main.
 - Đã so sánh mã với stack thử độc lập, chạy lại python manage.py check và python manage.py test --noinput đạt 111/111 trên PostgreSQL. git diff --cached --check đạt. Không chạy lại seed trên stack chính.
+
+### 12/12/2026 · Codex · P7 · Bản góp ý 18788
+
+- Nhánh codex/ui-review từ main 7b82e2e. Sửa templates, static/workspace.*, static/screens/admin.js, static/screens/mh21.js và static/board.js. Thu gọn modal, giữ Hủy khi nhập, bỏ nút phụ khi chỉ xem. Căn phải phân trang, duy trì chi tiết bàn, dùng thanh tiêu đề chung và chia phiếu theo tỉ lệ 57/43. static/local-date.js hiển thị ngày Việt Nam và giờ 24h, giữ giá trị ISO khi gửi.
+- Bổ sung kiểm tra vùng trạng thái kết nối trên Gọi món và Theo dõi món trong apps/accounts/tests.py. python manage.py check và makemigrations --check --dry-run đạt, python manage.py test --noinput đạt 111/111 trên PostgreSQL. git diff --check đạt.
+- Chrome kiểm tra 83 ảnh của năm vai trò, gồm 390, 1100 và 1536 px, xác minh chọn bàn trang 2, phân trang mô phỏng 1–100 trang với panel đồng bộ và giờ biên. Ảnh bàn giao ngoài Git. Không thấy lỗi JS hoặc HTTP 500 trong lượt cuối. Chưa kiểm tra thiết bị thật.
+- Bản sao worktree chạy trên stack khui18788, gồm web, DB, Redis và reservations-clock. Giữ dữ liệu demo tách biệt, giờ của phiếu mẫu tương đối có thể ngoài giờ mở cửa khi nạp buổi tối. Chờ Khánh góp ý, chưa merge.
+
+### 12/12/2026 · Codex · P7 · Góp ý tiếp trên 18788
+
+- Căn ô số khách và nút Mở bàn trong static/service.css. Việt hóa thời gian chờ ở apps/kitchen/views.py và templates/board_rows.html. Chỉnh lưới tối đa bốn cột trong static/workspace.css. Tách danh sách thao tác và bước nhập lý do tại templates/bill.html và static/screens/billing-ui.js.
+- Bổ sung ca thời gian chờ trong apps/accounts/tests.py. python manage.py test --noinput đạt 112/112 trên PostgreSQL, check, makemigrations --check --dry-run và git diff --check đạt. Sau tinh chỉnh viền và khai báo type nút gửi, chạy lại Chrome. Đã đo hai ô cùng cao 36px, kiểm tra 15 ảnh gồm ba bàn demo, mô phỏng 1–5 và 8 bàn, thử quay lại, Hủy, Escape và lý do trống. Không gửi yêu cầu bỏ về thực tế trên dữ liệu demo.
+- Đã cập nhật stack riêng 18788, trang đăng nhập HTTP 200. Chờ Khánh góp ý trước khi tích hợp.
+
+### 12/12/2026 · Codex · P7 · Tích hợp bản 18788
+
+- Khánh yêu cầu đưa các thay đổi giao diện trên codex/ui-review vào main và đẩy lên origin/main. Phạm vi gồm apps, static và templates đã kiểm tra trên cổng 18788.
+- Đối chiếu tệp với stack riêng, chạy lại python manage.py check, makemigrations --check --dry-run và test --noinput. PostgreSQL đạt 112/112, không có thay đổi schema. node --check cho sáu tệp JS và git diff --cached --check đạt.

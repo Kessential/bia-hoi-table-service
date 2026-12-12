@@ -62,7 +62,12 @@ function apply() {
   const pages = grid.querySelector(".page-steps");
   renderPages(pages, Math.ceil(matches.length / 12), page, i => select(matches[i * 12].dataset.table, false));
   for (const tile of tiles) tile.setAttribute("aria-pressed", String(tile.dataset.table === selected));
-  for (const panel of grid.querySelectorAll("[data-panel]")) panel.hidden = panel.dataset.panel !== selected;
+  let hasPanel = false;
+  for (const panel of grid.querySelectorAll("[data-panel]")) {
+    panel.hidden = panel.dataset.panel !== selected;
+    if (!panel.hidden) hasPanel = true;
+  }
+  grid.querySelector("[data-no-table]").hidden = hasPanel || !matches.length;
   for (const chip of grid.querySelectorAll("[data-filter]")) chip.setAttribute("aria-pressed", String(chip.dataset.filter === filter));
   const empty = grid.querySelector("[data-empty]");
   if (empty && tiles.length) empty.hidden = shown > 0;

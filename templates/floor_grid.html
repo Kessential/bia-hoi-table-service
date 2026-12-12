@@ -37,6 +37,7 @@
     <nav class="page-steps" aria-label="Trang sơ đồ bàn"></nav>
   </section>
 
+  <aside class="panel table-panel" data-no-table hidden>Chọn một bàn để xem thông tin.</aside>
   {% for table in tables %}
     <aside class="panel table-panel" id="table-{{ table.pk }}" data-panel="{{ table.pk }}" aria-label="Bàn đang chọn: {{ table.pk }}"{% if not forloop.first %} hidden{% endif %}>
       <div class="table-panel-head">

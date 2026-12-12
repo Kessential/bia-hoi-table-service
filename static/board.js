@@ -2,7 +2,7 @@
   const board = document.querySelector("#board");
   const rows = board.querySelector("#board-rows");
   const feedback = board.querySelector("#feedback");
-  const status = board.querySelector("#connection");
+  const status = document.getElementById("connection");
   const {user, role, order, url} = board.dataset;
   const key = ["p4", user, order || role, "action"].join(".");
   const endpoint = new URL(url, location.origin);

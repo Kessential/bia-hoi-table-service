@@ -22,18 +22,18 @@
     <strong class="clock" data-clock>{% now "H:i" %}</strong>
   </div>
 </header>
-{% endif %}{% endblock %}
-{% block main_class %}{% if order_id %}work-main{% elif actor.ma_vai_tro_id == 'BEP' %}screen mh20{% else %}screen mh22{% endif %}{% endblock %}
-{% block content %}
-{% if order_id %}
-  <header class="page-heading service-heading">
-    <h1>Theo dõi món · {{ table }} · Order #{{ order_id }}</h1>
+{% else %}
+  <header class="topbar service-heading">
+    <h1 class="topbar-title">Theo dõi món · {{ table }} · Order #{{ order_id }}</h1>
+    <span id="connection" role="status"></span>
     <a class="btn btn-outline-dark" href="{% url 'floor' %}">Sơ đồ bàn</a>
     <a class="btn btn-dark" href="{% url 'menu-order' order_id %}">Gọi món</a>
   </header>
-  {% include "live_board.html" %}
-{% else %}
-  {% include "live_board.html" %}
+{% endif %}{% endblock %}
+{% block main_class %}{% if order_id %}screen service-board{% elif actor.ma_vai_tro_id == 'BEP' %}screen mh20{% else %}screen mh22{% endif %}{% endblock %}
+{% block content %}
+{% include "live_board.html" with status_in_header=order_id %}
+{% if not order_id %}
   <script src="{% static 'screens/board-live.js' %}" defer></script>
   {% if actor.ma_vai_tro_id == 'BEP' %}<script src="{% static 'screens/mh20.js' %}" defer></script>
   {% else %}<script src="{% static 'screens/mh22.js' %}" defer></script>{% endif %}

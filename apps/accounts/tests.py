@@ -2,6 +2,7 @@ import io
 import json
 import secrets
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 from unittest.mock import patch
 
 from asgiref.sync import async_to_sync
@@ -325,7 +326,11 @@ class DemoScenarioPages(TestCase):
         self.assertTrue(open_orders.filter(ma_ban_id="D08").exists())
         for order in open_orders:
             for url in (f"/orders/{order.pk}/", f"/orders/{order.pk}/board/"):
-                self.assertEqual(self.client.get(url).status_code, 200, url)
+                page = self.client.get(url)
+                self.assertEqual(page.status_code, 200, url)
+                self.assertContains(page, 'id="connection"', count=1)
+                if url.endswith("/board/"):
+                    self.assertContains(page, 'class="topbar service-heading"')
 
     def test_scenario_tokens_are_uuid(self):
         from uuid import UUID
@@ -374,6 +379,15 @@ class DemoScenarioPages(TestCase):
         page = self.client.get(f"/billing/bills/{bill.pk}/")
         self.assertContains(page, f"/billing/?order={bill.ma_order_id}#other-title")
         self.assertContains(self.client.get("/billing/", {"order": bill.ma_order_id}), "Báo khách bỏ về")
+
+    def test_delivery_wait_vietnamese(self):
+        from apps.kitchen.views import delivery_wait
+
+        now = timezone.now()
+        for seconds, label in [(0, "Vừa xong"), (59, "Vừa xong"), (360, "Chờ 6 phút"),
+                               (3600, "Chờ 1 giờ"), (4500, "Chờ 1 giờ 15 phút")]:
+            with self.subTest(seconds=seconds):
+                self.assertEqual(delivery_wait(now - timedelta(seconds=seconds), now), label)
 
     def test_delivery_queue_and_permissions(self):
         self.client.force_login(NhanVien.objects.get(ten_dang_nhap="phuc_vu"))

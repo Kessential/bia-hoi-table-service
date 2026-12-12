@@ -100,21 +100,47 @@
     {% if bill.trang_thai == "TAM_TINH" %}
     <h2 id="pay-title">Hình thức</h2>
     <button type="button" class="btn btn-outline-dark" onclick="document.getElementById('table-actions').showModal()">Xử lý bàn</button>
-    <dialog class="popup" id="table-actions">
-      <button class="btn dismiss" aria-label="Đóng" onclick="this.parentElement.close()">×</button>
-      <h2>Xử lý bàn {{ bill.ma_order.ma_ban_id }}</h2>
-      <form method="post" action="{% url 'billing-order' bill.ma_order_id 'resume' %}">{% csrf_token %}
-        <button class="btn btn-outline-dark w-100">Quay lại phục vụ</button>
-      </form>
-      <details class="my-3"><summary class="btn btn-outline-dark w-100">Báo khách bỏ về</summary>
-        {% if blocked %}<p>Cần xử lý các món chưa phục vụ trước.</p>{% else %}
+    <dialog class="popup" id="table-actions" aria-labelledby="actions-heading">
+      <button type="button" class="btn dismiss" aria-label="Đóng" onclick="this.parentElement.close()">×</button>
+      <div class="actions-step">
+        <h2 id="actions-heading">Xử lý bàn {{ bill.ma_order.ma_ban_id }}</h2>
+        <div class="action-list">
+          <form method="post" action="{% url 'billing-order' bill.ma_order_id 'resume' %}">{% csrf_token %}
+            <button class="btn action-item">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l-6 6 6 6M3 11h11a6 6 0 0 1 6 6v2"/></svg>
+              <span>Quay lại phục vụ</span><span class="next" aria-hidden="true">›</span>
+            </button>
+          </form>
+          <button type="button" class="btn action-item" data-loss-open{% if blocked %} disabled{% endif %}>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20ZM12 9v5m0 3v1"/></svg>
+            <span>Báo khách bỏ về{% if blocked %}<small>Cần xử lý các món chưa phục vụ trước.</small>{% endif %}</span>
+            {% if not blocked %}<span class="next" aria-hidden="true">›</span>{% endif %}
+          </button>
+          <button type="button" class="btn action-item" disabled>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+            <span>Đề nghị đóng không thu<small>Chỉ dùng khi bàn không còn món tính tiền.</small></span>
+          </button>
+        </div>
+      </div>
+      {% if not blocked %}
+      <div class="loss-step" hidden>
+        <h2 id="loss-heading">
+          <button type="button" class="btn back-list" aria-label="Quay lại danh sách thao tác">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+          </button>
+          Báo khách bỏ về · {{ bill.ma_order.ma_ban_id }}
+        </h2>
         <form method="post" action="{% url 'billing-order' bill.ma_order_id 'loss' %}">{% csrf_token %}
-          <label class="w-100 my-2">Lý do<input class="w-100" name="reason" maxlength="255" required></label>
-          <button class="btn btn-dark">Gửi quản lý duyệt</button>
-        </form>{% endif %}
-      </details>
-      <button class="btn btn-outline-dark w-100" disabled>Đề nghị đóng không thu</button>
-      <p class="mh30-hint">Chỉ dùng khi bàn không còn món tính tiền.</p>
+          <label>Lý do <span class="text-danger" aria-hidden="true">*</span>
+            <input name="reason" maxlength="255" placeholder="Nhập lý do…" required>
+          </label>
+          <div class="dialog-actions">
+            <button type="button" class="btn btn-outline-dark" onclick="this.closest('dialog').close()">Hủy</button>
+            <button type="submit" class="btn btn-dark">Gửi quản lý duyệt</button>
+          </div>
+        </form>
+      </div>
+      {% endif %}
     </dialog>
     <noscript><a href="{% url 'billing' %}?order={{ bill.ma_order_id }}#other-title">Xử lý bàn</a></noscript>
     <form method="post" id="payment" {% if blocked or pending %}data-blocked="1"{% endif %} data-total="{{ bill.tong_tien }}" data-qr="{% url 'bill-qr' bill.pk %}">{% csrf_token %}
@@ -242,6 +268,7 @@
       <div class="mh31-actions">
         <p class="mh31-hint">Chỉ chia phần hiển thị để đọc cho khách. Hóa đơn vẫn thu một lần.</p>
 
+        <button type="button" class="btn btn-outline-dark" data-split-close>Hủy</button>
         <button class="btn btn-dark btn-lg" name="action" value="items" data-split-apply><svg class="icon icon-sm lock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg>Áp dụng cách chia</button>
       </div>
     </div>

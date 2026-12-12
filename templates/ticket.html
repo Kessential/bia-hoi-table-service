@@ -83,7 +83,7 @@
         <a class="btn btn-outline-dark mh02-danger" href="{% url 'ticket-cancel' ticket.pk %}">Hủy phiếu</a>
       {% endif %}
       <span class="mh02-gap"></span>
-      <a class="btn btn-outline-dark" href="{{ calendar_url }}{% if ticket %}?day={{ ticket.ngay_gio_den|date:'Y-m-d' }}&amp;ticket={{ ticket.pk|urlencode }}{% endif %}">Hủy bỏ</a>
+      <a class="btn btn-outline-dark" href="{{ calendar_url }}{% if ticket %}?day={{ ticket.ngay_gio_den|date:'Y-m-d' }}&amp;ticket={{ ticket.pk|urlencode }}{% endif %}">Hủy</a>
       <button class="btn btn-dark btn-lg mh02-save">{% if ticket %}Lưu thay đổi{% else %}Lưu phiếu{% endif %}</button>
     </div>
   </form>
@@ -166,7 +166,7 @@
       <p class="mh02-hint">Lý do được ghi vào nhật ký. Bàn được nhả cho phiếu khác ngay sau khi hủy.</p>
       <div class="mh02-actions">
         <span class="mh02-gap"></span>
-        <a class="btn btn-outline-dark" href="{% if ticket %}{% url 'ticket-edit' ticket.pk %}{% else %}{{ calendar_url }}{% endif %}">Quay lại</a>
+        <a class="btn btn-outline-dark" href="{% if ticket %}{% url 'ticket-edit' ticket.pk %}{% else %}{{ calendar_url }}{% endif %}">Hủy</a>
         <button class="btn btn-lg mh02-danger-solid">Hủy phiếu</button>
       </div>
     {% else %}
@@ -176,7 +176,7 @@
       </label>
       <div class="mh02-actions">
         <span class="mh02-gap"></span>
-        <a class="btn btn-outline-dark" href="{{ calendar_url }}{% if ticket %}?day={{ ticket.ngay_gio_den|date:'Y-m-d' }}&amp;ticket={{ ticket.pk|urlencode }}{% endif %}">Quay lại</a>
+        <a class="btn btn-outline-dark" href="{{ calendar_url }}{% if ticket %}?day={{ ticket.ngay_gio_den|date:'Y-m-d' }}&amp;ticket={{ ticket.pk|urlencode }}{% endif %}">Hủy</a>
         <button class="btn btn-dark btn-lg">Check-in</button>
       </div>
     {% endif %}

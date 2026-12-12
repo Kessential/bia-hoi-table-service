@@ -2,7 +2,7 @@
   // Thông báo ràng buộc theo ngôn ngữ ứng dụng, kể cả form cập nhật realtime.
   document.addEventListener("invalid", e => {
     const field = e.target;
-    if (!field.setCustomValidity) return;
+    if (!field.setCustomValidity || field.matches(".vn-display")) return;
     field.setCustomValidity("");
     const v = field.validity;
     const name = field.name === "guests" ? "Số khách" : "Giá trị";
@@ -15,7 +15,7 @@
     field.setCustomValidity(message);
   }, true);
   for (const type of ["input", "change"]) document.addEventListener(type, e => {
-    if (e.target.validity?.customError) e.target.setCustomValidity("");
+    if (e.target.validity?.customError && !e.target.matches(".vn-display")) e.target.setCustomValidity("");
   }, true);
 
   function popup(title) {
@@ -135,6 +135,7 @@
           dialog.ariaLabel = title.textContent;
         }
         dialog.classList.toggle("large", !!doc.querySelector("#ticket"));
+        dialog.classList.toggle("detail", !!doc.querySelector("[data-ticket-detail]"));
         frame.style.height = "79dvh";
         const row = doc.querySelector(".mh02-row");
         if (row) {

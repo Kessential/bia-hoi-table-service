@@ -106,12 +106,11 @@
     for (const article of document.querySelectorAll("#board-rows article[data-line]")) {
       const changeable = ["CHO", "DANG_LAM"].includes(article.dataset.state) && article.querySelector("form[data-operation]");
       if (!changeable || article.querySelector(".mh21-open")) continue;
-      const link = document.createElement("a");
-      link.className = "btn btn-outline-dark mh21-open";
-      link.href = `?line=${article.dataset.line}#mh21`;
-      link.dataset.change = article.dataset.line;
-      link.textContent = "Hủy hoặc đổi món";
-      article.append(link);
+      const trigger = article.querySelector("button:has(+ dialog.popup)");
+      if (!trigger) continue;
+      trigger.removeAttribute("onclick");
+      trigger.classList.add("mh21-open");
+      trigger.dataset.change = article.dataset.line;
     }
   }
 

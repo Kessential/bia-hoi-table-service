@@ -13,8 +13,8 @@
 {% if line.trang_thai == 'CHO' or line.trang_thai == 'DANG_LAM' %}<label>Số lượng hủy <input type="number" name="quantity" required min="1" max="{{ line.so_luong }}" value="{{ line.so_luong }}"></label>
 <label>Lý do <input required maxlength="255" name="reason"></label>
 <label>Món dự kiến đổi <select name="dish"><option value="">Chọn khi đổi món</option>{% for d in dishes %}<option value="{{ d.pk }}" {% if d.het_mon %}disabled{% endif %}>{{ d.ten_mon }}</option>{% endfor %}</select></label>
-<button name="action" value="cancel">{% if line.trang_thai == 'CHO' %}Hủy ngay{% else %}Xin duyệt hủy{% endif %}</button><button name="action" value="exchange">Đổi món</button>
+<div class="dialog-actions"><button type="button" class="btn btn-outline-dark" onclick="this.closest('dialog').close()">Hủy</button><button name="action" value="cancel">{% if line.trang_thai == 'CHO' %}Hủy ngay{% else %}Xin duyệt hủy{% endif %}</button><button name="action" value="exchange">Đổi món</button></div>
 {% elif line.trang_thai == 'XONG' or line.trang_thai == 'DA_PHUC_VU' %}
 
-<input type="hidden" name="quantity" value="{{ line.so_luong }}"><label>Lỗi do nhà hàng <input name="reason" maxlength="255" required></label><button name="action" value="free">Đề nghị miễn phí</button>
+<input type="hidden" name="quantity" value="{{ line.so_luong }}"><label>Lỗi do nhà hàng <input name="reason" maxlength="255" required></label><div class="dialog-actions"><button type="button" class="btn btn-outline-dark" onclick="this.closest('dialog').close()">Hủy</button><button name="action" value="free">Đề nghị miễn phí</button></div>
 {% endif %}</form></dialog>{% endif %}{% endif %}</article>{% empty %}<p>Chưa có món.</p>{% endfor %}

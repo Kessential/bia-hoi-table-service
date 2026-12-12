@@ -7,7 +7,7 @@
   <h2>{{ code }} <a href="{% url 'service-board' items.0.ma_order_id %}">Order #{{ items.0.ma_order_id }} →</a></h2>
   {% for line in items %}
   <article><strong>{{ line.ma_mon.ten_mon }} × {{ line.so_luong }}</strong>
-    <p>Xong lúc {{ line.thoi_gian_hoan_tat|date:"H:i" }} · Chờ {{ line.thoi_gian_hoan_tat|timesince }}</p>
+    <p>{% if line.thoi_gian_hoan_tat %}Xong lúc {{ line.thoi_gian_hoan_tat|date:"H:i" }} · {% endif %}{{ line.wait_label }}</p>
     <form method="post" action="{% url 'line-action' line.ma_order_id line.pk %}" data-operation>{% csrf_token %}
       <input type="hidden" name="expected" value="XONG"><input type="hidden" name="original" value="{{ line.so_luong }}">
       <input type="hidden" name="quantity" value="{{ line.so_luong }}">

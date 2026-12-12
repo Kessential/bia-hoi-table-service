@@ -1,6 +1,6 @@
 {% load static %}
 <div id="board" data-user="{{ actor.pk }}" data-role="{{ actor.ma_vai_tro_id }}" data-order="{{ order_id|default:'' }}" data-url="{% if order_id %}{% url 'service-board' order_id %}{% else %}{{ request.path }}{% endif %}">
 <div hidden>{% csrf_token %}</div>
-<p id="connection" role="status"></p><p id="feedback" role="status"></p>
+{% if not status_in_header %}<p id="connection" role="status"></p>{% endif %}<p id="feedback" role="status"></p>
 <div id="board-rows">{% include "board_rows.html" %}</div></div>
 <script defer src="{% static 'board.js' %}"></script>

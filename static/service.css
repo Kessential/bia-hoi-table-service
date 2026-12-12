@@ -584,7 +584,7 @@ button.seg-item { cursor: pointer; }
 
 /* Form gọn: các ô xếp hàng, nút ở cuối */
 .form-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin: 0; }
-.form-row label { display: flex; flex-direction: column; gap: 6px; flex: 1 1 160px; margin: 0; }
+.panel .form-row label, .form-row label { display: flex; flex-direction: column; gap: 6px; flex: 1 1 160px; margin: 0; }
 .form-row .wide { flex-basis: 100%; }
 .form-row input { width: 100%; }
 
@@ -706,7 +706,8 @@ button.seg-item { cursor: pointer; }
 .panel-pair { display: flex; gap: 8px; }
 .panel-pair > * { flex: 1; }
 .open-form { display: flex; align-items: flex-end; gap: 8px; margin: 0; }
-.open-form label { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.panel .open-form label { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.open-form input, .open-form .btn { height: var(--h-ctl); }
 .open-form input { width: 84px; font-size: 15px; padding: 0 12px; }
 .open-form .btn { flex: 1; }
 .panel-more { border-top: 1px solid var(--line-soft); padding-top: 4px; }

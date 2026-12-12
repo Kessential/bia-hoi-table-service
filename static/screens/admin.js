@@ -7,18 +7,15 @@
     event.preventDefault();
     const dialog = document.createElement("dialog");
     dialog.className = "popup";
-    dialog.innerHTML = '<h2>Xác nhận thao tác</h2><p></p><button class="btn btn-outline-dark">Quay lại</button> <button class="btn btn-danger">Xác nhận</button>';
+    dialog.innerHTML = '<button class="btn dismiss" aria-label="Đóng">×</button><h2>Xác nhận thao tác</h2><p></p><div class="dialog-actions"><button class="btn btn-outline-dark">Hủy</button><button class="btn btn-danger">Xác nhận</button></div>';
     dialog.querySelector("p").textContent = button.dataset.confirm;
-    dialog.querySelector("button").onclick = () => dialog.close();
-    dialog.lastChild.onclick = () => {
+    for (const close of dialog.querySelectorAll("button:not(.btn-danger)")) {
+      close.onclick = () => dialog.close();
+    }
+    dialog.querySelector(".btn-danger").onclick = () => {
       dialog.close();
       button.form.requestSubmit(button);
     };
-    const close = dialog.querySelector("button");
-    close.className = "btn dismiss";
-    close.textContent = "×";
-    close.ariaLabel = "Đóng";
-    dialog.prepend(close);
     document.body.append(dialog);
     dialog.onclose = () => dialog.remove();
     dialog.showModal();
