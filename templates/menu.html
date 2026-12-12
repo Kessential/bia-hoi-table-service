@@ -127,7 +127,7 @@
       </div>
       {% if change.locked %}
         <p class="note"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg><span>{{ change.locked }}</span></p>
-        <div class="mh21-actions"><a class="btn btn-outline-dark" href="{{ request.path }}" data-mh21-close>Đóng</a></div>
+        <div class="mh21-actions"></div>
       {% else %}
         {% if change.approval %}
           <p class="note note-warn"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9L2.5 17.5A2 2 0 0 0 4.2 20.5h15.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span>Bếp đang làm món này nên yêu cầu cần quản lý duyệt. Món vẫn ở trạng thái Đang làm cho đến khi có quyết định.</span></p>
@@ -163,7 +163,6 @@
           <div class="mh21-sum2" data-sum2>Tiền món giảm {{ change.amount }} đ{% if change.approval %} sau khi được duyệt{% endif %}.</div>
         </div>
         <div class="mh21-actions">
-          <a class="btn btn-outline-dark" href="{{ request.path }}" data-mh21-close>Đóng</a>
           <button class="btn btn-dark btn-lg mh21-send">{% if change.approval %}Gửi quản lý duyệt{% else %}<span class="mh21-t-cancel">Hủy món</span><span class="mh21-t-swap">Hủy và đổi món</span>{% endif %}</button>
         </div>
       {% endif %}

@@ -28,11 +28,33 @@
       : "Nhập ngày, giờ và số người rồi chọn một bàn trống.";
   }
 
-  async function refresh() {
+  const hour = fields.gio_den;
+  const hint = ticket.querySelector("#hour-hint");
+  const guidance = hint.textContent;
+  function checkSchedule() {
     sync();
-    summary();
+    const outside = hour.validity.rangeUnderflow || hour.validity.rangeOverflow;
+    hint.classList.toggle("field-error", outside);
+    hint.classList.toggle("mh02-hint", !outside);
+    hint.textContent = outside ? "Giờ đến phải trong khoảng 10:00–22:30." : guidance;
+    if (outside) hour.setAttribute("aria-invalid", "true");
+    else hour.removeAttribute("aria-invalid");
+    if (when.value && !outside && fields.so_nguoi.validity.valid) return true;
+
+    ++version;
+    const current = panel();
+    current.removeAttribute("aria-busy");
+    current.querySelectorAll(":scope > :not(.mh02-tables-head, #availability)").forEach(el => el.remove());
+    current.querySelector(".mh02-hint").textContent = "Chọn ngày, giờ và số người hợp lệ để xem bàn trống.";
+    current.querySelector("#availability").textContent = "";
+    sum1.textContent = "Chưa chọn bàn.";
+    sum2.textContent = outside ? hint.textContent : "Nhập ngày, giờ và số người rồi chọn một bàn trống.";
+    return false;
+  }
+
+  async function refresh() {
+    if (!checkSchedule()) return;
     const revision = ++version;
-    if (!when.value || !fields.so_nguoi.value) return;
     const url = new URL(location.pathname, location.origin);
     url.searchParams.set("ngay_gio_den", when.value);
     url.searchParams.set("so_nguoi", fields.so_nguoi.value);
@@ -65,6 +87,7 @@
   }
 
   for (const name of ["ngay_den", "gio_den", "so_nguoi", "khu_vuc_mong_muon"]) {
+    fields[name].addEventListener("input", checkSchedule);
     fields[name].addEventListener("change", refresh);
   }
   document.addEventListener("change", e => {
@@ -72,4 +95,5 @@
   });
   ticket.addEventListener("submit", sync);
   sync();
+  if (hour.value && !hour.validity.valid) checkSchedule();
 })();

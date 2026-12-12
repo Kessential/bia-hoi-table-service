@@ -92,7 +92,7 @@
 /* Cột phải: hình thức thu */
 .mh30 .mh30-pay { flex: 1 1 300px; max-width: 340px; display: flex; flex-direction: column; gap: 12px; padding: 14px; }
 .mh30-pay h2 { font-size: 15px; }
-.mh30-pay form { display: flex; flex-direction: column; gap: 12px; margin: 0; }
+.mh30-pay form { display: flex; align-items: stretch; flex-direction: column; gap: 12px; margin: 0; }
 .mh30-methods { display: flex; }
 .mh30-methods .seg-item { flex: 1; justify-content: center; margin: 0; cursor: pointer; }
 .mh30-methods .seg-item input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }

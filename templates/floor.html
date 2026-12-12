@@ -53,9 +53,14 @@ function apply() {
     tile.hidden = !visible;
     if (visible) shown += 1;
   }
-  if (!tiles.some(tile => tile.dataset.table === selected)) {
-    selected = (tiles.find(tile => !tile.hidden) || tiles[0])?.dataset.table || "";
+  if (!tiles.some(tile => !tile.hidden && tile.dataset.table === selected)) {
+    selected = tiles.find(tile => !tile.hidden)?.dataset.table || "";
   }
+  const matches = tiles.filter(tile => !tile.hidden);
+  const page = Math.floor(matches.findIndex(tile => tile.dataset.table === selected) / 12);
+  matches.forEach((tile, index) => tile.hidden = Math.floor(index / 12) !== page);
+  const pages = grid.querySelector(".page-steps");
+  renderPages(pages, Math.ceil(matches.length / 12), page, i => select(matches[i * 12].dataset.table, false));
   for (const tile of tiles) tile.setAttribute("aria-pressed", String(tile.dataset.table === selected));
   for (const panel of grid.querySelectorAll("[data-panel]")) panel.hidden = panel.dataset.panel !== selected;
   for (const chip of grid.querySelectorAll("[data-filter]")) chip.setAttribute("aria-pressed", String(chip.dataset.filter === filter));
@@ -87,6 +92,8 @@ grid.addEventListener("click", e => {
   if (e.target.closest("[data-clear-filter]")) { filter = ""; search.value = ""; apply(); return; }
   const jump = e.target.closest("[data-select]");
   if (jump) {
+    filter = "";
+    search.value = "";
     select(jump.dataset.select, false);
     document.querySelector(`.tile[data-table="${jump.dataset.select}"]`)?.focus();
   }
@@ -95,11 +102,6 @@ grid.addEventListener("input", e => {
   if (e.target.form) e.target.form.dataset.edited = "1";
 });
 search.addEventListener("input", apply);
-document.querySelector("[data-ready-link]")?.addEventListener("click", e => {
-  e.preventDefault();
-  filter = "READY"; search.value = ""; apply();
-});
-
 function setOnline(online) {
   topbar.setNet(online, online ? "Trực tuyến" : "Đang kết nối lại…");
 }

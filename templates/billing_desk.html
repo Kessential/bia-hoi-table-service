@@ -2,14 +2,87 @@
 {% load static billing_ui %}
 {% block billing_main %}screen bl-main mh30{% endblock %}
 {% block billing_css %}{% if actor.ma_vai_tro_id == "QUAN_LY" %}<link rel="stylesheet" href="{% static 'screens/mh33.css' %}">{% endif %}{% endblock %}
+{% block bar_heading %}<h1 class="topbar-title">{% if request.resolver_match.url_name != "billing" %}Tra cứu{% elif actor.ma_vai_tro_id == "QUAN_LY" %}Duyệt thanh toán{% else %}Thanh toán{% endif %}</h1>{% endblock %}
 {% block content %}
 <span hidden id="live-state" data-role="{{ actor.ma_vai_tro_id }}">{% for o in orders %}o{{ o.pk }}{% for line in o.lines %}.{{ line.pk }}.{{ line.trang_thai }}{% endfor %}{% endfor %}{% for r in requests %}r{{ r.pk }}.{{ r.trang_thai }}{% endfor %}{% for b in bills %}b{{ b.pk }}.{{ b.trang_thai }}.{{ b.tong_tien }}{% endfor %}</span>
 <script src="{% static 'billing-live.js' %}" defer></script>
 <script src="{% static 'screens/billing-ui.js' %}" defer></script>
 
+{% if request.resolver_match.url_name != "billing" %}
+<div class="records">
+    <nav class="seg" aria-label="Tra cứu">
+      <a class="seg-item" href="{% url 'billing-requests' %}"{% if request.resolver_match.url_name == 'billing-requests' %} aria-current="page"{% endif %}>Yêu cầu và kết quả duyệt ({{ open_requests }})</a>
+      <a class="seg-item" href="{% url 'billing-history' %}"{% if request.resolver_match.url_name == 'billing-history' %} aria-current="page"{% endif %}>Lịch sử hóa đơn</a>
+    </nav>
+    <div class="record-filters">
+      <input type="search" placeholder="Tìm theo bàn, mã hoặc nội dung" aria-label="Tìm kiếm">
+      <select aria-label="Trạng thái"><option value="">Tất cả trạng thái</option></select>
+      <input type="date" aria-label="Ngày">
+    </div>
+    {% if request.resolver_match.url_name == "billing-requests" %}
+  <section class="panel mh30-reqs" aria-labelledby="req-title">
+    <h2 id="req-title">{% if actor.ma_vai_tro_id == "QUAN_LY" %}Kết quả duyệt{% else %}Yêu cầu và kết quả duyệt{% if open_requests %} <span class="chip chip-sm">{{ open_requests }} chờ duyệt</span>{% endif %}{% endif %}</h2>
+    {% for r in requests %}
+
+    <article class="mh30-req" data-status="{{ r.get_trang_thai_display }}" data-date="{{ r.thoi_gian_yeu_cau|date:'Y-m-d' }}">
+      <div class="mh30-req-head">
+        <strong>{{ r.get_loai_display }} · {{ r.ma_order.ma_ban_id }}</strong>
+        <span class="chip chip-sm{% if r.trang_thai == 'DA_DUYET' %} mon-XONG{% elif r.trang_thai == 'CHO_DUYET' %} mon-DANG_LAM{% endif %}">{{ r.get_trang_thai_display }}</span>
+        <button class="btn btn-outline-dark" onclick="this.parentElement.nextElementSibling.showModal()">Chi tiết</button>
+      </div>
+      <dialog class="popup"><button class="btn dismiss" aria-label="Đóng" onclick="this.parentElement.close()">×</button>
+      <h2>{{ r.get_loai_display }} · {{ r.ma_order.ma_ban_id }}</h2>
+      <p>Yêu cầu #{{ r.pk }} · {{ r.thoi_gian_yeu_cau|date:"d/m/Y H:i" }} · {{ r.get_trang_thai_display }}</p>
+      <p>{{ r.nguoi_yeu_cau.ho_ten }} · {{ r.ly_do }}</p>
+      {% if r.tien_giam_de_xuat %}<p>Đề xuất giảm {{ r.tien_giam_de_xuat|vnd }} đ</p>{% endif %}
+      <p>{{ r.ly_do_quyet_dinh|default:"" }}</p></dialog>
+      <p class="mh30-req-meta">#{{ r.pk }} · Order #{{ r.ma_order_id }}{% if r.outstanding %} · Còn phải thu {{ r.outstanding|vnd }} đ{% endif %}{% if r.ma_hoa_don_id %} · HĐ #{{ r.ma_hoa_don_id }} · Tổng {{ r.ma_hoa_don.tong_tien|vnd }} đ{% endif %}</p>
+      <p class="mh30-req-text">{{ r.nguoi_yeu_cau.ho_ten }}: {{ r.ly_do }}{% if r.tien_giam_de_xuat %} · Giảm đề xuất {{ r.tien_giam_de_xuat|vnd }} đ trên {{ r.ma_hoa_don.tien_mon|vnd }} đ tiền món{% endif %}</p>
+      {% if r.trang_thai == 'CHO_DUYET' %}
+        {% if actor.ma_vai_tro_id == "QUAN_LY" %}<a href="{% url 'billing' %}?review={{ r.pk }}">Mở yêu cầu để duyệt</a>{% endif %}
+        <ul class="mh30-req-lines">{% for row in r.lines %}<li>{{ row.ma_mon.ten_mon }} × {{ row.so_luong }} · {{ row.get_trang_thai_display }}</li>{% empty %}<li>Order chưa có dòng món.</li>{% endfor %}</ul>
+        {% if r.loai == "GIAM_GIA" and actor.pk == r.nguoi_yeu_cau_id %}
+        <form method="post" action="{% url 'billing-decision' r.pk 'withdraw' %}" class="form-row mh30-decide">{% csrf_token %}
+          <label class="wide">Lý do rút<input required name="reason" maxlength="255" autocomplete="off"></label>
+          <button class="btn btn-outline-dark">Rút yêu cầu</button>
+        </form>
+        {% endif %}
+      {% else %}
+        <p class="mh30-req-meta">{{ r.ly_do_quyet_dinh }} · {{ r.thoi_gian_duyet|date:"H:i d/m/Y" }}</p>
+      {% endif %}
+    </article>
+    {% empty %}
+    <p class="mh30-empty">Chưa có yêu cầu.</p>
+    {% endfor %}
+
+  </section>
+
+  {% else %}<section class="panel mh30-history" aria-labelledby="history-title">
+    <h2 id="history-title">Lịch sử hóa đơn</h2>
+    <ul>
+      {% for b in bills %}
+      <li data-status="{{ b.get_trang_thai_display }}" data-date="{{ b.thoi_gian_tt|default:b.ma_order.thoi_gian_mo|date:'Y-m-d' }}"><span>{{ b.thoi_gian_tt|default:b.ma_order.thoi_gian_mo|date:"d/m/Y H:i" }}</span>{% if actor.ma_vai_tro_id == "THU_NGAN" %}<a href="{% url 'bill' b.pk %}">HĐ #{{ b.pk }}</a>{% else %}<span>HĐ #{{ b.pk }}</span>{% endif %}<span>{{ b.ma_order.ma_ban_id }} · {{ b.get_trang_thai_display }}</span><strong>{{ b.tong_tien|vnd }} đ</strong>
+        <button class="btn btn-outline-dark" onclick="this.nextElementSibling.showModal()">Chi tiết</button>
+        <dialog class="popup">
+          <button class="btn dismiss" aria-label="Đóng" onclick="this.parentElement.close()">×</button>
+          <h2>Hóa đơn #{{ b.pk }} · {{ b.ma_order.ma_ban_id }}</h2>
+          <p>Order #{{ b.ma_order_id }} · {{ b.get_trang_thai_display }}</p>
+          <p>Tiền món {{ b.tien_mon|vnd }} đ · Giảm giá {{ b.giam_gia|vnd }} đ</p>
+          <p>Phí phục vụ {{ b.phi_phuc_vu|vnd }} đ · VAT {{ b.vat|vnd }} đ</p>
+          <p><strong>Tổng cộng {{ b.tong_tien|vnd }} đ</strong></p>
+          {% if actor.ma_vai_tro_id == "THU_NGAN" %}<a href="{% url 'bill' b.pk %}">Mở hóa đơn</a>{% endif %}
+        </dialog>
+      </li>
+      {% empty %}<li>Chưa có hóa đơn.</li>{% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+  <nav class="page-steps" aria-label="Trang kết quả"></nav>
+</div>
+{% else %}
 {% if actor.ma_vai_tro_id == "THU_NGAN" %}
 <div class="mh30-cols">
-  {% include "billing_queue.html" with queue=orders current=selected.pk %}
+  {% if orders %}{% include "billing_queue.html" with queue=orders current=selected.pk %}{% endif %}
 
   {% if selected %}
   <section class="panel mh30-bill" aria-labelledby="order-title">
@@ -24,7 +97,9 @@
         {% empty %}<tr><td colspan="3">Order chưa có dòng món.</td></tr>{% endfor %}
       </tbody>
     </table>
-    {% if selected.billable %}
+    {% if selected.price_error %}
+    <p role="alert">{{ selected.price_error }} Chọn Quay lại phục vụ để xử lý.</p>
+    {% elif selected.billable %}
     <div class="mh30-totals">
       <div class="mh30-grand"><strong>Tạm tính dự kiến</strong><strong>{{ selected.amount|vnd }} đ</strong></div>
       <p class="mh30-hint">Gồm phí phục vụ 5% và VAT 8% trên các món đã phục vụ.</p>
@@ -35,10 +110,10 @@
         <a class="btn btn-dark btn-lg" href="{% url 'bill' selected.draft.pk %}">Mở tạm tính</a>
       {% elif selected.billable and not selected.blocked %}
         <form method="post" action="{% url 'billing-order' selected.pk 'draft' %}">{% csrf_token %}<button class="btn btn-dark btn-lg">Lập tạm tính</button></form>
-      {% elif selected.blocked %}
+      {% elif selected.blocked and not selected.price_error %}
         <button type="button" class="btn btn-lg btn-locked" aria-disabled="true" aria-describedby="draft-why">Lập tạm tính</button>
         <span class="why" id="draft-why"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg>Còn {{ selected.unserved|length }} món chưa phục vụ: {% for r in selected.unserved %}{{ r.ma_mon.ten_mon }}{% if not forloop.last %}, {% endif %}{% endfor %}. Phục vụ xong hoặc trả bàn về phục vụ.</span>
-      {% else %}
+      {% elif not selected.price_error %}
         <span class="why">Bàn không có món tính tiền. Gửi đề nghị đóng không thu ở cột bên phải.</span>
       {% endif %}
     </div>
@@ -57,20 +132,24 @@
     <form method="post" action="{% url 'billing-order' selected.pk 'resume' %}">{% csrf_token %}<button class="btn btn-outline-dark btn-block">Quay lại phục vụ</button></form>
   </section>
   {% else %}
-  <section class="panel mh30-bill mh30-none">
-    <h2>Chưa có bàn chờ thanh toán</h2>
-    <p class="mh30-hint">Bàn sẽ hiện ở cột bên trái khi phục vụ yêu cầu thanh toán.</p>
+  <section class="empty-desk">
+    <h2>Không có bàn chờ thanh toán</h2>
+    <p>Bàn mới sẽ xuất hiện khi phục vụ gửi yêu cầu thanh toán.</p>
+    <a class="btn btn-outline-dark" href="{% url 'billing-history' %}">Xem lịch sử</a>
   </section>
   {% endif %}
 </div>
 {% else %}
 <div class="mh30-cols">
-  <section class="panel mh30-revenue" aria-label="Doanh thu">
-    <span class="mh30-cap">Doanh thu từ hóa đơn hiệu lực</span>
-    <strong>{{ revenue|vnd }} đ</strong>
-    <a href="{% url 'revenue' %}">Thống kê doanh thu theo kỳ</a>
-  </section>
-
+  <aside class="review-list">
+    <h2>Chờ duyệt · {{ review|length }}</h2>
+    {% for r in review %}
+    <button class="btn review-card" data-review="rq-{{ r.pk }}">
+      <span><strong>{{ r.ma_order.ma_ban_id }}</strong><span class="chip chip-sm">{{ r.get_loai_display }}</span></span>
+      <span>{% if r.tien_giam_de_xuat %}{{ r.tien_giam_de_xuat|vnd }} đ{% elif r.ma_hoa_don_id %}{{ r.ma_hoa_don.tong_tien|vnd }} đ{% else %}{{ r.outstanding|default:0|vnd }} đ{% endif %}<small>{{ r.thoi_gian_yeu_cau|date:"H:i" }}</small></span>
+    </button>
+    {% endfor %}
+  </aside>
   <section class="panel mh33" aria-labelledby="mh33-title" aria-describedby="mh33-meta">
     <div class="mh33-head">
       <h2 id="mh33-title">Duyệt ngoại lệ thanh toán</h2>
@@ -96,7 +175,7 @@
         <div><dt>Chuyển khoản VietQR</dt><dd>{{ r.ma_hoa_don.chuyen_khoan|default:0|vnd }} đ</dd></div>
         <div><dt>Thời gian thu</dt><dd>{{ r.ma_hoa_don.thoi_gian_tt|date:"H:i" }}</dd></div>
         {% else %}
-        <div><dt>{% if r.loai == "BO_VE" %}Còn phải thu{% else %}Tiền phải thu{% endif %}</dt><dd>{% if r.outstanding %}{{ r.outstanding|vnd }}{% elif r.ma_hoa_don_id %}{{ r.ma_hoa_don.tong_tien|vnd }}{% else %}0{% endif %} đ</dd></div>
+        <div><dt>{% if r.loai == "BO_VE" %}Còn phải thu{% else %}Tiền phải thu{% endif %}</dt><dd>{% if r.price_error %}{{ r.price_error }}{% elif r.outstanding %}{{ r.outstanding|vnd }}{% elif r.ma_hoa_don_id %}{{ r.ma_hoa_don.tong_tien|vnd }}{% else %}0{% endif %} đ</dd></div>
         <div><dt>Số khách</dt><dd>{{ r.ma_order.so_khach }}</dd></div>
         <div><dt>Dòng món</dt><dd>{{ r.lines|length }}</dd></div>
         <div><dt>Mở bàn lúc</dt><dd>{{ r.ma_order.thoi_gian_mo|date:"H:i" }}</dd></div>
@@ -133,44 +212,5 @@
 <script src="{% static 'screens/mh33.js' %}" defer></script>
 {% endif %}
 
-<div class="mh30-lower">
-  <section class="panel mh30-reqs" aria-labelledby="req-title">
-    <h2 id="req-title">{% if actor.ma_vai_tro_id == "QUAN_LY" %}Kết quả duyệt{% else %}Yêu cầu và kết quả duyệt{% if open_requests %} <span class="chip chip-sm">{{ open_requests }} chờ duyệt</span>{% endif %}{% endif %}</h2>
-    {% for r in requests %}
-    {% if actor.ma_vai_tro_id != "QUAN_LY" or r.trang_thai != "CHO_DUYET" %}
-    <article class="mh30-req">
-      <div class="mh30-req-head">
-        <strong>{{ r.get_loai_display }} · {{ r.ma_order.ma_ban_id }}</strong>
-        <span class="chip chip-sm{% if r.trang_thai == 'DA_DUYET' %} mon-XONG{% elif r.trang_thai == 'CHO_DUYET' %} mon-DANG_LAM{% endif %}">{{ r.get_trang_thai_display }}</span>
-      </div>
-      <p class="mh30-req-meta">#{{ r.pk }} · Order #{{ r.ma_order_id }}{% if r.outstanding %} · Còn phải thu {{ r.outstanding|vnd }} đ{% endif %}{% if r.ma_hoa_don_id %} · HĐ #{{ r.ma_hoa_don_id }} · Tổng {{ r.ma_hoa_don.tong_tien|vnd }} đ{% endif %}</p>
-      <p class="mh30-req-text">{{ r.nguoi_yeu_cau.ho_ten }}: {{ r.ly_do }}{% if r.tien_giam_de_xuat %} · Giảm đề xuất {{ r.tien_giam_de_xuat|vnd }} đ trên {{ r.ma_hoa_don.tien_mon|vnd }} đ tiền món{% endif %}</p>
-      {% if r.trang_thai == 'CHO_DUYET' %}
-        <ul class="mh30-req-lines">{% for row in r.lines %}<li>{{ row.ma_mon.ten_mon }} × {{ row.so_luong }} · {{ row.get_trang_thai_display }}</li>{% empty %}<li>Order chưa có dòng món.</li>{% endfor %}</ul>
-        {% if r.loai == "GIAM_GIA" and actor.pk == r.nguoi_yeu_cau_id %}
-        <form method="post" action="{% url 'billing-decision' r.pk 'withdraw' %}" class="form-row mh30-decide">{% csrf_token %}
-          <label class="wide">Lý do rút<input required name="reason" maxlength="255" autocomplete="off"></label>
-          <button class="btn btn-outline-dark">Rút yêu cầu</button>
-        </form>
-        {% endif %}
-      {% else %}
-        <p class="mh30-req-meta">{{ r.ly_do_quyet_dinh }} · {{ r.thoi_gian_duyet|date:"H:i d/m/Y" }}</p>
-      {% endif %}
-    </article>
-    {% endif %}
-    {% empty %}
-    <p class="mh30-empty">Chưa có yêu cầu.</p>
-    {% endfor %}
-    {% if requests and actor.ma_vai_tro_id == "QUAN_LY" and not decided %}<p class="mh30-empty">Chưa có quyết định nào.</p>{% endif %}
-  </section>
-
-  <section class="panel mh30-history" aria-labelledby="history-title">
-    <h2 id="history-title">Lịch sử hóa đơn</h2>
-    <ul>
-      {% for b in bills %}
-      <li>{% if actor.ma_vai_tro_id == "THU_NGAN" %}<a href="{% url 'bill' b.pk %}">HĐ #{{ b.pk }}</a>{% else %}<span>HĐ #{{ b.pk }}</span>{% endif %}<span>{{ b.ma_order.ma_ban_id }} · {{ b.get_trang_thai_display }}</span><strong>{{ b.tong_tien|vnd }} đ</strong></li>
-      {% empty %}<li>Chưa có hóa đơn.</li>{% endfor %}
-    </ul>
-  </section>
-</div>
+{% endif %}
 {% endblock %}

@@ -31,7 +31,8 @@ def board_context(actor, order_id=None, filters=None):
                                              "ma_order", "nguoi_gui").order_by("-ma_yeu_cau_id")
     closed = False
     if order_id:
-        closed = get_object_or_404(Order, pk=order_id).trang_thai != "DANG_MO"
+        order = get_object_or_404(Order, pk=order_id)
+        closed = order.trang_thai != "DANG_MO"
         lines = ChiTietOrder.objects.select_related("ma_order", "ma_mon").filter(ma_order_id=order_id).order_by("pk")
         ops = ops.filter(ma_order_id=order_id)
     if role == "QUAN_LY":
@@ -70,7 +71,15 @@ def board_context(actor, order_id=None, filters=None):
     # MH20: ba cột Chờ / Đang làm / Xong; dòng đã kết thúc gom riêng.
     lanes = [(key, labels[key], groups[key]) for key in ("CHO", "DANG_LAM", "XONG")]
     settled = [line for key in ("DA_PHUC_VU", "MIEN_PHI", "DA_HUY", "HET_MON") for line in groups[key]]
-    return dict(actor=actor, order_id=order_id, closed=closed, history=history,
+    if role == "BEP":
+        reports = {}
+        for event in NhatKyKiemToan.objects.filter(
+            thao_tac="BAO_HET", ma_doi_tuong__in=[str(l.ma_mon_id) for l in groups["DANG_LAM"] if l.ma_mon.het_mon]
+        ).order_by("-pk"):
+            reports.setdefault(str(event.ma_doi_tuong), event)
+        for line in groups["DANG_LAM"]:
+            line.report = reports.get(str(line.ma_mon_id))
+    return dict(actor=actor, order_id=order_id, table=order.ma_ban_id if order_id else None, closed=closed, history=history,
                 groups=[(label, groups[key]) for key, label in State.choices if groups[key]],
                 lanes=lanes, settled=settled,
                 **(manager_context(history) if role == "QUAN_LY" and not order_id else {}),
@@ -127,6 +136,22 @@ def filter_tables():
     """Bàn cho bộ lọc: bỏ bàn ngừng sử dụng (UC27) trừ khi bàn đó còn món chờ hoặc đang làm."""
     busy = ChiTietOrder.objects.filter(trang_thai__in=["CHO", "DANG_LAM"]).values("ma_order__ma_ban_id")
     return Ban.objects.filter(Q(dang_su_dung=True) | Q(pk__in=busy)).order_by("pk")
+
+
+@login_required
+def delivery(request):
+    actor = require_role(request.user, "PHUC_VU")
+    lines = ChiTietOrder.objects.filter(
+        ma_order__trang_thai="DANG_MO", trang_thai="XONG"
+    ).select_related("ma_order", "ma_mon").order_by("thoi_gian_hoan_tat", "pk")
+    tables = {}
+    for line in lines:
+        tables.setdefault(line.ma_order.ma_ban_id, []).append(line)
+    template = "board_rows.html" if request.GET.get("fragment") else "delivery.html"
+    return render(request, template, {
+        "actor": actor, "delivery": True, "tables": tables, "ready_tables": len(tables),
+        "line_count": len(lines),
+    })
 
 
 @login_required
@@ -193,13 +218,19 @@ def slip(request, order_id, token):
         for row, ((dish, note), count) in zip(result["rows"], quantities.items()):
             if "line" in row:
                 row.update(name=names[dish], quantity=count, note=note)
-    table = result.get("table", batch.ma_order.ma_ban_id)
+    original = result.get("table", batch.ma_order.ma_ban_id)
+    current = batch.ma_order
+    while current.ma_order_gop_id:
+        current = current.ma_order_gop
+    table = current.ma_ban_id
     printer = settings.KITCHEN_PRINTER_URI
     message, status = "", 200
     if request.method == "POST":
         require_role(request.user, "PHUC_VU")
         title = f"Phiếu bếp dự phòng · Bàn {table} · Order #{order_id}"
-        content = [title, f"Mã gửi {token}"]
+        content = [title, f"Giao tại bàn {table} · Order chính #{current.pk}", f"Mã gửi {token}"]
+        if original != table:
+            content.append(f"Bàn ban đầu: {original}")
         content.extend(f"#{r['line']} · {r['name']} × {r['quantity']} · {r['note']}" for r in rows)
         content.append("Đối chiếu mã dòng trước khi chế biến.")
         try:
@@ -211,5 +242,5 @@ def slip(request, order_id, token):
             message, status = error.messages[0], 409
         except (OSError, HTTPException):
             message, status = "Mất phản hồi. Kiểm tra hàng đợi máy in trước khi in lại.", 503
-    return render(request, "slip.html", dict(batch=batch, rows=rows, table=table,
+    return render(request, "slip.html", dict(batch=batch, rows=rows, table=table, original=original, current=current,
                   printer=bool(printer), message=message), status=status)

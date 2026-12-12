@@ -11,14 +11,22 @@ from .models import NhanVien
 from .services import require_role
 
 
+HOME = {
+    "QUAN_LY": "revenue",
+    "LE_TAN": "calendar",
+    "PHUC_VU": "floor",
+    "BEP": "kitchen",
+    "THU_NGAN": "billing",
+}
+
+
 class Login(LoginView):
     template_name = "account.html"
     authentication_form = LoginForm
-    next_page = "/work/"
     redirect_field_name = None
 
     def get_success_url(self):
-        return self.next_page
+        return reverse(HOME[self.request.user.ma_vai_tro_id])
 
 
 class Change(PasswordChangeView):
@@ -26,10 +34,7 @@ class Change(PasswordChangeView):
     form_class = ChangeForm
 
     def get_success_url(self):
-        return (
-            reverse("role", kwargs={"role": self.request.user.ma_vai_tro_id})
-            + "?changed=1"
-        )
+        return reverse(HOME[self.request.user.ma_vai_tro_id]) + "?changed=1"
 
     @transaction.atomic
     def post(self, request, *args, **kwargs):
@@ -49,11 +54,8 @@ class Change(PasswordChangeView):
 @never_cache
 @login_required
 def work(request, role=None):
-    if role is None:
-        return redirect("role", role=request.user.ma_vai_tro_id)
-    actor = require_role(request.user, role)
-    request.session.modified = True
-    return render(request, "account.html", {"actor": actor})
+    actor = require_role(request.user, role or request.user.ma_vai_tro_id)
+    return redirect(HOME[actor.ma_vai_tro_id])
 
 
 # ---------------------------------------------------------------------------
@@ -77,7 +79,7 @@ def staff(request):
     actor = require_role(request.user, "QUAN_LY")
     source = request.POST if request.method == "POST" else request.GET
     key = source.get("staff", "")
-    picked = NhanVien.objects.select_related("ma_vai_tro").filter(pk=key).first() if key.isdigit() else None
+    picked = NhanVien.objects.select_related("ma_vai_tro").filter(pk=key).first() if len(key) <= 19 and key.isdecimal() else None
     q = request.GET.get("q", "").strip()
     new = request.GET.get("new") == "1"
     form = reset = None

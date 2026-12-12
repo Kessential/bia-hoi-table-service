@@ -6,12 +6,12 @@
 <header class="topbar mh01-top">
   <h1 class="topbar-title">Lịch đặt bàn</h1>
   <form class="mh01-day" aria-label="Chọn ngày">
-    <a class="mh01-step" href="?day={{ previous|date:'Y-m-d' }}" aria-label="Ngày trước"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    {% if previous %}<a class="mh01-step" href="?day={{ previous|date:'Y-m-d' }}" aria-label="Ngày trước"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>{% endif %}
     <label class="mh01-date">
       <span>{{ weekday }}, {{ day|date:"d/m/Y" }}</span>
       <input type="date" name="day" value="{{ day|date:'Y-m-d' }}" aria-label="Ngày xem lịch" data-day-pick>
     </label>
-    <a class="mh01-step" href="?day={{ next|date:'Y-m-d' }}" aria-label="Ngày sau"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+    {% if next %}<a class="mh01-step" href="?day={{ next|date:'Y-m-d' }}" aria-label="Ngày sau"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>{% endif %}
     {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
     <noscript><button class="btn btn-outline-dark">Xem lịch</button></noscript>
   </form>
@@ -31,6 +31,12 @@
 {% block main_class %}screen mh01{% endblock %}
 {% block content %}
 <section class="mh01-sched" aria-label="Lịch theo khung giờ">
+    <ul class="mh01-legend" aria-label="Chú giải">
+      <li><span class="sw rs-DA_XAC_NHAN"></span>Đã xác nhận</li>
+      <li><span class="sw rs-DA_CHECK_IN"></span>Đã check-in</li>
+      <li><span class="sw rs-KHONG_DEN"></span>Không đến</li>
+      <li><span class="sw rs-DA_HUY"></span>Đã hủy</li>
+    </ul>
   {% if grid %}
     <div class="sched-scroll" tabindex="0" role="region" aria-label="Lịch đặt bàn {{ day|date:'d/m/Y' }}, cuộn ngang để xem thêm giờ">
       <div class="sched" style="--q:{{ grid.quarters }};--h:{{ grid.halves }}">
@@ -53,12 +59,6 @@
         {% endfor %}
       </div>
     </div>
-    <ul class="mh01-legend" aria-label="Chú giải">
-      <li><span class="sw rs-DA_XAC_NHAN"></span>Đã xác nhận</li>
-      <li><span class="sw rs-DA_CHECK_IN"></span>Đã check-in</li>
-      <li><span class="sw rs-KHONG_DEN"></span>Không đến</li>
-      <li><span class="sw rs-DA_HUY"></span>Đã hủy</li>
-    </ul>
   {% else %}
     <div class="panel mh01-empty">
       <p>Chưa có phiếu đặt bàn nào trong {{ weekday|lower }}, {{ day|date:"d/m/Y" }}.</p>

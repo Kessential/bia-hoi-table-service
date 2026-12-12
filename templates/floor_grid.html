@@ -6,6 +6,8 @@
   {% endfor %}
 </div>
 
+{% if unavailable %}<div class="stock-warning mx-4" role="status"><strong>Bếp báo hết · Trao đổi với khách</strong>
+{% for row in unavailable %}<a class="ms-2" href="{% url 'menu-order' row.ma_order_id %}">{{ row.ma_order.ma_ban_id }} · {{ row.ma_mon.ten_mon }} × {{ row.so_luong }} (#{{ row.pk }})</a>{% endfor %}</div>{% endif %}
 <div class="floor-main">
   <section class="tiles" aria-label="Bàn{% if area %} {{ area }}{% endif %}">
     {% for table in tables %}
@@ -15,7 +17,7 @@
           {% if table.ready %}<span class="bell" aria-label="{{ table.ready }} món xong chờ giao"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg>{{ table.ready }}</span>{% endif %}
         </span>
         <span class="tile-label">{{ table.get_trang_thai_display }}</span>
-        <span class="tile-line">{% if table.order %}{{ table.order.so_khach }}/{{ table.so_cho }} khách · {{ table.minutes }}′{% else %}{{ table.so_cho }} chỗ{% endif %}</span>
+        <span class="tile-line">{% if table.order %}{{ table.order.so_khach }}/{{ table.capacity }} khách · {{ table.minutes }}′{% else %}{{ table.so_cho }} chỗ{% endif %}</span>
         <span class="tile-info">
           {% if table.ready %}{{ table.ready }} món xong chờ giao
           {% elif table.trang_thai == "TRONG" %}Sẵn sàng đón khách
@@ -32,6 +34,7 @@
     <p class="tiles-empty" data-empty{% if tables %} hidden{% endif %}>
       {% if tables %}Không có bàn nào khớp bộ lọc. <button type="button" class="linkish" data-clear-filter>Bỏ lọc</button>{% else %}Chưa có bàn trong khu vực này.{% endif %}
     </p>
+    <nav class="page-steps" aria-label="Trang sơ đồ bàn"></nav>
   </section>
 
   {% for table in tables %}
@@ -39,7 +42,7 @@
       <div class="table-panel-head">
         <div>
           <h2>{{ table.pk }}</h2>
-          <span>{{ table.ma_khu_vuc.ten_khu_vuc }} · {{ table.so_cho }} chỗ</span>
+          <span>{{ table.ma_khu_vuc.ten_khu_vuc }} · {% if table.members %}Cả nhóm {% endif %}{{ table.capacity }} chỗ</span>
         </div>
         {% if table.ready %}<span class="chip st-READY">Có món chờ giao</span>{% else %}<span class="chip st-{{ table.trang_thai }}">{{ table.get_trang_thai_display }}</span>{% endif %}
       </div>
@@ -100,7 +103,7 @@
         {% endif %}
       </div>
 
-      {% if waiter and table.order_id and table.trang_thai == "CO_KHACH" %}
+      {% if waiter and table.order_id and not table.has_lines and table.trang_thai == "CO_KHACH" %}
         <details class="panel-more" data-more="close">
           <summary>Đóng order chưa gọi món</summary>
           <form method="post" action="{% url 'billing-order' table.order_id 'close' %}">

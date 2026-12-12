@@ -1,6 +1,7 @@
 from django import forms
 
 from apps.tables.models import Ban, KhuVuc
+from .services import within_opening_hours
 
 
 class TableChoice(forms.ModelChoiceField):
@@ -12,6 +13,12 @@ class Schedule(forms.Form):
     ngay_gio_den = forms.DateTimeField(label="Giờ hẹn", widget=forms.DateTimeInput(
         format="%Y-%m-%dT%H:%M", attrs={"type": "datetime-local"}))
     so_nguoi = forms.IntegerField(label="Số người", min_value=1, max_value=2147483647)
+
+    def clean_ngay_gio_den(self):
+        when = self.cleaned_data["ngay_gio_den"]
+        if not within_opening_hours(when):
+            raise forms.ValidationError("Giờ đến phải trong khoảng 10:00–22:30.")
+        return when
 
 
 class Availability(Schedule):

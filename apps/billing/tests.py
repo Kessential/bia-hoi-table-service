@@ -32,6 +32,21 @@ class DecisionTable(TestCase):
         ChiTietOrder.objects.filter(pk=pk).update(trang_thai=state, don_gia=1007000)
         return pk
 
+    def test_over_limit_order_does_not_block_other_tables(self):
+        key = self.line("DA_PHUC_VU")
+        ChiTietOrder.objects.filter(pk=key).update(don_gia=500_000_000_000, so_luong=2)
+        with self.assertRaises(ValidationError):
+            svc.queue(self.waiter, self.order.pk)
+        table = Ban.objects.get(pk=self.order.ma_ban_id)
+        self.assertEqual(table.trang_thai, "CO_KHACH")
+        # Dữ liệu đã vào hàng chờ trước khi có kiểm tra giới hạn.
+        table.trang_thai = "CHO_THANH_TOAN"
+        table.save()
+        self.client.force_login(self.cashier)
+        self.assertContains(self.client.get("/billing/"), "vượt giới hạn")
+        self.client.force_login(self.manager)
+        self.assertEqual(self.client.get("/billing/").status_code, 200)
+
     def draft(self):
         self.line("DA_PHUC_VU")
         svc.queue(self.waiter, self.order.pk)

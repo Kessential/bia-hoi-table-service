@@ -30,7 +30,7 @@ class Period(forms.Form):
 def revenue(request):
     require_role(request.user, "QUAN_LY")
     today = timezone.localdate()
-    period = Period(request.GET or {"start": today, "end": today})
+    period = Period(request.GET if "start" in request.GET or "end" in request.GET else {"start": today, "end": today})
     ctx = {
         "form": period,
         "week": today - timedelta(days=today.weekday()),

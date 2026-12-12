@@ -16,6 +16,7 @@
     if (role === "BEP") rows.inert = true;
   }
   async function refresh() {
+    if (rows.querySelector("dialog[open]")) return;
     changed = true;
     if (refreshing) return;
     refreshing = true;
@@ -26,18 +27,32 @@
         if (res.redirected || !res.ok) throw Error();
         const html = await res.text();
         const signature = html.replace(/name="csrfmiddlewaretoken" value="[^"]+"/g, "");
+        if (rows.querySelector("dialog[open]")) return;
         if (revision !== signature) {
           // Giữ các trường đang nhập nếu dữ liệu gốc của chính form đó vẫn còn hiệu lực.
           const oldForms = new Map([...rows.querySelectorAll("form")].map(f => [formKey(f), f]));
+          const scroll = [...rows.querySelectorAll(".mh20-lane, .mh20-more, .service-lane")].map(el => el.scrollTop);
+          const served = rows.querySelector(".served")?.open;
           rows.innerHTML = html;
+          if (served && rows.querySelector(".served")) rows.querySelector(".served").open = true;
+          rows.querySelectorAll(".mh20-lane, .mh20-more, .service-lane").forEach((el, i) => {
+            el.scrollTop = scroll[i] || 0;
+          });
           for (const form of rows.querySelectorAll("form")) {
             const old = oldForms.get(formKey(form));
             if (!old) continue;
             for (const input of form.querySelectorAll("input:not([type=hidden]), select")) {
-              const value = old.elements[input.name]?.value;
+              const oldInput = old.elements[input.name];
+              if (oldInput?.dataset?.touched) input.dataset.touched = "1";
+              const value = oldInput?.value;
               if (value === undefined) continue;
               if (!input.options || [...input.options].some(o => o.value === value && !o.disabled)) input.value = value;
             }
+          }
+          const deliveries = rows.querySelector("[data-deliveries]");
+          if (deliveries) {
+            document.querySelector("[data-ready-count]").textContent = deliveries.dataset.deliveries;
+            document.querySelector("[data-ready-badge]").hidden = deliveries.dataset.deliveries === "0";
           }
           revision = signature;
           document.dispatchEvent(new Event("stock-changed"));
@@ -71,6 +86,7 @@
         return;
       }
       const result = await res.json();
+      feedback.dataset.error = result.error ? "1" : "0";
       feedback.textContent = result.error || result.message || [...result.warnings,
         ...result.rows.map(r => r.line || r.existing).filter(Boolean).map(id => "Đã gửi dòng #" + id)].join(" ");
       if (result.code === "closed") {
@@ -90,6 +106,7 @@
     if (busy || (role === "BEP" && !ready)) return;
     if (localStorage.getItem(key)) { retry(); return; }
     const form = e.target;
+    form.closest("dialog")?.close();
     const fields = Object.fromEntries(new FormData(form));
     delete fields.csrfmiddlewaretoken;
     if (e.submitter?.name) fields[e.submitter.name] = e.submitter.value;

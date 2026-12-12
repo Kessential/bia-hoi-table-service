@@ -58,7 +58,9 @@ def queue(actor, order_id):
         order.trang_thai == "DANG_MO" and table.trang_thai in ("CO_KHACH", "CHO_THANH_TOAN"),
         "Bàn không còn phục vụ.",
     )
-    check(items(order)[0], "Order rỗng. Gửi đề nghị đóng không thu.")
+    rows, served = items(order)
+    check(rows, "Order rỗng. Gửi đề nghị đóng không thu.")
+    estimate_total(served)
     table.trang_thai = "CHO_THANH_TOAN"
     table.save(update_fields=["trang_thai"])
     notify(order.pk)
@@ -76,6 +78,12 @@ def price(bill, reduction):
     bill.vat = dong(base * Decimal(".08"))
     bill.tong_tien = base + bill.vat
     check(bill.tong_tien <= 999999999999, "Tổng tiền vượt giới hạn lưu chứng từ.")
+
+
+def estimate_total(served):
+    estimate = HoaDon(tien_mon=sum(row.don_gia * row.so_luong for row in served))
+    price(estimate, 0)
+    return estimate.tong_tien
 
 
 def snapshot(lines):

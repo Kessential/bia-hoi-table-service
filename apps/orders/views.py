@@ -60,8 +60,13 @@ def floor(request, error="", status=200):
         tables = tables.filter(ma_khu_vuc__ten_khu_vuc=area)
     open_orders = {order.ma_ban_id: order for order in Order.objects.filter(trang_thai="DANG_MO")}
     orders = {table_id: order.pk for table_id, order in open_orders.items()}
+    with_lines = set(ChiTietOrder.objects.filter(ma_order_id__in=orders.values())
+                     .values_list("ma_order_id", flat=True).distinct())
     ready = dict(ChiTietOrder.objects.filter(ma_order_id__in=orders.values(), trang_thai="XONG")
                  .values_list("ma_order_id").annotate(Count("pk")))
+    unavailable = ChiTietOrder.objects.filter(
+        ma_order_id__in=orders.values(), trang_thai="HET_MON"
+    ).select_related("ma_mon", "ma_order").order_by("pk") if actor.ma_vai_tro_id == MaVaiTro.PHUC_VU else []
     used = Order.objects.exclude(ma_phieu=None).values("ma_phieu")
     active = PhieuDat.objects.filter(
         trang_thai__in=["DA_XAC_NHAN", "DA_CHECK_IN"], ngay_gio_den__lte=timezone.now() + HOLD,
@@ -78,18 +83,22 @@ def floor(request, error="", status=200):
             latest.setdefault(req.ma_order.ma_ban_id,req)
     counts = dict.fromkeys(State.values, 0)
     members = {}
-    for member, head in Ban.objects.exclude(ma_ban_chinh=None).order_by("pk").values_list("pk", "ma_ban_chinh_id"):
+    capacity = {}
+    for member, head, seats in Ban.objects.exclude(ma_ban_chinh=None).order_by("pk").values_list("pk", "ma_ban_chinh_id", "so_cho"):
+        capacity[head] = capacity.get(head, 0) + seats
         members.setdefault(head, []).append(member)
     heads = set(members)
     now = timezone.now()
     for table in tables:
         table.group_head = table.pk in heads
+        table.capacity = table.so_cho + capacity.get(table.pk, 0)
         table.members = members.get(table.pk, [])
         table.order = open_orders.get(table.pk)
         table.minutes = int((now - table.order.thoi_gian_mo).total_seconds() // 60) if table.order else None
         table.held = held.get(table.pk)
         table.ticket = table.held if table.held and table.held.trang_thai == "DA_CHECK_IN" else None
         table.order_id = orders.get(table.pk)
+        table.has_lines = table.order_id in with_lines
         table.close_request = latest.get(table.pk)
         table.ready = ready.get(table.order_id, 0)
         table.can_open = table.trang_thai == State.TRONG or (
@@ -106,6 +115,7 @@ def floor(request, error="", status=200):
         "notice": request.session.pop("uc08_result", "") if not request.GET.get("fragment") else "",
         "tables": tables, "areas": areas, "area": area, "total": sum(sizes.values()),
         "counts": [(key, State(key).label, counts[key]) for key in FLOOR_LEGEND],
+        "unavailable": unavailable,
         "ready_tables": sum(1 for table in tables if table.ready),
         "waiter": actor.ma_vai_tro_id == MaVaiTro.PHUC_VU, "error": error,
     }, status=status)
@@ -150,7 +160,7 @@ def menu(request, order_id):
         # Hộp thoại hủy hoặc đổi món gửi thẳng khi không có JS; cùng service với bảng trực tiếp.
         form = Operation(request.POST)
         key = request.POST.get("line", "")
-        if (form.is_valid() and key.isdigit() and form.cleaned_data["action"] in ("cancel", "exchange")
+        if (form.is_valid() and len(key) <= 19 and key.isdecimal() and form.cleaned_data["action"] in ("cancel", "exchange")
                 and ChiTietOrder.objects.filter(pk=key, ma_order_id=order_id).exists()):
             data = form.cleaned_data
             token = str(data.pop("token"))
@@ -185,7 +195,7 @@ def menu(request, order_id):
         bill_lock = "Bàn không còn phục vụ."
     elif order.ma_ban.trang_thai == State.CHO_THANH_TOAN:
         bill_lock = "Đã gửi thu ngân, đang chờ thanh toán."
-    elif not any(line.amount or line.trang_thai == "MIEN_PHI" for line in ordered):
+    elif not ordered:
         bill_lock = "Chưa có món nào gửi bếp."
     key = request.POST.get("line") if request.method == "POST" else request.GET.get("line")
     change = change_context(context, ordered, dishes, key, change_error, change_values)

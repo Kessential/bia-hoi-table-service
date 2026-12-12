@@ -8,8 +8,11 @@
   <link rel="preload" href="{% static 'fonts/be-vietnam-pro-vietnamese-400-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'bootstrap.min.css' %}">
   <link rel="stylesheet" href="{% static 'service.css' %}">
+  <script src="{% static 'pager.js' %}"></script>
+  <script defer src="{% static 'workspace.js' %}"></script>
   {% block screen_css %}{% endblock %}
   <script src="{% static 'topbar.js' %}"></script>
+  <link rel="stylesheet" href="{% static 'workspace.css' %}">
 </head>
 <body class="{% block body_class %}workspace{% endblock %}">
   <a class="skip-link visually-hidden-focusable" href="#main-content">Đến nội dung chính</a>
@@ -18,6 +21,7 @@
     <div class="app-col">
       {% block topbar %}{% endblock %}
       <main id="main-content" class="{% block main_class %}work-main{% endblock %}" tabindex="-1">
+        {% if request.GET.changed == "1" %}<p class="feedback" role="status">Đã đổi mật khẩu.</p>{% endif %}
         {% block content %}{% endblock %}
       </main>
     </div>

@@ -77,11 +77,11 @@ def queue_orders():
         if order.draft:
             order.amount = order.draft.tong_tien
         else:
-            estimate = HoaDon(
-                tien_mon=sum(r.don_gia * r.so_luong for r in order.lines if r.trang_thai == "DA_PHUC_VU")
-            )
-            svc.price(estimate, 0)
-            order.amount = estimate.tong_tien
+            try:
+                order.amount = svc.estimate_total(r for r in order.lines if r.trang_thai == "DA_PHUC_VU")
+            except ValidationError as exc:
+                order.price_error = exc.messages[0]
+                order.blocked = True
     return orders
 
 
@@ -112,13 +112,10 @@ def desk(request):
     for req in requests:
         req.lines = lines[req.ma_order_id]
         if req.loai == "BO_VE" and not req.ma_hoa_don_id and req.trang_thai == "CHO_DUYET":
-            estimate = HoaDon(
-                tien_mon=sum(
-                    r.don_gia * r.so_luong for r in req.lines if r.trang_thai == "DA_PHUC_VU"
-                )
-            )
-            svc.price(estimate, 0)
-            req.outstanding = estimate.tong_tien
+            try:
+                req.outstanding = svc.estimate_total(r for r in req.lines if r.trang_thai == "DA_PHUC_VU")
+            except ValidationError as exc:
+                req.price_error = exc.messages[0]
         if req.loai == "GIAM_GIA" and req.ma_hoa_don_id and req.trang_thai == "CHO_DUYET":
             # Lưới số liệu khi duyệt giảm giá: tổng trước giảm và tổng nếu duyệt, tính như services.price.
             before, after = HoaDon(tien_mon=req.ma_hoa_don.tien_mon), HoaDon(
@@ -239,6 +236,18 @@ def bill(request, pk):
         ma_order=receipt.ma_order, trang_thai__in=["CHO", "DANG_LAM", "XONG"]
     ).select_related("ma_mon")
     pending = svc.payment_blockers(receipt.ma_order_id)
+    proposed = None
+    if receipt.trang_thai == "TAM_TINH":
+        for item in pending:
+            if item.loai == "GIAM_GIA" and item.ma_hoa_don_id == receipt.pk:
+                proposed = item
+                preview = HoaDon(tien_mon=receipt.tien_mon)
+                try:
+                    svc.price(preview, item.tien_giam_de_xuat or 0)
+                    proposed.after = preview.tong_tien
+                except ValidationError:
+                    proposed.after = None
+                break
     parts, error, split = [], "", ""
     payment = payment_form(initial={"expected": receipt.tong_tien})
     if request.method == "POST":
@@ -316,6 +325,7 @@ def bill(request, pk):
             "queue": queue_orders(),
             "blocked": blocked,
             "pending": pending,
+            "proposed": proposed,
             "qr_demo": not (settings.VIETQR_BANK_BIN or settings.VIETQR_ACCOUNT),
             "error": error,
         },

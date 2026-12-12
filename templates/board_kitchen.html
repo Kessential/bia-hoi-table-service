@@ -1,4 +1,5 @@
 {# Món cần làm cho bếp. Đoạn này được board.js tải lại qua ?fragment=1, nên mọi trạng thái giao diện phải dựng lại được từ HTML. #}
+{% if request.resolver_match.url_name != "kitchen-history" %}
 <div class="seg mh20-tabs" role="tablist" aria-label="Cột món">
   {% for key, label, lines in lanes %}<button type="button" class="seg-item" role="tab" aria-selected="false" aria-controls="lane-{{ key }}" data-lane-tab="{{ key }}">{{ label }} {{ lines|length }}</button>{% endfor %}
 </div>
@@ -30,19 +31,27 @@
         {% else %}<button class="btn btn-dark" name="action" value="finish" formnovalidate>Hoàn tất</button>{% endif %}
       </form>
       {% if key == 'DANG_LAM' %}
+      {% if line.ma_mon.het_mon %}
+      <div class="stock-warning"><strong>Đã hết món trên thực đơn</strong>
+        {% if line.report %}<p>{{ line.report.ly_do }} · {{ line.report.thoi_diem|date:"H:i" }}</p>{% endif %}
+        Phần đang làm giữ nguyên. <a href="{% url 'kitchen-history' %}">Tình trạng bán</a>
+      </div>
+      {% else %}
       <details class="mh20-out" data-keep="out-{{ line.pk }}">
-        <summary class="btn btn-outline-dark">Báo hết món này</summary>
+        <summary class="btn btn-outline-dark">Báo hết món</summary>
         <div class="mh20-out-body">
-          {% if line.ma_mon.het_mon %}
-          <p class="mh20-hint">Món này đã được báo hết. Mở bán lại ở mục Tình trạng bán.</p>
-          {% else %}
           <form method="post" action="{% url 'stock' line.ma_mon_id %}">{% csrf_token %}
             <label for="out-{{ line.pk }}">Lý do báo hết *</label>
             <input id="out-{{ line.pk }}" name="reason" required maxlength="255" autocomplete="off">
             <p class="mh20-hint">Các phần {{ line.ma_mon.ten_mon }} đang chờ sẽ chuyển sang Hết món. Phần đang làm giữ nguyên.</p>
             <button class="btn btn-dark" name="choice" value="out">Xác nhận hết món</button>
           </form>
-          {% endif %}
+        </div>
+      </details>
+      {% endif %}
+      <details class="mh20-out" data-keep="short-{{ line.pk }}">
+        <summary class="btn btn-outline-dark">Báo thiếu nguyên liệu</summary>
+        <div class="mh20-out-body">
           <form method="post" action="{% url 'line-action' line.ma_order_id line.pk %}" data-operation>{% csrf_token %}
             <input type="hidden" name="expected" value="{{ line.trang_thai }}"><input type="hidden" name="original" value="{{ line.so_luong }}">
             <label for="short-{{ line.pk }}">Chỉ thiếu nguyên liệu cho phần này</label>
@@ -61,8 +70,9 @@
   {% endfor %}
 </div>
 
+{% else %}
 <div class="mh20-extra">
-  <details class="panel mh20-more" data-keep="stock">
+  <details open class="panel mh20-more" data-keep="stock">
     <summary>Tình trạng bán và mở bán lại</summary>
     <ul class="mh20-list">
       {% for dish in dishes %}
@@ -76,14 +86,13 @@
       {% endfor %}
     </ul>
   </details>
-  {% if settled %}
-  <details class="panel mh20-more" data-keep="settled">
+  <details open class="panel mh20-more" data-keep="settled">
     <summary>Đã giao, hủy hoặc hết món ({{ settled|length }})</summary>
     <ul class="mh20-list">
       {% for line in settled %}
       <li data-line="{{ line.pk }}" data-state="{{ line.trang_thai }}"><span class="mh20-list-name">{{ line.ma_order.ma_ban_id }} · {{ line.ma_mon.ten_mon }} ×{{ line.so_luong }}</span><span class="chip chip-sm mon-{{ line.trang_thai }}">{{ line.get_trang_thai_display }}</span></li>
-      {% endfor %}
+      {% empty %}<li>Chưa có món đã xử lý.</li>{% endfor %}
     </ul>
   </details>
-  {% endif %}
 </div>
+{% endif %}

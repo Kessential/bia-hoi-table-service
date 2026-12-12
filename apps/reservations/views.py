@@ -6,6 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db.models import Q
 from django.http import JsonResponse
+from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
@@ -45,6 +46,7 @@ def schedule(day, tickets):
 
 
 @login_required
+@xframe_options_sameorigin
 def calendar(request):
     require_role(request.user, MaVaiTro.LE_TAN)
     query = request.GET.get("q", "").strip()
@@ -76,7 +78,8 @@ def calendar(request):
     request.session.modified = True
     return render(request, "calendar.html", {
         "q": query, "day": day, "weekday": WEEKDAYS[day.weekday()],
-        "previous": day - timedelta(days=1), "next": day + timedelta(days=1),
+        "previous": day - timedelta(days=1) if day > date.min else None,
+        "next": day + timedelta(days=1) if day < date.max else None,
         "today": timezone.localdate(), "grid": schedule(day, scheduled), "span": BLOCK,
         "tickets": scheduled, "upcoming": upcoming, "arrived": arrived, "processed": processed,
         "matches": matches, "selected": selected,
@@ -133,6 +136,7 @@ def when_parts(value):
 
 @login_required
 @require_http_methods(["GET", "POST"])
+@xframe_options_sameorigin
 def ticket(request, key=None, action="save"):
     actor = require_role(request.user, MaVaiTro.LE_TAN)
     obj = get_object_or_404(PhieuDat, pk=key) if key else None
@@ -156,6 +160,9 @@ def ticket(request, key=None, action="save"):
         ).exclude(pk__in=services.conflicts(values["ngay_gio_den"], key).values("ma_ban"))
         if values["khu_vuc"]:
             available = available.filter(ma_khu_vuc=values["khu_vuc"])
+    elif kind == forms.Ticket and "ngay_gio_den" in query:
+        # Khi sửa phiếu, không dùng lại giờ cũ để gợi ý bàn cho giờ mới không hợp lệ.
+        initial.update({key: query.get(key, "") for key in ("ngay_gio_den", "so_nguoi")})
     if kind == forms.Ticket and request.GET.get("choices"):
         if available is None:
             return JsonResponse({"error": "Kiểm tra giờ hẹn và số khách."}, status=400)
@@ -218,6 +225,7 @@ def ticket_panel(form, obj, key, areas):
 
 
 @login_required
+@xframe_options_sameorigin
 def detail(request, key):
     require_role(request.user, MaVaiTro.LE_TAN)
     return render(request, "ticket_detail.html", {"ticket": get_object_or_404(PhieuDat, pk=key)})

@@ -33,7 +33,7 @@
       {% for x, y in slots %}<div class="mh04-slot" style="grid-column:{{ x }};grid-row:{{ y }}" data-x="{{ x }}" data-y="{{ y }}" aria-hidden="true"></div>{% endfor %}
       {% for t in tables %}
         <a class="mh04-tb st-{{ t.trang_thai }}{% if not t.dang_su_dung %} off{% endif %}" href="?area={{ current.pk }}&amp;table={{ t.pk }}"
-           style="grid-column:{{ t.col }};grid-row:{{ t.row }}" data-table="{{ t.pk }}"
+           style="grid-column:{{ t.col }};grid-row:{{ t.row }}" data-table="{{ t.pk }}" data-x="{{ t.col }}" data-y="{{ t.row }}"
            {% if t.pk == picked.pk %}aria-current="true"{% endif %}
            aria-label="Bàn {{ t.pk }}, {{ t.so_cho }} chỗ, {% if t.dang_su_dung %}{{ t.label }}{% else %}ngừng sử dụng{% endif %}, hàng {{ t.row }} cột {{ t.col }}">
           <svg class="grip" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
@@ -42,10 +42,10 @@
         </a>
       {% endfor %}
     </div>
-    <p class="hint mh04-tip" data-drag-tip hidden><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>Kéo thả một bàn vào ô trống để đổi vị trí trên sơ đồ.</p>
+    <p class="hint mh04-tip" data-drag-tip hidden><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>Kéo vào ô trống để di chuyển hoặc thả lên bàn khác để đổi chỗ.</p>
     <noscript><p class="hint mh04-tip">Đổi vị trí bằng ô Hàng và Cột trong Sửa bàn.</p></noscript>
     <form method="post" data-move-form hidden>
-      {% csrf_token %}<input type="hidden" name="action" value="table-move"><input type="hidden" name="area" value="{{ current.pk }}">
+      {% csrf_token %}<input type="hidden" name="action" value="table-move"><input type="hidden" name="swap"><input type="hidden" name="area" value="{{ current.pk }}">
       <input type="hidden" name="ma_ban"><input type="hidden" name="vi_tri_x"><input type="hidden" name="vi_tri_y">
     </form>
   {% elif current %}

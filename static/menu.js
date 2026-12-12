@@ -258,7 +258,7 @@ function updateOrdered() {
   box.replaceChildren(...rows);
   document.querySelector("#ordered-empty").hidden = rows.length > 0;
   document.querySelector("#ordered-sum").textContent = dishes + " món · " + total.toLocaleString("vi") + " đ";
-  if (bill.dataset.lock === "Chưa có món nào gửi bếp." && dishes) bill.dataset.lock = "";
+  if (bill.dataset.lock === "Chưa có món nào gửi bếp." && rows.length) bill.dataset.lock = "";
   updateBill();
 }
 document.addEventListener("stock-changed", updateStock);

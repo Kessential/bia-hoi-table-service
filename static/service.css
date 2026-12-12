@@ -40,8 +40,8 @@
   --line: #E4E6EA;
   --line-soft: #EEF0F3;
   --field-line: #C5C9D1;
-  --soft: #EEF0F3;
-  --locked: #F1F2F4;
+  --soft: #E5E7EB;
+  --locked: #E5E7EB;
   --hover: #E9EBEE;
 
   --focus: #2457D6;
@@ -137,7 +137,21 @@ h3 { font-size: 1rem; }
 .app { display: flex; min-height: 100vh; min-height: 100svh; }
 .app-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 
+.rail-links {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-height: 0;
+  overflow-y: auto;
+  width: 100%;
+}
 .rail {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  z-index: 10;
   width: 80px;
   flex: none;
   display: flex;
@@ -148,6 +162,7 @@ h3 { font-size: 1rem; }
   background: var(--rail);
 }
 .rail-logo {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -200,6 +215,8 @@ h3 { font-size: 1rem; }
   font-size: 12px;
   font-weight: 600;
 }
+.rail-logout { flex: none; margin: 0; }
+.rail-logout button { background: transparent; border: 0; color: #fff; }
 .rail-me { position: relative; margin-top: auto; }
 .rail-me summary {
   display: flex;
@@ -229,7 +246,7 @@ h3 { font-size: 1rem; }
 }
 .rail-menu-name { margin: 0 0 4px; padding: 6px 12px 8px; border-bottom: 1px solid var(--line-soft); font-size: 13px; color: var(--ink-3); }
 .rail-menu-name strong { display: block; color: var(--ink); }
-.rail .rail-menu a, .rail .rail-menu button {
+.rail .rail-menu a {
   display: flex;
   align-items: center;
   width: 100%;
@@ -244,7 +261,7 @@ h3 { font-size: 1rem; }
   text-align: left;
   text-decoration: none;
 }
-.rail .rail-menu a:hover, .rail .rail-menu button:hover { background: var(--soft); color: var(--ink); }
+.rail .rail-menu a:hover { background: var(--soft); color: var(--ink); }
 
 .topbar {
   display: flex;
@@ -330,14 +347,14 @@ button { font-weight: 500; }
   cursor: not-allowed;
 }
 .btn-block { width: 100%; }
-button:not(.btn, .tile, .fil, .linkish, .seg-item, .icon-btn) {
+button:not(.btn, .tile, .fil, .linkish, .seg-item, .icon-btn, .rail-item) {
   padding: 0 12px;
   border: 1px solid var(--field-line);
   border-radius: var(--r-ctl);
   background: var(--surface);
   color: var(--ink);
 }
-button:not(.btn, .tile, .fil, .linkish, .seg-item, .icon-btn):hover { background: var(--soft); }
+button:not(.btn, .tile, .fil, .linkish, .seg-item, .icon-btn, .rail-item):hover { background: var(--soft); }
 button:disabled { cursor: not-allowed; }
 .linkish { min-height: var(--h-ctl); padding: 0 4px; border: 0; background: none; color: var(--link); font-weight: 500; }
 .linkish:hover { color: var(--link-hover); text-decoration: underline; }
@@ -713,8 +730,14 @@ button.seg-item { cursor: pointer; }
     justify-content: space-around;
     padding: 0;
   }
-  .rail-logo, .rail-me { display: none; }
-  .rail-item { flex: 1; width: auto; min-height: 60px; }
+  .rail { top: auto; padding-inline: 6px; }
+  .rail-links { flex: 1; flex-direction: row; gap: 0; overflow-x: auto; }
+  .rail-logo, .rail-logout span { display: none; }
+  .rail-logout button { min-width: 44px; min-height: 44px; }
+  .rail-links .rail-item { min-width: 74px; overflow-wrap: anywhere; }
+  .rail-me { flex: none; margin: 0; }
+  .rail-menu { left: auto; right: 0; bottom: calc(100% + 8px); }
+  .rail-item { flex: 1; min-width: 52px; width: auto; min-height: 60px; }
   .topbar { padding: 10px 16px; }
   .topbar-who .who-name { display: none; }
   .offline-banner { padding-inline: 16px; }
@@ -756,17 +779,6 @@ article p:last-child { margin-bottom: 0; }
   border-radius: var(--radius);
   color: var(--muted);
 }
-
-.work-home { max-width: 42rem; }
-.work-links { padding: 0; margin-bottom: 1.25rem; list-style: none; }
-.work-links a {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  border-bottom: 1px solid var(--line);
-  font-weight: 600;
-}
-.work-home-account { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
 
 #connection { font-size: .875rem; color: var(--muted); }
 #board section { margin-block: 1rem; }

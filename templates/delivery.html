@@ -1,0 +1,6 @@
+{% extends "service.html" %}
+{% block title %}Chờ giao{% endblock %}
+{% block topbar %}<header class="topbar"><h1 class="topbar-title">Chờ giao</h1>
+<a class="btn btn-outline-dark ms-auto" href="{% url 'floor' %}">Sơ đồ bàn</a></header>{% endblock %}
+{% block main_class %}screen delivery{% endblock %}
+{% block content %}{% include "live_board.html" %}{% endblock %}

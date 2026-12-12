@@ -18,6 +18,10 @@ HOLD = timedelta(minutes=30)
 GRACE = timedelta(minutes=15)
 
 
+def within_opening_hours(when):
+    return time(10) <= timezone.localtime(when).time() <= time(22, 30)
+
+
 def conflicts(when, exclude=None):
     return PhieuDat.objects.filter(
         trang_thai__in=[R.DA_XAC_NHAN, R.DA_CHECK_IN],
@@ -83,7 +87,7 @@ def save_ticket(actor, data, key=None):
         raise ValidationError("Thông tin khách phải khớp với khách đã trình diện.")
     if waiting and when != ticket.ngay_gio_den:
         raise ValidationError("Khách đã trình diện. Hãy giữ giờ hẹn khi xếp lại bàn.")
-    if (when < now and not waiting) or not time(10) <= timezone.localtime(when).time() <= time(22, 30):
+    if (when < now and not waiting) or not within_opening_hours(when):
         raise ValidationError("Chọn giờ hẹn sắp tới trong khoảng 10:00–22:30.")
     if not tables[destination].dang_su_dung:
         raise ValidationError("Bàn đã ngừng sử dụng. Hãy chọn bàn khác.")

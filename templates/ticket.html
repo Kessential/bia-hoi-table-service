@@ -39,10 +39,11 @@
       </label>
       <label>
         <span>Giờ đến <span class="req" aria-hidden="true">*</span></span>
-        <input type="time" name="gio_den" value="{{ hour }}" min="10:00" max="22:30" required{% if form.ngay_gio_den.errors %} aria-invalid="true" aria-describedby="err-when"{% endif %}>
+        <input type="time" name="gio_den" value="{{ hour }}" min="10:00" max="22:30" required aria-describedby="hour-hint{% if form.ngay_gio_den.errors %} err-when{% endif %}"{% if form.ngay_gio_den.errors %} aria-invalid="true"{% endif %}>
+        <span id="hour-hint" class="mh02-hint" aria-live="polite">Giờ mở cửa 10:00–22:30 hằng ngày.</span>
       </label>
       {% if form.ngay_gio_den.errors %}
-        <p class="field-error wide" id="err-when"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5M12 16.5h.01M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"/></svg>Nhập ngày và giờ đến. {{ form.ngay_gio_den.errors|join:" " }}</p>
+        <p class="field-error wide" id="err-when"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5M12 16.5h.01M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"/></svg>{{ form.ngay_gio_den.errors|join:" " }}</p>
       {% endif %}
       <label>
         <span>Số người <span class="req" aria-hidden="true">*</span></span>
@@ -154,7 +155,7 @@
       </div>
     {% endif %}
     {% if message %}
-      <p class="note" role="status">{{ message }}</p>
+      <p class="note" role="status" data-arrival>{{ message }}</p>
       <div class="mh02-actions"><span class="mh02-gap"></span><a class="btn btn-dark btn-lg" href="{% url 'calendar-ticket' ticket.pk %}">Xem phiếu</a></div>
     {% elif action == "cancel" %}
       <label>

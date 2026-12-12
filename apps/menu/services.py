@@ -21,10 +21,13 @@ def delete_block(dish):
     lines = ChiTietOrder.objects.filter(ma_mon=dish)
     open_tables = sorted(set(lines.filter(ma_order__trang_thai="DANG_MO")
                              .values_list("ma_order__ma_ban_id", flat=True)))
+    return deletion_reason(open_tables, lines.values("ma_order").distinct().count())
+
+
+def deletion_reason(open_tables, orders):
     if open_tables:
         return (f"Không xóa được vì món đang có trong order mở của {', '.join(open_tables)}. "
                 "Ngừng bán để chặn các lượt gọi sau.")
-    orders = lines.values("ma_order").distinct().count()
     if orders:
         return (f"Không xóa được vì món đã có trong {orders} order trước đây, cần giữ cho hóa đơn. "
                 "Ngừng bán để ẩn khỏi thực đơn gọi món.")

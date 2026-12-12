@@ -1,0 +1,20 @@
+{% for line in lines %}<article data-line="{{ line.pk }}" data-state="{{ line.trang_thai }}">
+<strong>{{ line.ma_mon.ten_mon }} × {{ line.so_luong }}</strong><p>Bàn {{ line.ma_order.ma_order_gop.ma_ban_id|default:line.ma_order.ma_ban_id }} · Order #{{ line.ma_order_id }} · Dòng #{{ line.pk }} · {{ line.thoi_gian_goi|date:"H:i" }}</p>
+{% if line.pending %}<p><strong>Chờ duyệt · {{ line.pending.ma_yeu_cau.get_loai_display }} {{ line.pending.data.quantity }}/{{ line.pending.data.original }}</strong> · Yêu cầu #{{ line.pending.ma_yeu_cau_id }}</p>{% endif %}
+<p>{{ line.ghi_chu|default:"" }} {{ line.get_trang_thai_display }}{% if line.ma_chi_tiet_cu_id %} · Thay dòng #{{ line.ma_chi_tiet_cu_id }}{% endif %}{% if line.trang_thai == 'MIEN_PHI' %} · 0 đ{% endif %}</p>
+{% if not closed %}
+{% if line.trang_thai == "XONG" %}<button type="submit" form="operation-{{ line.pk }}" class="btn btn-success" name="action" value="serve" formnovalidate>Xác nhận đã giao</button>{% endif %}
+{% if line.trang_thai == "CHO" or line.trang_thai == "DANG_LAM" or line.trang_thai == "XONG" or line.trang_thai == "DA_PHUC_VU" %}
+<button class="btn btn-outline-dark" type="button" onclick="this.nextElementSibling.showModal()">{% if line.trang_thai == "CHO" or line.trang_thai == "DANG_LAM" %}Hủy / đổi món{% else %}Đề nghị miễn phí{% endif %}</button>
+<dialog class="popup"><button class="btn dismiss" aria-label="Đóng" onclick="this.parentElement.close()">×</button>
+<h2>{{ line.ma_mon.ten_mon }} × {{ line.so_luong }}</h2>
+<form id="operation-{{ line.pk }}" method="post" action="{% url 'line-action' line.ma_order_id line.pk %}" data-operation>{% csrf_token %}
+<input type="hidden" name="expected" value="{{ line.trang_thai }}"><input type="hidden" name="original" value="{{ line.so_luong }}">
+{% if line.trang_thai == 'CHO' or line.trang_thai == 'DANG_LAM' %}<label>Số lượng hủy <input type="number" name="quantity" required min="1" max="{{ line.so_luong }}" value="{{ line.so_luong }}"></label>
+<label>Lý do <input required maxlength="255" name="reason"></label>
+<label>Món dự kiến đổi <select name="dish"><option value="">Chọn khi đổi món</option>{% for d in dishes %}<option value="{{ d.pk }}" {% if d.het_mon %}disabled{% endif %}>{{ d.ten_mon }}</option>{% endfor %}</select></label>
+<button name="action" value="cancel">{% if line.trang_thai == 'CHO' %}Hủy ngay{% else %}Xin duyệt hủy{% endif %}</button><button name="action" value="exchange">Đổi món</button>
+{% elif line.trang_thai == 'XONG' or line.trang_thai == 'DA_PHUC_VU' %}
+
+<input type="hidden" name="quantity" value="{{ line.so_luong }}"><label>Lỗi do nhà hàng <input name="reason" maxlength="255" required></label><button name="action" value="free">Đề nghị miễn phí</button>
+{% endif %}</form></dialog>{% endif %}{% endif %}</article>{% empty %}<p>Chưa có món.</p>{% endfor %}

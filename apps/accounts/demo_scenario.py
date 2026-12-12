@@ -18,8 +18,17 @@ from apps.reservations.services import cancel, check_in, reconcile
 from apps.tables.models import Ban, KhuVuc
 from apps.tables.services import change_tables
 
+# Mã lượt gửi bếp đánh dấu từng phần ca mẫu. Dùng UUID như các lượt thông thường.
+# URL phiếu bếp vẫn hỗ trợ mã cũ. Bản trước dùng chuỗi "ca-mau-…", làm MH11/MH22 lỗi 500.
+INITIAL_MARKER = "519b91a9-8f80-4c92-8b38-29f9783a5329"
+REVIEW_MARKER = "209c506f-b563-41f6-b784-3764c18adde0"
+LEGACY_MARKERS = {"ca-mau-D01-v1": INITIAL_MARKER, "ca-mau-D08-v2": REVIEW_MARKER}
+
 
 def seed_scenario():
+    # DB đã nạp bằng bản cũ: đổi mã sang UUID, giữ nguyên tiến độ thao tác.
+    for old, new in LEGACY_MARKERS.items():
+        LuotGuiBep.objects.filter(ma_gui=old).update(ma_gui=new)
     seed_initial_scenario()
     seed_review_scenario()
 
@@ -27,7 +36,7 @@ def seed_scenario():
 def seed_initial_scenario():
     # Lượt gửi bếp được lưu cả sau khi đóng order. Lệnh gọi giữ khóa seed
     # và một giao dịch chung, nên dấu này chỉ xuất hiện khi tạo đủ cả ca.
-    marker = "ca-mau-D01-v1"
+    marker = INITIAL_MARKER
     if LuotGuiBep.objects.filter(ma_gui=marker).exists():
         return
     keys = [f"D{i:02}" for i in range(1, 8)]
@@ -93,7 +102,7 @@ def seed_initial_scenario():
 
 
 def seed_review_scenario():
-    marker = "ca-mau-D08-v2"
+    marker = REVIEW_MARKER
     if LuotGuiBep.objects.filter(ma_gui=marker).exists():
         return
     area = KhuVuc.objects.get(ten_khu_vuc="Khu demo")

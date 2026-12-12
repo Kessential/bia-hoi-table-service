@@ -233,16 +233,29 @@ def save_table(actor, form):
 
 
 @transaction.atomic
-def move_table(actor, key, x, y):
-    """Kéo thả trên sơ đồ: đặt bàn vào ô (cột x, hàng y) còn trống của cùng khu."""
+def move_table(actor, key, x, y, *, swap=None):
+    """Kéo thả trên sơ đồ: đổi vị trí cùng khu, kiểm tra lại bàn đích dưới khóa."""
     actor = require_role(actor, "QUAN_LY")
     area_id = Ban.objects.values_list("ma_khu_vuc_id", flat=True).get(pk=key)
     locked = _lock_area(area_id, [key])
     table = locked[key]
     if table.ma_khu_vuc_id != area_id:
         raise ValidationError("Bàn vừa đổi khu vực. Tải lại trang.")
-    others = _settle(locked, area_id, key)
-    _free_cell(others, x, y, key)
+    spots = place([t for t in locked.values() if t.ma_khu_vuc_id == area_id])
+    target = next((k for k, pos in spots.items() if pos == (x, y) and k != key), None)
+    if target and not swap:
+        raise ValidationError(f"Ô hàng {y}, cột {x} đã có bàn {target}. Chọn ô trống khác.")
+    if (swap or None) != target:
+        raise ValidationError("Vị trí đã có bàn hoặc vừa thay đổi. Tải lại sơ đồ.")
+    if target:
+        # Giải phóng ô nguồn trong cùng giao dịch trước khi ghi bàn đích.
+        Ban.objects.filter(pk=key).update(vi_tri_x=None, vi_tri_y=None)
+        spots[target] = spots[key]
+        record_event(actor, "DOI_VI_TRI_BAN", "ban", target, f"Đổi chỗ với {key}")
+    for other, (col, row) in spots.items():
+        item = locked[other]
+        if other != key and (item.vi_tri_x, item.vi_tri_y) != (col, row):
+            Ban.objects.filter(pk=other).update(vi_tri_x=col, vi_tri_y=row)
     table.vi_tri_x, table.vi_tri_y = x, y
     table.save(update_fields=["vi_tri_x", "vi_tri_y"])
     record_event(actor, "DOI_VI_TRI_BAN", "ban", key, f"hàng {y} cột {x}")

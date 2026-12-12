@@ -123,7 +123,7 @@ def layout(request):
     if request.method == "POST":
         action = request.POST.get("action", "")
         table = Ban.objects.filter(pk=picked_key).first() if picked_key else None
-        area = KhuVuc.objects.filter(pk=area_key).first() if area_key.isdigit() else None
+        area = KhuVuc.objects.filter(pk=area_key).first() if len(area_key) <= 19 and area_key.isdecimal() else None
         try:
             if action == "table-save":
                 table_form = TableForm(request.POST, instance=table or Ban())
@@ -138,7 +138,7 @@ def layout(request):
                 if not move.is_valid():
                     raise ValidationError("Chọn ô trong sơ đồ để đổi vị trí.")
                 data = move.cleaned_data
-                saved = services.move_table(actor, data["ma_ban"], data["vi_tri_x"], data["vi_tri_y"])
+                saved = services.move_table(actor, data["ma_ban"], data["vi_tri_x"], data["vi_tri_y"], swap=request.POST.get("swap"))
                 request.session["admin_notice"] = f"Đã chuyển {saved.pk} tới hàng {saved.vi_tri_y}, cột {saved.vi_tri_x}."
                 return redirect(_admin_url(area=saved.ma_khu_vuc_id, table=saved.pk))
             elif action in ("table-off", "table-on") and table:

@@ -299,6 +299,16 @@ class TableAdmin(TestCase):
         self.client.post(self.URL, {"action": "table-on", "table": "B02"})
         self.assertTrue(Ban.objects.get(pk="B02").dang_su_dung)
 
+    def test_uc27_swap_rechecks_target_and_persists_both_positions(self):
+        data = {"action": "table-move", "ma_ban": "B02", "vi_tri_y": 1, "vi_tri_x": 1, "swap": "B01"}
+        self.assertEqual(self.client.post(self.URL, data).status_code, 302)
+        self.assertEqual(self.client.post(self.URL, data).status_code, 409)
+        self.assertEqual(Ban.objects.get(pk="B01").vi_tri_x, 2)
+        self.assertEqual(Ban.objects.get(pk="B02").vi_tri_x, 1)
+        data.update(vi_tri_x=2)
+        self.assertEqual(self.client.post(self.URL, data).status_code, 302)
+        self.assertEqual(Ban.objects.get(pk="B01").vi_tri_x, 1)
+
     def test_uc27_grid_cell_cannot_hold_two_tables(self):
         area = Ban.objects.get(pk="B01").ma_khu_vuc_id
         page = self.client.get(self.URL, {"area": area})

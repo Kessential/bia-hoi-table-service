@@ -1,34 +1,11 @@
 {% extends "service.html" %}
 {% load static %}
-{% block title %}{% if actor %}Khu vực làm việc{% elif form.old_password %}Đổi mật khẩu{% else %}Đăng nhập{% endif %} · Phục vụ bàn{% endblock %}
-{% block screen_css %}{% if not actor %}<link rel="stylesheet" href="{% static 'screens/mh40.css' %}">{% endif %}{% endblock %}
-{% block body_class %}{% if actor %}workspace{% else %}account-page{% endif %}{% endblock %}
-{% block header %}{% if actor %}{{ block.super }}{% endif %}{% endblock %}
-{% block main_class %}{% if actor %}work-main{% else %}account-main{% endif %}{% endblock %}
+{% block title %}{% if form.old_password %}Đổi mật khẩu{% else %}Đăng nhập{% endif %} · Phục vụ bàn{% endblock %}
+{% block screen_css %}<link rel="stylesheet" href="{% static 'screens/mh40.css' %}">{% endblock %}
+{% block body_class %}account-page{% endblock %}
+{% block header %}{% if request.user.is_authenticated %}{{ block.super }}{% endif %}{% endblock %}
+{% block main_class %}account-main{% endblock %}
 {% block content %}
-  {% if actor %}
-    <h1>{{ actor.ma_vai_tro.ten_vai_tro }}</h1>
-    {% if request.GET.changed %}<p class="feedback" role="status">Đã đổi mật khẩu.</p>{% endif %}
-    <div class="panel work-home">
-      <h2>Công việc</h2>
-      <ul class="work-links">
-        {% if actor.ma_vai_tro_id == "LE_TAN" %}<li><a href="{% url 'calendar' %}">Lịch đặt bàn</a></li>{% endif %}
-        {% if actor.ma_vai_tro_id == "LE_TAN" or actor.ma_vai_tro_id == "PHUC_VU" %}<li><a href="{% url 'floor' %}">Sơ đồ bàn</a></li>{% endif %}
-        {% if actor.ma_vai_tro_id == "BEP" %}<li><a href="{% url 'kitchen' %}">Danh sách bếp</a></li>{% endif %}
-        {% if actor.ma_vai_tro_id == "QUAN_LY" %}<li><a href="{% url 'approvals' %}">Duyệt yêu cầu về món</a></li>{% endif %}
-        {% if actor.ma_vai_tro_id == "THU_NGAN" or actor.ma_vai_tro_id == "QUAN_LY" %}
-          <li><a href="{% url 'billing' %}">Thanh toán</a></li>
-          <li><a href="{% url 'shifts' %}">Đối soát ca</a></li>
-        {% endif %}
-      </ul>
-      <div class="work-home-account">
-        <a href="{% url 'password' %}">Đổi mật khẩu</a>
-        <form method="post" action="{% url 'logout' %}">
-          {% csrf_token %}<button class="btn btn-outline-dark">Đăng xuất</button>
-        </form>
-      </div>
-    </div>
-  {% else %}
     <div class="panel mh40">
       <div class="mh40-brand">
         <span class="mh40-logo" aria-hidden="true">SV</span>
@@ -85,5 +62,4 @@
       });
     }
     </script>
-  {% endif %}
 {% endblock %}

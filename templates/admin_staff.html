@@ -59,7 +59,7 @@
       <form method="post">
         {% csrf_token %}<input type="hidden" name="staff" value="{{ picked.pk }}">
         {% if picked.trang_thai == "DA_KHOA" %}
-          <button class="btn btn-outline-dark" name="action" value="staff-unlock"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 9.6-2M5 11h14v10H5z"/></svg>Mở khóa tài khoản</button>
+          <button class="btn btn-outline-dark" name="action" value="staff-unlock" data-confirm="Mở khóa tài khoản {{ picked.ten_dang_nhap }}?"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 9.6-2M5 11h14v10H5z"/></svg>Mở khóa tài khoản</button>
         {% elif picked.is_self %}
           <button type="button" class="btn btn-outline-dark" aria-disabled="true" aria-describedby="lock-why"><svg class="icon icon-sm lock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg>Khóa tài khoản</button>
         {% else %}

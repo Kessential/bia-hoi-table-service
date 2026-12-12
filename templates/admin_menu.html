@@ -53,18 +53,33 @@
   </div>
   <div class="adm-scroll">
     <table class="adm-table mh03-table">
-      <thead><tr><th scope="col" class="c-code">Mã</th><th scope="col" class="c-name">Tên món</th><th scope="col" class="c-num">Giá (đ)</th><th scope="col">Bán hàng</th><th scope="col" class="c-end">Bếp báo</th></tr></thead>
+      <thead><tr><th scope="col" class="c-code">Mã</th><th scope="col" class="c-name">Tên món</th><th scope="col" class="c-num">Giá (đ)</th><th scope="col">Bán hàng</th><th scope="col" class="c-end">Bếp báo</th><th scope="col">Thao tác</th></tr></thead>
       <tbody>
         {% for d in dishes %}
           <tr{% if d.pk == picked.pk %} aria-selected="true"{% endif %}>
             <td class="c-code">{{ d.code }}</td>
-            <td class="c-name"><a class="row-link" href="?{% if q %}q={{ q|urlencode }}{% else %}cat={{ d.ma_danh_muc_id }}{% endif %}&amp;dish={{ d.pk }}"{% if d.pk == picked.pk %} aria-current="true"{% endif %}>{{ d.ten_mon }}</a>{% if q %}<span class="hint"> · {{ d.ma_danh_muc.ten_danh_muc }}</span>{% endif %}</td>
+            <td class="c-name"><a class="row-link" href="?{% if q %}q={{ q|urlencode }}{% else %}cat={{ d.ma_danh_muc_id }}{% endif %}&amp;dish={{ d.pk }}&amp;edit=dish#dish-form"{% if d.pk == picked.pk %} aria-current="true"{% endif %}>{{ d.ten_mon }}</a>{% if q %}<span class="hint"> · {{ d.ma_danh_muc.ten_danh_muc }}</span>{% endif %}</td>
             <td class="c-num">{{ d.don_gia|vnd }}</td>
             <td>{% if d.dang_ban %}<span class="chip chip-sm ok">Đang bán</span>{% else %}<span class="chip chip-sm off">Ngừng bán</span>{% endif %}</td>
             <td class="c-end">{% if d.het_mon %}<span class="chip chip-sm out">Hết món</span>{% else %}<span class="dim">Còn món</span>{% endif %}</td>
+            <td><div class="dish-actions">
+        <a class="btn btn-outline-dark" href="?cat={{ d.ma_danh_muc_id }}&amp;dish={{ d.pk }}&amp;edit=dish#dish-form"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg>Sửa</a>
+        <form method="post">
+          {% csrf_token %}<input type="hidden" name="dish" value="{{ d.pk }}"><input type="hidden" name="cat" value="{{ d.ma_danh_muc_id }}">
+          <button class="btn btn-outline-dark" name="action" value="dish-toggle">{% if d.dang_ban %}Ngừng bán{% else %}Bán lại{% endif %}</button>
+        </form>
+        <form method="post">
+          {% csrf_token %}<input type="hidden" name="dish" value="{{ d.pk }}"><input type="hidden" name="cat" value="{{ d.ma_danh_muc_id }}">
+          {% if d.delete_reason %}
+            <button type="button" class="btn btn-outline-dark" aria-disabled="true" title="{{ d.delete_reason }}" aria-label="Xóa · {{ d.delete_reason }}"><svg class="icon icon-sm lock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg>Xóa</button>
+          {% else %}
+            <button class="btn btn-outline-dark adm-danger" name="action" value="dish-delete" data-confirm="Xóa món {{ d.ten_mon }}? Không hoàn tác được.">Xóa</button>
+          {% endif %}
+        </form>
+            </div></td>
           </tr>
         {% empty %}
-          <tr><td colspan="5" class="adm-empty">{% if q %}Không có món khớp “{{ q }}”.{% elif current %}Danh mục chưa có món. Bấm Thêm món để tạo món đầu tiên.{% else %}Chưa có danh mục.{% endif %}</td></tr>
+          <tr><td colspan="6" class="adm-empty">{% if q %}Không có món khớp “{{ q }}”.{% elif current %}Danh mục chưa có món. Bấm Thêm món để tạo món đầu tiên.{% else %}Chưa có danh mục.{% endif %}</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -93,32 +108,6 @@
         <button class="btn btn-dark btn-lg">Lưu</button>
       </div>
     </form>
-  {% elif picked %}
-    <div class="adm-foot">
-      <div class="adm-bar">
-        <span class="adm-picked"><span class="dim">Đang chọn</span> <strong>{{ picked.code }} · {{ picked.ten_mon }}</strong></span>
-        <a class="btn btn-outline-dark" href="?cat={{ picked.ma_danh_muc_id }}&amp;dish={{ picked.pk }}&amp;edit=dish#dish-form"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg>Sửa</a>
-        <form method="post">
-          {% csrf_token %}<input type="hidden" name="dish" value="{{ picked.pk }}"><input type="hidden" name="cat" value="{{ picked.ma_danh_muc_id }}">
-          <button class="btn btn-outline-dark" name="action" value="dish-toggle">{% if picked.dang_ban %}Ngừng bán{% else %}Bán lại{% endif %}</button>
-        </form>
-        <form method="post">
-          {% csrf_token %}<input type="hidden" name="dish" value="{{ picked.pk }}"><input type="hidden" name="cat" value="{{ picked.ma_danh_muc_id }}">
-          {% if picked.delete_reason %}
-            <button type="button" class="btn btn-outline-dark" aria-disabled="true" aria-describedby="del-why"><svg class="icon icon-sm lock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg>Xóa</button>
-          {% else %}
-            <button class="btn btn-outline-dark adm-danger" name="action" value="dish-delete" data-confirm="Xóa món {{ picked.ten_mon }}? Không hoàn tác được.">Xóa</button>
-          {% endif %}
-        </form>
-      </div>
-      {% if picked.delete_reason %}
-        <p class="why adm-why" id="del-why"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg>{{ picked.delete_reason }}</p>
-      {% elif not picked.dang_ban %}
-        <p class="why adm-why">Món đang ngừng bán nên không hiện trên màn gọi món.</p>
-      {% endif %}
-    </div>
-  {% else %}
-    <div class="adm-foot"><p class="hint">Chọn một món để sửa, ngừng bán hoặc xóa.</p></div>
   {% endif %}
 </section>
 {% endblock %}

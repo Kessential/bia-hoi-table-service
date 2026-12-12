@@ -33,13 +33,15 @@
       <div class="tr"><span>Tiền món</span><span>{{ bill.tien_mon|vnd }} đ</span></div>
       <div class="tr"><span>Phí phục vụ 5%</span><span>{{ bill.phi_phuc_vu|vnd }} đ</span></div>
       {% if bill.giam_gia %}<div class="tr"><span>{% if bill.ma_khuyen_mai_id %}Khuyến mãi {{ bill.ma_voucher_id|default:bill.ma_khuyen_mai.ma_chuong_trinh }}{% else %}Giảm giá{% endif %}</span><span class="mh30-minus">−{{ bill.giam_gia|vnd }} đ</span></div>{% endif %}
+      {% if proposed %}<div class="tr proposed"><span>Đề xuất giảm · Chờ duyệt</span><strong>{{ proposed.tien_giam_de_xuat|vnd }} đ</strong></div>{% endif %}
       <div class="tr"><span>VAT 8%</span><span>{{ bill.vat|vnd }} đ</span></div>
       <div class="mh30-grand"><strong>Tổng cộng</strong><strong>{{ bill.tong_tien|vnd }} đ</strong></div>
+      {% if proposed and proposed.after != None %}<div class="tr proposed"><span>Dự kiến sau khi duyệt (đã tính lại VAT)</span><strong>{{ proposed.after|vnd }} đ</strong></div>{% endif %}
     </div>
 
     {% if bill.trang_thai == "TAM_TINH" %}
     <div class="mh30-tools">
-      <details class="mh30-tool" data-keep="discount"{% if split == "discount" or split == "remove" %} open{% endif %}>
+      {% if not proposed %}<details class="mh30-tool" data-keep="discount"{% if split == "discount" or split == "remove" %} open{% endif %}>
         <summary class="mh30-row">
           <span class="row-text">{% if bill.giam_gia and bill.ma_khuyen_mai_id %}Khuyến mãi <strong>{{ bill.ma_voucher_id|default:bill.ma_khuyen_mai.ma_chuong_trinh }}</strong> · {{ bill.ma_khuyen_mai.ten_khuyen_mai }}{% elif bill.giam_gia %}Giảm giá <strong>{{ bill.giam_gia|vnd }} đ</strong>{% else %}Khuyến mãi · chưa áp dụng{% endif %}</span>
           <span class="btn btn-outline-dark">{% if bill.giam_gia %}Đổi mã{% else %}Nhập mã{% endif %}</span>
@@ -58,7 +60,7 @@
           </form>
           {% endif %}
         </div>
-      </details>
+      </details>{% endif %}
 
       <div class="mh30-row mh30-split">
         <span class="row-text">Chia hóa đơn</span>
@@ -97,6 +99,24 @@
   <section class="panel mh30-pay" aria-labelledby="pay-title">
     {% if bill.trang_thai == "TAM_TINH" %}
     <h2 id="pay-title">Hình thức</h2>
+    <button type="button" class="btn btn-outline-dark" onclick="document.getElementById('table-actions').showModal()">Xử lý bàn</button>
+    <dialog class="popup" id="table-actions">
+      <button class="btn dismiss" aria-label="Đóng" onclick="this.parentElement.close()">×</button>
+      <h2>Xử lý bàn {{ bill.ma_order.ma_ban_id }}</h2>
+      <form method="post" action="{% url 'billing-order' bill.ma_order_id 'resume' %}">{% csrf_token %}
+        <button class="btn btn-outline-dark w-100">Quay lại phục vụ</button>
+      </form>
+      <details class="my-3"><summary class="btn btn-outline-dark w-100">Báo khách bỏ về</summary>
+        {% if blocked %}<p>Cần xử lý các món chưa phục vụ trước.</p>{% else %}
+        <form method="post" action="{% url 'billing-order' bill.ma_order_id 'loss' %}">{% csrf_token %}
+          <label class="w-100 my-2">Lý do<input class="w-100" name="reason" maxlength="255" required></label>
+          <button class="btn btn-dark">Gửi quản lý duyệt</button>
+        </form>{% endif %}
+      </details>
+      <button class="btn btn-outline-dark w-100" disabled>Đề nghị đóng không thu</button>
+      <p class="mh30-hint">Chỉ dùng khi bàn không còn món tính tiền.</p>
+    </dialog>
+    <noscript><a href="{% url 'billing' %}?order={{ bill.ma_order_id }}#other-title">Xử lý bàn</a></noscript>
     <form method="post" id="payment" {% if blocked or pending %}data-blocked="1"{% endif %} data-total="{{ bill.tong_tien }}" data-qr="{% url 'bill-qr' bill.pk %}">{% csrf_token %}
       {{ payment.expected }}
       {% if payment.non_field_errors %}<div class="why" role="alert">{{ payment.non_field_errors|join:" " }}</div>{% endif %}
@@ -117,7 +137,7 @@
       </div>
       <p class="mh30-status" id="payment-info" role="status" data-state="short"><span data-status-text>Nhập số tiền khách đưa.</span><span data-status-amount></span></p>
       {% if blocked %}<p class="why"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg><span>Còn món chưa phục vụ: {% for r in blocked %}{{ r.ma_mon.ten_mon }} ({{ r.get_trang_thai_display|lower }}){% if not forloop.last %}, {% endif %}{% endfor %}.</span></p>{% endif %}
-      {% for r in pending %}<p class="why"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg><span>Yêu cầu #{{ r.pk }} · {{ r.get_loai_display }} đang chờ quản lý duyệt.</span></p>{% endfor %}
+      {% for r in pending %}<p class="why"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg><span>Yêu cầu #{{ r.pk }} · {{ r.get_loai_display }} đang chờ quản lý duyệt.{% if r.loai == "GIAM_GIA" %} <strong>Đề xuất giảm {{ r.tien_giam_de_xuat|vnd }} đ</strong>{% endif %}</span></p>{% endfor %}
       <button class="btn btn-dark btn-lg btn-block" name="action" value="pay" data-pay>Thu {{ bill.tong_tien|vnd }} đ</button>
     </form>
     <a class="btn btn-outline-dark btn-block" href="{% url 'receipt' bill.pk %}">In phiếu tạm tính</a>
@@ -150,7 +170,7 @@
 <dialog id="split-dialog" class="mh31" aria-labelledby="split-title" aria-describedby="split-meta"
   data-split data-total="{{ bill.tong_tien }}" data-base="{{ bill.tien_mon }}" data-fee="{{ bill.phi_phuc_vu }}" data-discount="{{ bill.giam_gia }}" data-vat="{{ bill.vat }}"{% if error and split in "equal items" and split %} data-open="{{ split }}"{% endif %}>
   <form method="post" class="mh31-form">{% csrf_token %}
-    <div class="mh31-head">
+    <div class="mh31-head"><button type="button" class="btn dismiss" aria-label="Đóng" data-split-close>×</button>
       <div class="mh31-heading">
         <h2 id="split-title">Chia hóa đơn {{ bill.ma_order.ma_ban_id }}</h2>
         <span id="split-meta">HĐ #{{ bill.pk }} · tổng {{ bill.tong_tien|vnd }} đ{% if bill.giam_gia %} · đã áp {% if bill.ma_khuyen_mai_id %}{{ bill.ma_voucher_id|default:bill.ma_khuyen_mai.ma_chuong_trinh }}{% else %}giảm {{ bill.giam_gia|vnd }} đ{% endif %}{% endif %}</span>
@@ -221,7 +241,7 @@
       </div>
       <div class="mh31-actions">
         <p class="mh31-hint">Chỉ chia phần hiển thị để đọc cho khách. Hóa đơn vẫn thu một lần.</p>
-        <button type="button" class="btn btn-outline-dark" data-split-close>Hủy</button>
+
         <button class="btn btn-dark btn-lg" name="action" value="items" data-split-apply><svg class="icon icon-sm lock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg>Áp dụng cách chia</button>
       </div>
     </div>

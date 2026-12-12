@@ -18,7 +18,7 @@ from .models import DanhMuc, MonAn
 
 
 def _int(value):
-    return int(value) if str(value or "").isdigit() else None
+    return int(value) if value and len(value) <= 19 and value.isdecimal() else None
 
 
 def _back(**query):
@@ -83,8 +83,9 @@ def catalog(request):
     if q:
         code = q.upper().removeprefix("MN")
         match = Q(ten_mon__icontains=q)
-        if code.isdigit():
-            match |= Q(pk=int(code))
+        number = _int(code)
+        if number is not None:
+            match |= Q(pk=number)
         dishes = dishes.filter(match)
     else:
         if current is None and categories:
@@ -92,7 +93,17 @@ def catalog(request):
             current = next((each for each in categories if each.pk == selected), categories[0])
         dishes = dishes.filter(ma_danh_muc=current) if current else dishes.none()
     dishes = list(dishes)
+    usage = ChiTietOrder.objects.filter(ma_mon_id__in=[d.pk for d in dishes])
+    totals = dict(usage.values("ma_mon_id").annotate(
+        total=Count("ma_order_id", distinct=True)
+    ).values_list("ma_mon_id", "total"))
+    active = {}
+    for dish_id_used, table in usage.filter(ma_order__trang_thai="DANG_MO").values_list(
+        "ma_mon_id", "ma_order__ma_ban_id"
+    ).distinct():
+        active.setdefault(dish_id_used, set()).add(table)
     for each in dishes:
+        each.delete_reason = services.deletion_reason(sorted(active.get(each.pk, ())), totals.get(each.pk, 0))
         each.code = services.dish_code(each.pk)
     picked = MonAn.objects.select_related("ma_danh_muc").filter(pk=dish_id).first() if dish_id else None
     if picked:

@@ -8,6 +8,8 @@
 
 **Demo nhóm ngày 11/12/2026.** README hướng dẫn nạp ca mẫu D01–D22 cho năm vai trò.
 
+**P7 ngày 12/12/2026.** Đã kiểm tra lại bốn lỗi HTTP 500 và điều hướng năm vai trò trên nhánh codex/fix-demo. Đã sửa giao diện theo vai trò, phiếu giao bàn gộp, hiển thị đề xuất giảm và đổi chỗ trên sơ đồ. Đã gộp tra cứu, bổ sung Chờ giao, chuẩn hóa modal và kiểm tra ảnh năm vai trò. Đã chỉnh phân trang, modal, màu nền và kiểm tra giờ khi chọn bàn. Hồi quy PostgreSQL đạt 111/111. Khánh đã yêu cầu tích hợp bản sửa vào main. Xem mục 12.
+
 ## 1. Cách dùng với Claude Code hoặc Codex
 
 Quy tắc làm việc chung nằm trong [AGENTS.md](AGENTS.md). Claude Code nạp file này qua [CLAUDE.md](CLAUDE.md). Mở terminal tại gốc repository. Khi muốn bắt đầu, gửi cho trợ lý đoạn sau.
@@ -220,6 +222,8 @@ podman compose exec web python manage.py test
 - [x] Chạy từ DB sạch trong môi trường test riêng. Không xóa volume đang dùng. Kiểm tra migration và bộ test.
 - [x] Các ca thực thi P7 ghi mã gốc, dữ liệu đầu vào, mong đợi, thực tế, trạng thái, người chạy và bằng chứng. Phân biệt Chưa chạy, Bị chặn, Đạt, Không đạt. Không tự điền Đạt.
 - [x] Kiểm lại ba quy tắc Khánh chốt sau review trên MH42, MH30 và MH34. Hồi quy đạt 71/71.
+- [x] Kiểm tra giờ 10:00–22:30 khi gợi ý bàn, phân trang dưới lưới và màu ô khóa trên Chrome.
+- [x] Kiểm tra lại lịch, phân trang, modal, thông báo, Chờ giao, báo hết món và Tra cứu bằng ảnh Chrome ngày 12/12/2026.
 - [x] Rà giao diện thao tác theo vai trò trên Chrome ở cỡ điện thoại, máy tính bảng và máy tính. Kết quả kiểm tra trên thiết bị thật vẫn theo NFR08.
 - [ ] TV1–TV4 nghiệm thu từng phần. TV5 rà chéo phần TV1 theo phân công. Sửa và chạy lại lỗi cùng các luồng liên quan.
 - [ ] Mục 4.1 ghi công nghệ, phiên bản thực tế, lý do, công cụ AI đã dùng và liên hệ mục 3.1. Mục 4.2 đặt ảnh thật trong Khanh/hinh/ của source Prism, chú thích MH và UC. Mục 4.3 cập nhật kết quả.
@@ -554,3 +558,37 @@ Có thể bắt đầu phần kỹ thuật P7 theo mục 11 từ checkout riêng
 - [x] Bổ sung D08–D22 trong apps/accounts/demo_scenario.py, hướng dẫn kiểm từng vai trò và cách tách hai checkout trong README.
 - Trên project biahoi_clone cổng 18770, chạy seed_demo --scenario hai lần và smoke.py đạt. Đăng nhập HTTP năm vai trò bằng tài khoản của clone, kiểm tra nội dung lịch, sơ đồ, bảng bếp, bàn thu ngân, duyệt món và đối soát. Quản lý mở được biên bản đã khóa và tính thử két 124.740 đồng.
 - Bước tiếp theo là nhóm kiểm tra tương tác trên trình duyệt. Mốc phiếu hẹn và hoạt động trong ngày phụ thuộc thời điểm nạp.
+
+### 12/12/2026 · Codex · codex/fix-demo từ fb7f8e2
+
+- [x] Sửa điều hướng sau đăng nhập và đổi mật khẩu, nút đăng xuất, ô Lý do, lọc bàn và đóng order theo BR07. B05 cần mở bàn theo BR02.
+- [x] Sửa bốn ca HTTP 500 trong config/urls.py, apps/accounts, billing, menu, reservations và các template liên quan. Kế thừa bản seed UUID và test có sẵn từ checkout chính. Phiếu bếp hỗ trợ mã cũ ngay trước khi chạy lại seed. Đơn vượt giới hạn bị chặn trước khi vào hàng chờ, dữ liệu cũ có cảnh báo riêng.
+- Kiểm tra trên bản sao worktree với PostgreSQL và Redis riêng. python manage.py test đạt 106/106, check đạt, makemigrations --check --dry-run không có thay đổi. Ma trận Django Client cuối gồm 1.110 lượt GET theo vai trò và quyền, không gặp 500. Chrome kiểm tra Thanh toán ở 390, 768, 1280 và 1836 px, đăng nhập năm vai trò và giao món D08. git diff --check đạt.
+- Bước tiếp theo là Khánh xem nhánh riêng trước khi tích hợp vào main. Stack chính vẫn chạy bản cũ.
+
+### 12/12/2026 · Codex · Hồi quy giao diện năm vai trò trên codex/fix-demo
+
+- [x] Lịch cuộn hai vùng, modal phiếu, phân trang sơ đồ, tài khoản và toast giữa phía trên 5 giây. Xem templates, static/workspace.css, static/workspace.js và apps/reservations/views.py.
+- [x] UC08/BR06 hiển thị sức chứa nhóm và bàn giao hiện tại trên phiếu dự phòng. Tách bảng ba cột và lịch sử bếp, giữ lý do chặn thanh toán tại màn thao tác. Xem apps/orders, apps/kitchen, static/board.js và config/urls.py.
+- [x] Tách Yêu cầu và Lịch sử hóa đơn. Hiện số tiền đề xuất cạnh trạng thái chờ, giữ khóa thu, có đường về Xử lý bàn. Quản trị thực đơn và nhân viên dùng modal. UC27 kiểm tra bàn đích dưới khóa trước khi hoán đổi vị trí trong apps/tables/services.py.
+- Đã chạy python manage.py check, makemigrations --check --dry-run, test --noinput và git diff --check. Không có thay đổi schema. PostgreSQL đạt 109/109, gồm test mới trong apps/accounts/tests.py và apps/tables/tests.py. Ma trận Django Client cuối 1.125 lượt theo quyền năm vai trò, không ghi nhận HTTP 500. Đã thử lại marker cũ D01/D08/D09, ngày biên, tìm món bằng ² và số tiền vượt giới hạn trên dữ liệu cô lập.
+- Chrome thử 1836 px và thanh tài khoản ở 390 px. Đã kiểm tra đổi A03 với A02 sau tải lại, giao món, phiếu #7, hủy phiếu trong modal và thời gian toast. Chưa thử máy in vật lý.
+- Cổng 18783 giữ dữ liệu đã thao tác. Cổng 18785 dùng bản sao mã worktree và dữ liệu mẫu riêng để Khánh thử D02, D03, D13 trước khi tích hợp. Không thay đổi stack chính.
+
+### 12/12/2026 · Codex · P7 · Phản hồi bản 18785
+
+- Sửa templates, static/workspace.*, static/pager.js và static/screens để đưa chú giải lên trên lịch, sửa phân trang, lỗi nhập liệu, modal và màu toast. Thống nhất thẻ duyệt, đề xuất giảm và Xử lý bàn. Tra cứu có hai tab thay cho hai mục điều hướng riêng.
+- Thêm Chờ giao trong apps/orders, config/urls.py và templates/delivery.html. Đối chiếu UC13 nhánh 5b và UC14 trang 60–62 cho báo thiếu nguyên liệu và báo hết món. Kiểm tra trên Chrome với dữ liệu riêng, gồm giao hết bốn dòng và báo hết khi đang làm.
+- Kiểm thử bổ sung trong apps/accounts/tests.py. python manage.py test đạt 110/110 trên PostgreSQL, chạy lại 32 ca liên quan sau chỉnh giao diện đạt 32/32. python manage.py check và makemigrations --check --dry-run đạt. git diff --check đạt.
+- Đã xem 78 ảnh Chrome, gồm một số màn hình 390 px, phân trang với 1.200 thẻ mô phỏng và thông báo mẫu. Ảnh bàn giao ngoài Git. Đã cập nhật web 18785, kiểm tra HTTP 200 trang đăng nhập và tệp JS. Giữ nguyên dữ liệu cổng này và stack chính. Chờ Khánh nghiệm thu trước khi tích hợp.
+
+### 12/12/2026 · Codex · P7 · Kiểm tra giờ và giao diện sau phản hồi
+
+- UC15, báo cáo trang 2 và 46, nhánh 4b. Trước đây chỉ chặn giờ ngoài giờ mở cửa khi lưu. Dùng chung điều kiện khi tìm bàn và lưu tại apps/reservations, bỏ bàn đã chọn khi giờ sai trong static/availability.js và thêm hướng dẫn tại templates/ticket.html.
+- Đưa phân trang xuống cuối lưới tại templates/floor_grid.html, căn giữa cả ở quản trị, thu gọn modal phiếu và giãn bảng, đổi nền tab và ô khóa sang #E5E7EB trong static/service.css và static/workspace.*.
+- python manage.py test --noinput đạt 111/111 trên PostgreSQL. check, makemigrations --check --dry-run và git diff --check đạt. Đã xem 66 ảnh Chrome năm vai trò ngoài Git, gồm kiểm tra 07:00, 10:00, 22:30, 22:31 và 1–100 trang mô phỏng. Cập nhật web riêng 18785, xác minh HTTP 200 và đối chiếu bốn tệp tĩnh. Chờ Khánh xem trước khi tích hợp.
+
+### 12/12/2026 · Codex · P7 · Tích hợp bản sửa năm vai trò
+
+- Khánh yêu cầu hợp nhất codex/fix-demo vào main và đẩy lên origin/main. Phạm vi gồm apps, config/urls.py, templates và static của bản 18785. Đã đối chiếu bản sửa UUID và hai ca kiểm thử có sẵn tại main.
+- Đã so sánh mã với stack thử độc lập, chạy lại python manage.py check và python manage.py test --noinput đạt 111/111 trên PostgreSQL. git diff --cached --check đạt. Không chạy lại seed trên stack chính.

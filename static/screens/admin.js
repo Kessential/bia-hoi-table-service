@@ -3,21 +3,74 @@
 (() => {
   document.addEventListener("click", (event) => {
     const button = event.target.closest("[data-confirm]");
-    if (button && !window.confirm(button.dataset.confirm)) event.preventDefault();
+    if (!button) return;
+    event.preventDefault();
+    const dialog = document.createElement("dialog");
+    dialog.className = "popup";
+    dialog.innerHTML = '<h2>Xác nhận thao tác</h2><p></p><button class="btn btn-outline-dark">Quay lại</button> <button class="btn btn-danger">Xác nhận</button>';
+    dialog.querySelector("p").textContent = button.dataset.confirm;
+    dialog.querySelector("button").onclick = () => dialog.close();
+    dialog.lastChild.onclick = () => {
+      dialog.close();
+      button.form.requestSubmit(button);
+    };
+    const close = dialog.querySelector("button");
+    close.className = "btn dismiss";
+    close.textContent = "×";
+    close.ariaLabel = "Đóng";
+    dialog.prepend(close);
+    document.body.append(dialog);
+    dialog.onclose = () => dialog.remove();
+    dialog.showModal();
   });
 
   const start = () => {
+    const editor = document.querySelector("#dish-form, #cat-form, #staff-form");
+    if (editor) {
+      const popup = document.createElement("dialog");
+      popup.className = "popup adm";
+      const error = document.querySelector(".adm-full[role=alert]");
+      if (error) popup.append(error);
+      const close = document.createElement("button");
+      close.className = "btn dismiss";
+      close.textContent = "×";
+      close.ariaLabel = "Đóng";
+      close.onclick = () => popup.close();
+      popup.prepend(close);
+      popup.append(editor);
+      document.body.append(popup);
+      popup.onclose = () => location.assign(editor.querySelector('a.btn[href^="?"]')?.href || location.pathname);
+      popup.showModal();
+    }
     const grid = document.querySelector("[data-grid]");
     const form = document.querySelector("[data-move-form]");
     if (!grid || !form) return;
     grid.classList.add("has-drag");
+    const pages = document.createElement("nav");
+    pages.className = "page-steps";
+    pages.ariaLabel = "Trang quản trị bàn";
+    grid.after(pages);
+    const count = Math.ceil(Number(grid.style.getPropertyValue("--rows")) / 3);
+    const showPage = index => {
+      grid.style.setProperty("--rows", 3);
+      for (const item of grid.querySelectorAll("[data-y]")) {
+        const row = Number(item.dataset.y) - 1;
+        item.hidden = Math.floor(row / 3) !== index;
+        item.style.gridRow = row % 3 + 1;
+      }
+      renderPages(pages, count, index, showPage);
+    };
+    if (count > 1) {
+      const chosen = grid.querySelector('[aria-current="true"], .is-picked');
+      showPage(Math.floor(((chosen?.dataset.y || 1) - 1) / 3));
+    }
     const tip = document.querySelector("[data-drag-tip]");
     if (tip) tip.hidden = false;
     let drag = null;
 
     const slotAt = (x, y) => {
       for (const el of document.elementsFromPoint(x, y)) {
-        if (el.matches && el.matches(".mh04-slot")) return el;
+        if (el !== drag.tile && el.matches(".mh04-slot, .mh04-tb")) return el;
       }
       return null;
     };
@@ -65,6 +118,7 @@
       drag.tile.addEventListener("click", (e) => e.preventDefault(), { once: true });
       finish();
       if (!slot) return;
+      form.elements.swap.value = slot.dataset.table || "";
       form.elements.ma_ban.value = key;
       form.elements.vi_tri_x.value = slot.dataset.x;
       form.elements.vi_tri_y.value = slot.dataset.y;

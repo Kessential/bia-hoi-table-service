@@ -55,8 +55,12 @@ class Foundation(TestCase):
         self.assertTrue(self.user.password.startswith("bcrypt_sha256$"))
 
     def test_tc14_1_roles(self):
+        homes = {
+            "LE_TAN": "/reservations/", "PHUC_VU": "/tables/", "BEP": "/kitchen/",
+            "THU_NGAN": "/billing/", "QUAN_LY": "/billing/revenue/",
+        }
         for role, label in MaVaiTro.choices:
-            self.assertEqual(self.login(role.lower()).status_code, 302)
+            self.assertRedirects(self.login(role.lower()), homes[role])
             page = self.client.get("/work/", follow=True)
             self.assertContains(page, label)
             if role == "BEP":
@@ -303,3 +307,86 @@ class StaffAdmin(TestCase):
         self.assertTrue(NhatKyKiemToan.objects.filter(thao_tac="TAO_NHAN_VIEN", ma_doi_tuong=str(user.pk)).exists())
         page = self.client.get(self.URL, {"q": "mai"})
         self.assertEqual([p.ten_dang_nhap for p in page.context["people"]], ["lt_maichi"])
+
+
+class DemoScenarioPages(TestCase):
+    """Ca mẫu --scenario: MH11/MH22 của mọi order có lượt gửi bếp phải mở được (không lỗi 500)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.secret = seed()
+        call_command("seed_demo", "--scenario")
+
+    def assert_pages_open(self):
+        self.client.post("/login/", {"username": "phuc_vu", "password": self.secret})
+        orders = set(LuotGuiBep.objects.values_list("ma_order_id", flat=True))
+        open_orders = Order.objects.filter(pk__in=orders, trang_thai="DANG_MO")
+        self.assertTrue(open_orders.filter(ma_ban_id="D01").exists())
+        self.assertTrue(open_orders.filter(ma_ban_id="D08").exists())
+        for order in open_orders:
+            for url in (f"/orders/{order.pk}/", f"/orders/{order.pk}/board/"):
+                self.assertEqual(self.client.get(url).status_code, 200, url)
+
+    def test_scenario_tokens_are_uuid(self):
+        from uuid import UUID
+
+        for token in LuotGuiBep.objects.values_list("ma_gui", flat=True):
+            self.assertEqual(str(UUID(token)), token)
+        self.assert_pages_open()
+
+    def test_scenario_legacy_markers_migrated(self):
+        from apps.accounts import demo_scenario
+
+        for new, old in [(demo_scenario.INITIAL_MARKER, "ca-mau-D01-v1"),
+                         (demo_scenario.REVIEW_MARKER, "ca-mau-D08-v2")]:
+            LuotGuiBep.objects.filter(ma_gui=new).update(ma_gui=old)
+        self.assert_pages_open()
+        self.assertEqual(self.client.get("/tables/D09/menu/", follow=True).status_code, 200)
+        tables = Ban.objects.count()
+        call_command("seed_demo", "--scenario")
+        self.assertEqual(Ban.objects.count(), tables)
+        self.assertFalse(LuotGuiBep.objects.filter(ma_gui__startswith="ca-mau").exists())
+        self.assert_pages_open()
+
+    def test_uc08_merged_slip_and_capacity(self):
+        self.client.force_login(NhanVien.objects.get(ten_dang_nhap="phuc_vu"))
+        batch = LuotGuiBep.objects.get(ma_order__ma_ban_id="D09")
+        slip = self.client.get(f"/orders/{batch.ma_order_id}/slips/{batch.ma_gui}/")
+        self.assertContains(slip, "Giao tại bàn D08")
+        self.assertContains(slip, "Bàn ban đầu D09")
+        total = sum(Ban.objects.get(pk=key).so_cho for key in ("D08", "D09"))
+        self.assertContains(self.client.get("/tables/"), f"6/{total} khách")
+
+    def test_cashier_pending_amounts_and_loss_link(self):
+        from apps.billing.models import HoaDon
+
+        self.client.force_login(NhanVien.objects.get(ten_dang_nhap="thu_ngan"))
+        for code, amount in (("D03", "80.000"), ("D13", "20.000")):
+            bill = HoaDon.objects.get(ma_order__ma_ban_id=code, trang_thai="TAM_TINH")
+            page = self.client.get(f"/billing/bills/{bill.pk}/")
+            self.assertContains(page, f"Đề xuất giảm {amount} đ")
+            if code == "D03":
+                self.assertContains(page, "367.200 đ")
+                self.assertContains(page, "453.600 đ")
+            self.assertContains(page, 'data-blocked="1"')
+            self.assertContains(page, f'data-total="{bill.tong_tien}"')
+        bill = HoaDon.objects.get(ma_order__ma_ban_id="D02", trang_thai="TAM_TINH")
+        page = self.client.get(f"/billing/bills/{bill.pk}/")
+        self.assertContains(page, f"/billing/?order={bill.ma_order_id}#other-title")
+        self.assertContains(self.client.get("/billing/", {"order": bill.ma_order_id}), "Báo khách bỏ về")
+
+    def test_delivery_queue_and_permissions(self):
+        self.client.force_login(NhanVien.objects.get(ten_dang_nhap="phuc_vu"))
+        page = self.client.get("/delivery/")
+        self.assertContains(page, "D08")
+        self.assertEqual(page.context["ready_tables"], 3)
+        self.assertContains(self.client.get("/delivery/?fragment=1"), 'value="serve"')
+        self.client.force_login(NhanVien.objects.get(ten_dang_nhap="le_tan"))
+        self.assertEqual(self.client.get("/delivery/").status_code, 403)
+
+    def test_calendar_limits_and_menu_search(self):
+        self.client.force_login(NhanVien.objects.get(ten_dang_nhap="le_tan"))
+        for day in ("0001-01-01", "9999-12-31"):
+            self.assertEqual(self.client.get("/reservations/", {"day": day}).status_code, 200)
+        self.client.force_login(NhanVien.objects.get(ten_dang_nhap="quan_ly"))
+        self.assertEqual(self.client.get("/manage/menu/", {"q": "²"}).status_code, 200)

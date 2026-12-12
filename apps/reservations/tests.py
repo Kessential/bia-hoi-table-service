@@ -192,6 +192,19 @@ class P3(TestCase):
         self.assertEqual(self.state(ticket), "DA_CHECK_IN")
         self.assertEqual(self.state(self.b), "DA_DAT")
 
+    def test_uc15_opening_hours_for_table_search(self):
+        self.client.force_login(self.lt)
+        url = "/reservations/new/"
+        for hour in ("07:00", "09:59", "22:31"):
+            with self.subTest(hour=hour):
+                params = {"ngay_gio_den": f"2026-12-10T{hour}", "so_nguoi": 4}
+                self.assertNotContains(self.client.get(url, params), "Có thể gán")
+                self.assertEqual(self.client.get(url, dict(params, choices="1")).status_code, 400)
+                self.assertNotContains(self.client.post(url, dict(params, refresh="1")), "Có thể gán")
+        for hour in ("10:00", "22:30"):
+            params = {"ngay_gio_den": f"2026-12-10T{hour}", "so_nguoi": 4}
+            self.assertContains(self.client.get(url, params), "Có thể gán")
+
     def test_uc15_search_validation_and_calendar(self):
         self.client.force_login(self.lt)
         ticket = self.ticket()
