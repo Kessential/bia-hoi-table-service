@@ -28,7 +28,7 @@
     <table class="mh30-table">
       <thead><tr><th scope="col" class="c-name">Món đã phục vụ</th><th scope="col" class="c-qty">SL</th><th scope="col" class="c-sum">Thành tiền</th></tr></thead>
       <tbody>
-        {% for row in rows %}<tr><td>{{ row.ma_chi_tiet.ma_mon.ten_mon }}</td><td class="c-qty">{{ row.so_luong }}</td><td class="c-sum">{{ row.thanh_tien|vnd }}</td></tr>{% endfor %}
+        {% for row in rows %}<tr><td>{{ row.ten_mon }}</td><td class="c-qty">{{ row.so_luong }}</td><td class="c-sum">{{ row.thanh_tien|vnd }}</td></tr>{% endfor %}
       </tbody>
     </table>
     <div class="mh30-totals">
@@ -219,9 +219,9 @@
             <tbody>
               {% for row in rows %}
               <tr data-split-line="{{ row.ma_chi_tiet_id }}" data-qty="{{ row.so_luong }}" data-amount="{{ row.thanh_tien }}">
-                <td class="c-name"><span class="mh31-dish">{{ row.ma_chi_tiet.ma_mon.ten_mon }}</span><span class="mh31-meta">{{ row.so_luong }} × {{ row.ma_chi_tiet.don_gia|vnd }} đ<span class="mh31-left" data-left hidden></span></span><input type="hidden" name="group_{{ row.ma_chi_tiet_id }}" value=""></td>
+                <td class="c-name"><span class="mh31-dish">{{ row.ten_mon }}</span><span class="mh31-meta">{{ row.so_luong }} × {{ row.ma_chi_tiet.don_gia|vnd }} đ<span class="mh31-left" data-left hidden></span></span><input type="hidden" name="group_{{ row.ma_chi_tiet_id }}" value=""></td>
                 {% for part in "12" %}
-                <td class="c-part"><span class="mh31-step" role="group" aria-label="{{ row.ma_chi_tiet.ma_mon.ten_mon }}, phần {{ part }}" data-part="{{ part }}">
+                <td class="c-part"><span class="mh31-step" role="group" aria-label="{{ row.ten_mon }}, phần {{ part }}" data-part="{{ part }}">
                   <button type="button" aria-label="Bớt một" data-step="-1"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
                   <output aria-live="polite">0</output>
                   <button type="button" aria-label="Thêm một" data-step="1"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>

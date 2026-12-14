@@ -1,7 +1,7 @@
 {% load billing_ui %}<table class="mh32-items">
   <thead><tr><th scope="col" class="c-name">Món</th><th scope="col" class="c-qty">SL</th><th scope="col" class="c-sum">Thành tiền</th></tr></thead>
   <tbody>
-    {% for row in rows %}<tr><td class="c-name">{{ row.ma_chi_tiet.ma_mon.ten_mon }}</td><td class="c-qty">{{ row.so_luong }}</td><td class="c-sum">{{ row.thanh_tien|vnd }}</td></tr>{% endfor %}
+    {% for row in rows %}<tr><td class="c-name">{{ row.ten_mon }}</td><td class="c-qty">{{ row.so_luong }}</td><td class="c-sum">{{ row.thanh_tien|vnd }}</td></tr>{% endfor %}
   </tbody>
 </table>
 <div class="mh32-cut"></div>

@@ -161,7 +161,12 @@ class ChiTietHoaDon(models.Model):
     )
     so_luong = models.IntegerField()
     thanh_tien = models.DecimalField(max_digits=12, decimal_places=0)
+    ten_mon_khi_thu = models.CharField(max_length=100, blank=True, default="")
     pk = models.CompositePrimaryKey("ma_hoa_don", "ma_chi_tiet")
+
+    @property
+    def ten_mon(self):
+        return self.ten_mon_khi_thu or self.ma_chi_tiet.ma_mon.ten_mon
 
     class Meta:
         db_table = "chi_tiet_hoa_don"

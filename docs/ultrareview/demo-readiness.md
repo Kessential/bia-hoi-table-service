@@ -1,5 +1,7 @@
 # Sẵn sàng demo và bảo vệ · 3d7dec4
 
+**Cập nhật sau 3d7dec4.** Hai S2 mới và nút In phiếu đã qua [kiểm tra sau sửa trên 18975](findings.md#kiem-tra-sau-sua), 198/198 test. Khánh đã duyệt riêng ba ca này. Nội dung dưới đây ghi nhận mốc trước sửa.
+
 Căn cứ [nghiệm thu kỹ thuật](verification-report.md) ngày 14/12/2026, [31 mã](verification-matrix.md) và [quyết định demo](../decisions.md).
 
 | Tiêu chí | Kết luận | Lý do |

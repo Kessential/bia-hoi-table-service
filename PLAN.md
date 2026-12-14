@@ -36,6 +36,8 @@
 
 **14/12/2026 · [Final Verification](docs/ultrareview/verification-report.md)** trên main 3d7dec4 đạt 196/196 test, UR10 chốt 50.220 đ, lệch 0 đ. Không còn S0/S1 đã biết. E01, C10 còn một phần và hai S2 mới cần xử lý. Chờ Khánh [nghiệm thu trực tiếp](docs/ultrareview/manual-acceptance.md).
 
+**14/12/2026 · Sau Final Verification.** Bản làm việc trên 3d7dec4 đã sửa hai S2 mới và vùng chạm In phiếu. PostgreSQL 198/198, Khánh đã duyệt [ba ca trên Chrome 18975](docs/ultrareview/findings.md#kiem-tra-sau-sua).
+
 ## 1. Cách dùng với Claude Code hoặc Codex
 
 Quy tắc làm việc chung nằm trong [AGENTS.md](AGENTS.md). Claude Code nạp file này qua [CLAUDE.md](CLAUDE.md). Mở terminal tại gốc repository. Khi muốn bắt đầu, gửi cho trợ lý đoạn sau.
@@ -220,6 +222,7 @@ podman compose exec web python manage.py test
 Đã chạy luồng năm vai trò, đóng/thu trên các order độc lập và đo TC-NFR01…09 theo phạm vi ghi trong [biên bản](docs/p7/nghiem-thu.md). [Mã ca và đối soát](docs/traceability.md#kiem-thu-p7) · [ảnh và nội dung ghép báo cáo](docs/p7/bao-cao.md).
 
 - [x] Final Verification sau FIX-06, kiểm lại 31 mã và chạy UR10 trên Chrome, xem [ma trận](docs/ultrareview/verification-matrix.md).
+- [x] Kiểm thử hai S2 bổ sung và nút In phiếu, stack riêng 18975.
 - [ ] Khánh xác nhận lượt cuối, nhóm xử lý [tồn đọng](docs/ultrareview/demo-readiness.md) và kiểm các điều kiện trên thiết bị thật.
 
 ### Kiểm thử phi chức năng
@@ -893,3 +896,14 @@ Có thể bắt đầu phần kỹ thuật P7 theo mục 11 từ checkout riêng
 - [x] Chrome năm vai trò 18971, đối chiếu UR10, tranh chấp, ngắt kết nối, tải và phục hồi logic cùng PITR cục bộ. DB thử 18971 tự recovery sau thử WAL, worker tự chạy lại, dữ liệu UR10 khớp. Giữ bốn stack, bàn giao năm profile Chrome 18974. Không thay đổi stack 8000.
 - [x] Bổ sung [báo cáo](docs/ultrareview/verification-report.md), ma trận, demo-readiness, manual-acceptance và evidence/final trong docs/ultrareview, cập nhật README của thư mục, findings, docs/traceability.md và PLAN.md. Chỉ thay tài liệu, không commit hoặc push.
 - [ ] Chờ Khánh xác nhận theo checklist 18974. Đối chiếu với TV4 về tên món lúc in lại và tổng chuyển khoản vượt 12 chữ số. Kiểm E01 phiếu bếp, K80, tablet, LAN, kỳ quan sát, lưu kiểm toán và WAL độc lập trước kết luận rộng hơn.
+
+### 14/12/2026 · Codex · Sửa hai S2 sau Final Verification và E01 bổ sung
+
+- [x] Chỉnh apps/billing (models, services, views, tests), apps/reports (models, services), hai migration 0003, templates/bill.html, bill_detail.html, bill_rows.html và slip.html. Cập nhật README, docs/data-model.md, traceability, findings và trạng thái hồ sơ. Giữ hồ sơ nghiệm thu trước đó.
+- [x] Dựng biafv75 từ 3d7dec4, seed_demo --scenario trước nâng cấp. Build lại web và reservations-clock với bản làm việc, migrate, showmigrations billing reports, check, makemigrations --check --dry-run, smoke.py đạt. Hai ca mới đạt, python manage.py test -v2 đạt 198/198 trong 116,062 giây. Kiểm Chrome và DB theo [kết quả sau sửa](docs/ultrareview/findings.md#kiem-tra-sau-sua). git diff --check đạt.
+- [x] Khánh xác nhận hóa đơn #10, biên bản #2 và phiếu D01 trên Chrome 18975. Còn kiểm thiết bị thật, các NFR dài hạn và xác nhận của nhóm. Chưa migrate DB chính.
+
+### 14/12/2026 · Codex · Chốt ba ca sau Final Verification
+
+- [x] Ghi nhận Khánh duyệt hai S2 và nút In phiếu. Kiểm git status, git diff --check, git ls-remote origin refs/heads/main và git rev-parse HEAD. Trước khi tách hai gói, local và remote cùng 3d7dec4. Gói đầu là bằng chứng trước sửa, gói sau gồm code, hai migration, test và xác nhận phạm vi trên.
+- [ ] Đối chiếu bản PDF Khánh cung cấp với bản tích hợp. Chưa đổi nguồn báo cáo chính, chưa nghiệm thu thiết bị vật lý.

@@ -4,7 +4,7 @@
 <table class="bill-items">
   <thead><tr><th>Món</th><th>SL</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead>
   <tbody>{% for item in b.items %}
-    <tr><td>{{ item.ma_chi_tiet.ma_mon.ten_mon }}</td><td>{{ item.so_luong }}</td><td>{{ item.ma_chi_tiet.don_gia|vnd }}</td><td>{{ item.thanh_tien|vnd }}</td></tr>
+    <tr><td>{{ item.ten_mon }}</td><td>{{ item.so_luong }}</td><td>{{ item.ma_chi_tiet.don_gia|vnd }}</td><td>{{ item.thanh_tien|vnd }}</td></tr>
   {% empty %}<tr><td colspan="4">Không có dòng hóa đơn.</td></tr>{% endfor %}</tbody>
 </table>
 <dl class="facts">

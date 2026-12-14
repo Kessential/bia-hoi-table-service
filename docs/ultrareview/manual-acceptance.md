@@ -1,5 +1,7 @@
 # Khánh nghiệm thu trực tiếp · 14/12/2026
 
+**Cập nhật sau 3d7dec4.** Hai S2 mới và nút In phiếu đã qua [kiểm tra sau sửa trên 18975](findings.md#kiem-tra-sau-sua), 198/198 test. Khánh đã duyệt riêng ba ca này. Nội dung dưới đây ghi nhận mốc trước sửa.
+
 **Chờ Khánh xác nhận.** Mở các cửa sổ Google Chrome đã đăng nhập của `biafv74` tại [cổng 18974](http://127.0.0.1:18974/). Trang gốc chỉ kiểm tra kết nối. Dùng đúng cửa sổ theo vai trò, không mở cả năm đường dẫn trong một profile. Năm phiên độc lập, tên vai trò hiện ở thanh trên. Lễ tân và Phục vụ được đưa lên trước. Phiên nhàn 30 phút có thể hết hạn.
 
 | Cửa sổ | Đường dẫn trong profile | Việc cần xem |

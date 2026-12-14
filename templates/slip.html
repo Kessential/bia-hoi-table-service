@@ -1,5 +1,5 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><title>Phiếu bếp dự phòng</title>
-<style>@media print{button,form,[role=status]{display:none}}body{font:16px sans-serif;max-width:34rem;margin:1rem}</style>
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Phiếu bếp dự phòng</title>
+<style>@media print{button,form,[role=status]{display:none}}body{font:16px sans-serif;max-width:34rem;margin:1rem;overflow-wrap:anywhere}button{min-width:44px;min-height:44px}</style>
 <h1>Phiếu bếp dự phòng</h1><h2>Giao tại bàn {{ table }}</h2>
 <p>Bàn {{ table }} · Order #{{ batch.ma_order_id }}{% if original != table %} · Bàn ban đầu {{ original }}{% endif %}{% if current.pk != batch.ma_order_id %} · Order chính #{{ current.pk }}{% endif %}</p><p>Mã gửi {{ batch.ma_gui }}</p>
 {% for row in rows %}<p>#{{ row.line }} · {{ row.name }} × {{ row.quantity }} · {{ row.note }}</p>{% empty %}<p>Lượt này không ghi thêm dòng món.</p>{% endfor %}

@@ -1,5 +1,7 @@
 # Ultra Review toàn bộ hệ thống phục vụ bàn
 
+**Cập nhật sau 3d7dec4.** Hai S2 mới và nút In phiếu đã qua [kiểm tra sau sửa trên 18975](findings.md#kiem-tra-sau-sua), 198/198 test. Khánh đã duyệt riêng ba ca này. Nội dung dưới đây ghi nhận mốc trước sửa.
+
 **14/12/2026 · Kết quả sau FIX-01–06 trên main 3d7dec4.** Xem [Final Verification](verification-report.md), [31 mã](verification-matrix.md), [điều kiện bảo vệ](demo-readiness.md), [checklist của Khánh](manual-acceptance.md) và [bằng chứng](evidence/final/). Hai S1 ban đầu đã xác minh sửa. Các mục A–G bên dưới giữ nguyên kết quả trước sửa.
 
 **Ngày 12/12/2026 · [Giai đoạn A đã đạt](00-baseline.md).** Mốc đã kiểm tra là `main` tại `93e7bcf`. Mục tiêu là xác định độ khớp báo cáo, khả năng phục vụ đồng thời của năm vai trò và mức sẵn sàng bảo vệ.

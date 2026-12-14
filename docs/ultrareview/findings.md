@@ -159,3 +159,17 @@ Ngày 14/12/2026 tại `3d7dec4`. [Ma trận](verification-matrix.md) thay cho t
 | PARTIAL · C10 · Chưa phân mức | Chrome mở xem trước, bản sao đúng nhãn, [một khoản thu](evidence/final/ur10.txt). Chưa kiểm thiết bị | Thử K80, hết giấy, mất kết nối và in lại |
 
 Hai S2 mới nằm ngoài danh sách 31. Các đoạn liên quan đã tồn tại ở mốc trước sửa. Chưa có xác nhận mức độ của nhóm.
+
+<a id="kiem-tra-sau-sua"></a>
+
+## Kiểm tra sau sửa · 14/12/2026
+
+Bản làm việc trên 3d7dec4, stack biafv75 cổng 18975. Hai S2 ngoài 31 mã và phần nút In phiếu của E01 đã xác minh sửa về kỹ thuật. Khánh xác nhận ba ca dưới đây ngày 14/12/2026. Giữ nguyên bảng lịch sử bên trên. Xác nhận không bao gồm máy in hay tablet vật lý.
+
+| Cửa sổ Chrome | Kiểm tra và kết quả |
+|---|---|
+| Thu ngân · MH32 | HĐ #10 tại B03 bán “Món cũ” giá 50.000 đ, sau thu đổi thành “Món mới” giá 60.000 đ. Bản sao vẫn hiển thị “Món cũ”, tổng 56.700 đ. Tải XML trả 200, có tên cũ, không có tên mới. Test gửi lại chỉ ghi một THU_TIEN |
+| Quản lý · MH34 | Biên bản #2 có hai giao dịch chuyển khoản 567.000.000.000 đ mỗi giao dịch. Đã lưu, đọc lại 1.134.000.000.000 đ, lệch 0 đ, một CHOT_CA. Test xác nhận hai lần đều trả 302 và chỉ một biên bản |
+| Bếp · Phiếu bếp dự phòng | D01, nút In phiếu 63×44 CSS px trên Chrome giả lập 375×844, 390×844, 768×900, 1024×768, 1440×900. Chiều rộng tài liệu bằng viewport cả năm lần. Chưa thử tablet hoặc máy in thật |
+
+Trước nâng cấp đã seed scenario ở bản cũ. Sau migrate, 6/6 dòng đã thu có tên, 10 dòng tạm tính vẫn chưa chốt tên. Sau ca trên có 9/9 dòng đã thu có tên. [Phạm vi dữ liệu lịch sử](../data-model.md). Không thể tái tạo tên đã thay đổi trước khi nâng cấp nếu chưa có bản lưu. Dữ liệu thử giá lớn chỉ dùng ở 18975.

@@ -513,7 +513,7 @@ def invoice_xml(request, pk):
     for row in ChiTietHoaDon.objects.filter(ma_hoa_don=bill).select_related("ma_chi_tiet__ma_mon"):
         ET.SubElement(
             root, "DongMon", soLuong=str(row.so_luong), thanhTien=str(row.thanh_tien)
-        ).text = row.ma_chi_tiet.ma_mon.ten_mon
+        ).text = row.ten_mon
     response = HttpResponse(
         ET.tostring(root, encoding="utf-8", xml_declaration=True), content_type="application/xml"
     )

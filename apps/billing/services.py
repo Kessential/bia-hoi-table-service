@@ -4,7 +4,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.db.models import Count
+from django.db.models import Count, OuterRef, Subquery
 from django.utils import timezone
 
 from apps.accounts.models import NhanVien
@@ -452,6 +452,11 @@ def pay(actor, bill_id, method, cash, transfer, expected=None, company=None):
                 timezone.now(),
             )
             bill.save()
+            # Chốt tên trong cùng giao dịch thu, kể cả chứng từ thay thế.
+            names = ChiTietOrder.objects.filter(pk=OuterRef("ma_chi_tiet_id"))
+            ChiTietHoaDon.objects.filter(ma_hoa_don=bill).update(
+                ten_mon_khi_thu=Subquery(names.values("ma_mon__ten_mon"))
+            )
             if not replacement:
                 order.thoi_gian_dong, order.trang_thai = bill.thoi_gian_tt, "DA_THANH_TOAN"
                 order.save(update_fields=["thoi_gian_dong", "trang_thai"])

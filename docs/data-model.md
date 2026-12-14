@@ -17,6 +17,11 @@ ManHinhBep và ManHinhGoiMon là template. Các Controller ở bảng 3.2 ánh x
 
 ## Điều chỉnh cho demo so với từ điển gốc
 
+**Sau Final Verification, 14/12/2026.** Hai migration bổ sung trên bản làm việc.
+
+- `billing.0003_ten_mon_khi_thu` thêm `chi_tiet_hoa_don.ten_mon_khi_thu` VARCHAR(100). Tạm tính dùng tên thực đơn. Khi thu thành công, kể cả chứng từ thay thế, lưu tên trong cùng giao dịch. Gửi lại không ghi đè. Các dòng của hóa đơn có thời gian thu trước nâng cấp lấy tên còn trong thực đơn khi migrate. Không thể suy ra tên cũ đã mất.
+- `reports.0003_tong_tien_ca` mở rộng `tien_mat_he_thong`, `tong_chuyen_khoan`, `tong_giam_gia` của `bien_ban_chot_ca` sang NUMERIC(22,0). Mỗi hóa đơn tối đa 12 chữ số, số hóa đơn bị giới hạn bởi AutoField 10 chữ số. Giữ giới hạn quỹ đầu, tiền đếm và chênh lệch theo B06. Các tổng hoàn giữ BIGINT và được kiểm tra trước khi lưu.
+
 - D1 đã chốt hành vi. Đề xuất P2 bổ sung phieu_dat.thoi_diem_den_thuc_te (timestamptz, NULL khi chưa đến) ngoài bảng 3.10. Giữ DA_XAC_NHAN khi chờ bàn. Khóa phiếu và kiểm tra lại dấu thời gian trước khi chuyển KHONG_DEN. Chỉ UC04 tạo order.
 - D2 giữ một hóa đơn hiệu lực. MH31 chỉ phân bổ số tiền hiển thị.
 - D4 đề xuất tính lượt đã dùng từ hóa đơn đã thanh toán còn hiệu lực. Khóa khuyến mãi khi kiểm tra hạn mức và khi hủy. Loại hóa đơn đã hủy khỏi phép đếm, giữ FK lịch sử và tránh hoàn lần hai. Biên bản đã chốt giữ nguyên.

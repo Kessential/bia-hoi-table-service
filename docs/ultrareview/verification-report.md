@@ -1,5 +1,7 @@
 # Final Verification · 14/12/2026
 
+**Cập nhật sau 3d7dec4.** Hai S2 mới và nút In phiếu đã qua [kiểm tra sau sửa trên 18975](findings.md#kiem-tra-sau-sua), 198/198 test. Khánh đã duyệt riêng ba ca này. Nội dung dưới đây ghi nhận mốc trước sửa.
+
 **Demo và bảo vệ có thể tiến hành với giới hạn. Chưa nghiệm thu toàn bộ.** PostgreSQL đạt 196/196. UR10 trên Chrome kết thúc với một khoản thu 50.220 đ và chênh lệch két 0 đ. Hai phát hiện mới liên quan đến chứng từ lịch sử và chốt ca cực trị. Nút in phiếu bếp còn nhỏ. Chờ Khánh trực tiếp nghiệm thu trên [stack riêng](manual-acceptance.md).
 
 | Tiêu chí | Kết luận kỹ thuật |

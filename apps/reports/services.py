@@ -105,6 +105,10 @@ def shift(actor, cashier_id, start, end, opening, counted, *, confirm=False, not
                 report.chenh_lech == 0 or note.strip(),
                 "Cần ghi chú giải thích chênh lệch két trước khi chốt ca.",
             )
+            check(
+                max(refund_cash, refund_transfer, refund_discount) <= 2**63 - 1,
+                "Tổng hoàn vượt giới hạn lưu trữ. Hãy chọn khoảng ca ngắn hơn.",
+            )
             report.quan_ly = actor
             report.thoi_diem_chot = timezone.now()
             report.save()

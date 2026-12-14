@@ -216,3 +216,11 @@ Khánh chốt [ba quy tắc demo](decisions.md). Codex tái hiện đủ bốn c
 | BR01–14, UR10, MH01/02/10/11/20/22/30–34/06 | Chrome năm vai trò, B05 thu 50.220 đ, chênh 0 đ | [Đối chiếu](ultrareview/verification-report.md#ur10), [DB](ultrareview/evidence/final/ur10.txt) |
 | FR16/17/20/21, UC19/23/25, TC09, TC14 | B04/D01 kiểm riêng 8/8, hoàn khác kỳ. Còn hai lỗi S2 đề xuất về chứng từ cũ và tổng chuyển khoản | [Giao dịch](ultrareview/evidence/final/transactions.md), [tồn đọng](ultrareview/findings.md#final-verification) |
 | TC-NFR01–09, FIX-01–06 | Đã đo UI, tải, mất mạng, rollback và khôi phục cục bộ. Chưa đủ căn cứ nghiệm thu mọi NFR | [Báo cáo](ultrareview/verification-report.md), [ma trận](ultrareview/verification-matrix.md) |
+
+## Sau Final Verification · Bản làm việc 14/12/2026
+
+| Yêu cầu | Triển khai | Kiểm chứng |
+|---|---|---|
+| FR16/21, BR09, UC23 | billing.pay lưu ten_mon_khi_thu, MH30/32, tra cứu và XML dùng tên đã lưu | test_uc23_reprint_preserves_name_at_payment đạt |
+| FR20, TC09-5 | reports.BienBanChotCa và shift, mở rộng tổng, giữ kiểm tra B06 | test_fr20_shift_total_exceeds_single_bill_limit đạt |
+| NFR08, E01 | templates/slip.html | [Chrome 5 khổ và hai ca S2](ultrareview/findings.md#kiem-tra-sau-sua). Suite PostgreSQL 198/198 |

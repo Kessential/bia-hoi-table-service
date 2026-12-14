@@ -92,6 +92,8 @@ Dừng bằng `podman compose stop`. Để chạy lại, dùng `podman compose u
 ## Cập nhật và xử lý sự cố
 
 - Sau khi cập nhật checkout, chạy lại lệnh build cho web và worker, khởi động các dịch vụ và áp dụng migration như phần chạy lần đầu. Khi chỉ sửa Python trong thư mục được mount, dùng `podman compose restart web` để Daphne nạp lại. Worker lấy mã từ image.
+
+- Khi nâng cấp từ 3d7dec4, sao lưu trước, ngừng thao tác thu và đổi tên món trong lúc migrate. Kiểm bằng `podman compose exec -T web python manage.py showmigrations billing reports`. Cần có `[X] 0003_ten_mon_khi_thu` và `[X] 0003_tong_tien_ca`. [Tên trên hóa đơn cũ](docs/data-model.md) được lấy tại thời điểm nâng cấp. Hạ migration có thể mất tên đã lưu hoặc không thu hẹp được tổng lớn hơn 12 chữ số.
 - Nếu trang trả 503 hoặc không kết nối được, chạy `podman compose ps` và `podman compose logs --tail=60 web db redis`. Đợi DB và Redis báo healthy rồi thử lại. Khi dùng lại volume cũ, cần giữ thông tin đăng nhập DB đã cấp.
 - Nếu Podman báo lỗi `newuidmap`, thử lại trong terminal đăng nhập người dùng và kiểm tra ánh xạ tài khoản trong `/etc/subuid`, `/etc/subgid` với quản trị viên.
 - Để dùng máy in bếp dự phòng, đặt `KITCHEN_PRINTER_URI` trong `.env` thành URI của hàng đợi IPP/IPPS nhận `text/plain` UTF-8. Sau khi đổi cấu hình, chạy `podman compose up -d --no-deps --force-recreate web`. Nếu mất phản hồi khi gửi phiếu, đối chiếu mã lượt trong hàng đợi trước khi gửi lại.

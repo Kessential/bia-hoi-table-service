@@ -355,6 +355,62 @@ class DecisionTable(TestCase):
         bill.refresh_from_db()
         self.assertEqual((bill.giam_gia, bill.ma_khuyen_mai), (151050, promo))
 
+    def test_uc23_reprint_preserves_name_at_payment(self):
+        from apps.accounts.models import NhatKyKiemToan
+
+        bill = self.draft()
+        dish = MonAn.objects.first()
+        dish.ten_mon = "Tên lúc thu"
+        dish.save()
+        company = {
+            "ma_so_thue": "0100000000", "ten_doanh_nghiep": "Công ty thử",
+            "dia_chi_doanh_nghiep": "Hà Nội", "email_nhan": "demo@example.invalid",
+        }
+
+        def pay():
+            svc.pay(self.cashier, bill.pk, "TIEN_MAT", bill.tong_tien, 0, company=company)
+
+        pay()
+        dish.ten_mon = "Tên sau thu"
+        dish.save()
+        pay()
+        self.client.force_login(self.cashier)
+        for path in ("print/?print=1", "xml/", ""):
+            response = self.client.get(f"/billing/bills/{bill.pk}/{path}")
+            self.assertContains(response, "Tên lúc thu")
+            self.assertNotContains(response, "Tên sau thu")
+        self.assertEqual(NhatKyKiemToan.objects.filter(thao_tac="THU_TIEN").count(), 1)
+
+    def test_fr20_shift_total_exceeds_single_bill_limit(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from apps.accounts.models import NhatKyKiemToan
+        from apps.reports.models import BienBanChotCa
+
+        start = timezone.now() - timedelta(minutes=1)
+        for order in (self.order, open_table(self.waiter, "A01", 1)):
+            line, = send_items(
+                self.waiter, order.pk, str(uuid4()), [(MonAn.objects.first().pk, "", 1)]
+            )["lines"]
+            ChiTietOrder.objects.filter(pk=line).update(
+                trang_thai="DA_PHUC_VU", don_gia=500_000_000_000
+            )
+            svc.queue(self.waiter, order.pk)
+            bill = svc.draft(self.cashier, order.pk)
+            svc.pay(self.cashier, bill.pk, "CHUYEN_KHOAN", 0, 567_000_000_000)
+        data = dict(action="confirm", cashier=self.cashier.pk, start=start.isoformat(),
+                    end=timezone.now().isoformat(), opening=0, counted=0)
+        self.client.force_login(self.manager)
+        for _ in range(2):
+            response = self.client.post("/billing/shifts/", data)
+            self.assertEqual(response.status_code, 302)
+        report = BienBanChotCa.objects.get()
+        self.assertEqual(report.tong_chuyen_khoan, 1_134_000_000_000)
+        self.assertEqual(report.chenh_lech, 0)
+        self.assertEqual(NhatKyKiemToan.objects.filter(thao_tac="CHOT_CA").count(), 1)
+
     def test_b10_tc10_3_demo_xml(self):
         from xml.etree import ElementTree
 
