@@ -5,7 +5,7 @@
 /* Nền sơ đồ bàn: chỉ để định hướng */
 .mh42-backdrop { pointer-events: none; user-select: none; padding-top: 52px; }
 .mh42-backdrop .tile { cursor: default; }
-.mh42-ghost { min-height: 388px; }
+
 .mh42-scrim { position: fixed; inset: 0; z-index: 30; background: rgba(22, 24, 29, .52); }
 
 /* Hộp thoại (dialog) và lớp phủ */
@@ -35,7 +35,7 @@
   align-items: center;
   gap: 12px;
   padding: 14px 16px 12px 20px;
-  border-bottom: 1px solid var(--line-soft);
+  border-bottom: 1px solid var(--line);
 }
 .mh42-heading { flex: 1 1 240px; min-width: 0; }
 .mh42-heading h2 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -.01em; }

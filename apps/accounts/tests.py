@@ -376,6 +376,7 @@ class DemoScenarioPages(TestCase):
             self.assertContains(page, 'data-blocked="1"')
             self.assertContains(page, f'data-total="{bill.tong_tien}"')
         bill = HoaDon.objects.get(ma_order__ma_ban_id="D02", trang_thai="TAM_TINH")
+        self.assertRedirects(self.client.get("/billing/"), f"/billing/bills/{bill.pk}/")
         page = self.client.get(f"/billing/bills/{bill.pk}/")
         self.assertContains(page, f"/billing/?order={bill.ma_order_id}#other-title")
         self.assertContains(self.client.get("/billing/", {"order": bill.ma_order_id}), "Báo khách bỏ về")

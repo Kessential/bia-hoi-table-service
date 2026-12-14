@@ -1,5 +1,5 @@
 {% extends "service.html" %}
-{% load static %}
+{% load static billing_ui %}
 {% block title %}Gọi món · {{ order.ma_ban_id }} · Phục vụ bàn{% endblock %}
 {% block screen_css %}<link rel="stylesheet" href="{% static 'screens/mh11.css' %}"><link rel="stylesheet" href="{% static 'screens/mh21.css' %}">{% endblock %}
 {% block topbar %}
@@ -23,16 +23,16 @@
 <section class="mh11-menu" aria-labelledby="menu-heading">
   <h2 id="menu-heading" class="visually-hidden">Thực đơn</h2>
   <div class="mh11-tools">
+    <div id="category" class="seg" role="tablist" aria-label="Danh mục">
+      <button type="button" class="seg-item" role="tab" aria-selected="true" aria-controls="dishes" data-tab="">Tất cả</button>
+      {% for pk, name in categories %}
+        <button type="button" class="seg-item" role="tab" aria-selected="false" aria-controls="dishes" tabindex="-1" data-tab="{{ pk }}">{{ name }}</button>
+      {% endfor %}
+    </div>
     <label class="search mh11-search">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg>
       <input id="search" type="search" aria-label="Tìm tên hoặc mã món" placeholder="Tìm tên hoặc mã món" autocomplete="off">
     </label>
-  </div>
-  <div id="category" class="seg" role="tablist" aria-label="Danh mục">
-    <button type="button" class="seg-item" role="tab" aria-selected="true" aria-controls="dishes" data-tab="">Tất cả</button>
-    {% for pk, name in categories %}
-      <button type="button" class="seg-item" role="tab" aria-selected="false" aria-controls="dishes" tabindex="-1" data-tab="{{ pk }}">{{ name }}</button>
-    {% endfor %}
   </div>
   <a class="mh11-jump" href="#cart-panel" hidden><span>Lượt mới · <span id="cart-count">0</span> phần</span><strong id="jump-total">0 đ</strong></a>
   <p id="menu-empty" class="empty" role="status" hidden>Không tìm thấy món phù hợp.</p>
@@ -67,13 +67,11 @@
       {% for line in ordered %}
         <div class="ord-line" data-ordered="{{ line.pk }}" data-unit="{{ line.don_gia|stringformat:'d' }}">
           <span class="ord-name">{{ line.ma_mon.ten_mon }} ×{{ line.so_luong }}</span>
-          <span class="chip chip-sm ord-chip mon-{{ line.trang_thai }}">{{ line.chip }}{% if line.trang_thai == "DA_PHUC_VU" and line.thoi_gian_giao %} {{ line.thoi_gian_giao|date:"H:i" }}{% endif %}</span>
-          {% if not closed and line.trang_thai == "CHO" or not closed and line.trang_thai == "DANG_LAM" %}<a class="ord-act" href="?line={{ line.pk }}#mh21" data-change="{{ line.pk }}" aria-label="Hủy hoặc đổi {{ line.ma_mon.ten_mon }}">Hủy/đổi</a>{% endif %}
+          <span class="ord-price">{{ line.amount|vnd }} đ</span>
         </div>
       {% endfor %}
     </div>
     <p class="ord-empty" id="ordered-empty"{% if ordered %} hidden{% endif %}>Chưa có món nào gửi bếp.</p>
-    <a class="ord-more" href="#ordered">Giao, hủy hoặc đổi món đã gọi</a>
   </details>
 
   <form class="bill" method="post" action="{% url 'billing-order' order.pk 'queue' %}">
@@ -82,12 +80,13 @@
     <span id="why-bill" class="why"></span>
   </form>
 </aside>
-</div>
-
 <section id="ordered" class="panel mh11-board" aria-labelledby="ordered-heading" tabindex="-1">
-  <h2 id="ordered-heading">Giao, hủy hoặc đổi món đã gọi</h2>
+  <div class="tracking-head"><h2 id="ordered-heading">Theo dõi món</h2>
+    <a class="btn btn-outline-dark" href="{% url 'service-board' order.pk %}">Xem toàn bộ ↗</a>
+  </div>
   {% include "live_board.html" %}
 </section>
+</div>
 <script src="{% static 'menu.js' %}" defer></script>
 {# Hộp thoại hủy hoặc đổi món: máy chủ dựng khi có ?line=, mh21.js mở tại chỗ và nâng thành modal. #}
 <div class="mh21-scrim" data-mh21-scrim aria-hidden="true"{% if not change %} hidden{% endif %}></div>

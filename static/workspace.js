@@ -69,23 +69,32 @@
     new MutationObserver(relay).observe(source, {childList: true, characterData: true, subtree: true});
   }
 
+  document.addEventListener("click", event => {
+    const open = event.target.closest("[data-reason]");
+    if (open) open.nextElementSibling.showModal();
+    if (event.target.closest("[data-dismiss]")) event.target.closest("dialog")?.close();
+  });
+
   document.addEventListener("submit", async event => {
     const form = event.target;
-    if (!form.matches('form[action$="/queue/"]') || event.defaultPrevented) return;
+    if (!form.matches('form[action$="/queue/"], #grid form[action^="/billing/clean/"], #grid .reason-dialog form') || event.defaultPrevented) return;
     event.preventDefault();
     if (form.dataset.sending) return;
     form.dataset.sending = "1";
     try {
       const response = await fetch(form.action, {method: "POST", body: new FormData(form)});
       if (response.redirected) {
-        if (new URL(response.url).pathname === "/tables/") {
+        if (form.action.endsWith("/queue/") && new URL(response.url).pathname === "/tables/") {
           sessionStorage.setItem("payment-queued", "Đã gửi yêu cầu thanh toán.");
         }
         return location.assign(response.url);
       }
+      form.closest("dialog")?.close();
+      if (form.closest("#grid")) document.dispatchEvent(new Event("floor-refresh"));
       const page = new DOMParser().parseFromString(await response.text(), "text/html");
-      notify(page.querySelector('[role="alert"]')?.textContent.trim() || "Chưa gửi được yêu cầu thanh toán.", true);
+      notify(page.querySelector('[role="alert"]')?.textContent.trim() || "Chưa thực hiện được thao tác.", true);
     } catch {
+      form.closest("dialog")?.close();
       notify("Mất kết nối. Kiểm tra trạng thái bàn trước khi thử lại.", true);
     } finally {
       delete form.dataset.sending;
@@ -104,11 +113,18 @@
         window.frameElement.closest("dialog").close();
       }
     });
+  } else if (window === top && document.querySelector(".mh02") && location.pathname.startsWith("/reservations/")) {
+    const calendar = new URL("/reservations/", location.origin);
+    calendar.searchParams.set("open", location.pathname + location.search);
+    location.replace(calendar);
   } else if (document.querySelector(".mh01-side, #grid")) {
     document.addEventListener("click", event => {
       const link = event.target.closest("a");
       if (!link || !/^\/reservations\/.+/.test(link.pathname) || event.ctrlKey || event.metaKey) return;
       event.preventDefault();
+      openTicket(link.href);
+    });
+    function openTicket(url) {
       const dialog = popup("Phiếu đặt bàn");
       dialog.classList.add("ticket-popup");
       const frame = document.createElement("iframe");
@@ -142,10 +158,18 @@
           frame.style.height = Math.min(innerHeight * .79, row.scrollHeight + 18) + "px";
         }
       };
-      frame.src = link.href;
+      frame.src = url;
       dialog.append(frame);
       dialog.showModal();
-    });
+    }
+    const calendar = new URL(location.href);
+    const target = calendar.searchParams.get("open");
+    if (target && /^\/reservations\/[^/?]+/.test(target)) {
+      const url = new URL(target, location.origin);
+      calendar.searchParams.delete("open");
+      history.replaceState(null, "", calendar);
+      if (url.origin === location.origin && url.pathname.startsWith("/reservations/")) openTicket(url);
+    }
     const saved = sessionStorage.getItem("reservation-result");
     sessionStorage.removeItem("reservation-result");
     if (saved) notify(saved, saved.includes("quá hạn"));
@@ -174,12 +198,43 @@
     const status = records.querySelector("select");
     for (const label of new Set(rows.map(row => row.dataset.status))) status.add(new Option(label, label));
     const pages = records.querySelector(".page-steps");
+    const preview = records.querySelector(".record-preview");
+    const desktop = matchMedia("(min-width: 1100px)");
+    function select(row) {
+      preview.replaceChildren();
+      for (const item of rows) {
+        item.classList.toggle("chosen", item === row);
+        item.setAttribute("aria-pressed", String(item === row));
+      }
+      if (!row) return;
+      const content = row.querySelector("dialog").cloneNode(true);
+      content.querySelector(".dismiss").remove();
+      preview.append(...content.childNodes);
+      preview.scrollTop = 0;
+    }
+    for (const row of rows) {
+      row.tabIndex = 0;
+      row.setAttribute("role", "button");
+      row.addEventListener("keydown", event => {
+        if (event.target === row && ["Enter", " "].includes(event.key)) {
+          event.preventDefault();
+          row.click();
+        }
+      });
+      row.addEventListener("click", event => {
+        if (event.target.closest("form, a, dialog, input")) return;
+        if (!desktop.matches) row.querySelector("dialog").showModal();
+        select(row);
+      });
+    }
     const render = (index = 0) => {
       const matches = rows.filter(row => (!status.value || row.dataset.status === status.value) &&
         (!day.value || row.dataset.date === day.value) &&
         row.textContent.toLowerCase().includes(search.value.trim().toLowerCase()));
       rows.forEach(row => row.hidden = true);
       matches.slice(index * 10, index * 10 + 10).forEach(row => row.hidden = false);
+      records.querySelector(".mh30-history, .mh30-reqs").scrollTop = 0;
+      select(matches[index * 10]);
       renderPages(pages, Math.ceil(matches.length / 10), index, render);
       if (!matches.length && rows.length) pages.textContent = "Không có kết quả.";
     };

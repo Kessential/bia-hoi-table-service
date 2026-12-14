@@ -6,7 +6,7 @@
 
 /* Top bar */
 .mh01-top .topbar-title { margin-right: 4px; }
-/* Bộ chọn ngày có nút trước/sau 36 px */
+/* Bộ chọn ngày có nút trước/sau */
 .mh01-day {
   display: inline-flex;
   align-items: center;
@@ -19,13 +19,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 34px;
+  width: var(--h-ctl);
+  height: var(--h-ctl);
   color: var(--ink);
   border-radius: var(--r-ctl);
 }
 .mh01-step:hover { background: var(--soft); color: var(--ink); }
-.mh01-date { position: relative; margin: 0; padding: 0 6px; font-size: 13px; font-weight: 500; color: var(--ink); white-space: nowrap; cursor: pointer; }
+.mh01-date { display: flex; align-items: center; min-height: var(--h-ctl); position: relative; margin: 0; padding: 0 6px; font-size: 13px; font-weight: 500; color: var(--ink); white-space: nowrap; cursor: pointer; }
 .mh01-date input {
   position: absolute;
   inset: 0;
@@ -92,8 +92,9 @@
 }
 .sched > .sched-rh:nth-last-child(2), .sched > .sched-lane:last-child { border-bottom: 0; }
 .bk {
+  min-height: var(--h-ctl);
   margin: 0 3px;
-  padding: 6px 9px;
+  padding: 12px 9px;
   border-radius: var(--r-ctl);
   background: var(--rs-bg);
   color: var(--rs-ink);

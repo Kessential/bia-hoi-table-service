@@ -11,8 +11,11 @@
     <article class="mh20-tk" data-line="{{ line.pk }}" data-state="{{ line.trang_thai }}">
       <div class="mh20-meta">
         <strong>{{ line.ma_order.ma_ban_id }} · Order #{{ line.ma_order_id }}</strong>
-        {% if key == 'XONG' %}<span>Xong {{ line.thoi_gian_hoan_tat|date:"H:i" }}</span>
-        {% else %}<span><time datetime="{{ line.thoi_gian_goi|date:'c' }}" data-since>{{ line.thoi_gian_goi|date:"H:i" }}</time></span>{% endif %}
+        <span>Dòng #{{ line.pk }}</span>
+      </div>
+      <div class="mh20-meta">
+        <span>Gửi <time datetime="{{ line.thoi_gian_goi|date:'c' }}"{% if key != 'XONG' %} data-since{% endif %}>{{ line.thoi_gian_goi|date:"H:i" }}</time></span>
+        {% if key == 'XONG' %}<span>Xong {{ line.thoi_gian_hoan_tat|date:"H:i" }}</span>{% endif %}
       </div>
       <strong class="mh20-dish">{{ line.ma_mon.ten_mon }} ×{{ line.so_luong }}</strong>
       {% if line.ghi_chu %}<span class="mh20-note">{{ line.ghi_chu }}</span>{% endif %}
@@ -37,19 +40,19 @@
         Phần đang làm giữ nguyên. <a href="{% url 'kitchen-history' %}">Tình trạng bán</a>
       </div>
       {% else %}
-      <details class="mh20-out" data-keep="out-{{ line.pk }}">
+      <details class="mh20-out" name="issue" data-keep="out-{{ line.pk }}">
         <summary class="btn btn-outline-dark">Báo hết món</summary>
         <div class="mh20-out-body">
           <form method="post" action="{% url 'stock' line.ma_mon_id %}">{% csrf_token %}
             <label for="out-{{ line.pk }}">Lý do báo hết *</label>
-            <input id="out-{{ line.pk }}" name="reason" required maxlength="255" autocomplete="off">
+            <input id="out-{{ line.pk }}" placeholder="Lý do báo quản lý" name="reason" required maxlength="255" autocomplete="off">
             <p class="mh20-hint">Các phần {{ line.ma_mon.ten_mon }} đang chờ sẽ chuyển sang Hết món. Phần đang làm giữ nguyên.</p>
             <button class="btn btn-dark" name="choice" value="out">Xác nhận hết món</button>
           </form>
         </div>
       </details>
       {% endif %}
-      <details class="mh20-out" data-keep="short-{{ line.pk }}">
+      <details class="mh20-out" name="issue" data-keep="short-{{ line.pk }}">
         <summary class="btn btn-outline-dark">Báo thiếu nguyên liệu</summary>
         <div class="mh20-out-body">
           <form method="post" action="{% url 'line-action' line.ma_order_id line.pk %}" data-operation>{% csrf_token %}

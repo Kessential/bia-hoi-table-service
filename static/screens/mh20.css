@@ -4,7 +4,7 @@
    static/service.css. Phạm vi .mh20 để thắng kiểu cũ #board ở mục 7.
    ========================================================================== */
 
-/* Top bar: tiêu đề và ba ô chọn 36 px */
+/* Top bar: tiêu đề và ba ô chọn */
 .mh20-top .topbar-title { margin-right: 6px; }
 .mh20-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0; }
 .mh20-filters select { min-height: var(--h-ctl); padding: 0 32px 0 12px; font-size: 13px; }
@@ -52,9 +52,9 @@
   background: var(--surface);
 }
 .mh20 .mh20-tk strong { font-weight: 500; }
-.mh20-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; color: var(--ink-2); }
+.mh20-meta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 8px; font-size: 13px; color: var(--ink-2); }
 .mh20-meta strong { color: var(--ink); font-size: 15px; }
-.mh20-meta span { white-space: nowrap; }
+.mh20-meta span { overflow-wrap: anywhere; }
 .mh20-dish { font-size: 16px; line-height: 1.35; }
 .mh20-note { font-size: 14px; color: var(--ink-2); }
 .mh20-ready { align-self: flex-start; }

@@ -12,6 +12,8 @@
 
 **Bản góp ý ngày 12/12/2026.** Nhánh codex/ui-review từ 7b82e2e đã chạy riêng trên cổng 18788. Đã kiểm tra sáu thay đổi giao diện, ba góp ý bổ sung và 112 kiểm thử. Khánh đã yêu cầu tích hợp bản 18788 vào main.
 
+**14/12/2026 · UI V6.** Khánh đã chốt giao diện cho năm vai trò trên nhánh codex/ui-ux-refinement. Bản kiểm tra độc lập đạt 112/112 test PostgreSQL.
+
 ## 1. Cách dùng với Claude Code hoặc Codex
 
 Quy tắc làm việc chung nằm trong [AGENTS.md](AGENTS.md). Claude Code nạp file này qua [CLAUDE.md](CLAUDE.md). Mở terminal tại gốc repository. Khi muốn bắt đầu, gửi cho trợ lý đoạn sau.
@@ -264,6 +266,7 @@ Chỉ đánh dấu hoàn thành sau khi có bằng chứng. Cập nhật ngay ph
 | P5 | Đạt tiêu chí kỹ thuật trong phạm vi UC08, chờ TV5 nghiệm thu | [Kiểm thử P5](docs/traceability.md#kiem-thu-p5), TC06-4 đã tích hợp tại P6 |
 | P6 | Đã triển khai demo, chờ TV4 xác nhận | [Kiểm thử P6](docs/traceability.md#kiem-thu-p6) |
 | P7 | Đã chạy kỹ thuật, chờ nghiệm thu nhóm | [Kết quả và phần bị chặn](docs/p7/nghiem-thu.md), [gói ghép Prism](docs/p7/bao-cao.md) |
+| UI/UX P7 | Khánh đã duyệt UI V6 | Chờ tích hợp vào main |
 
 Mẫu ghi cho mỗi phiên tiếp theo:
 
@@ -614,3 +617,56 @@ Có thể bắt đầu phần kỹ thuật P7 theo mục 11 từ checkout riêng
 
 - Khánh yêu cầu đưa các thay đổi giao diện trên codex/ui-review vào main và đẩy lên origin/main. Phạm vi gồm apps, static và templates đã kiểm tra trên cổng 18788.
 - Đối chiếu tệp với stack riêng, chạy lại python manage.py check, makemigrations --check --dry-run và test --noinput. PostgreSQL đạt 112/112, không có thay đổi schema. node --check cho sáu tệp JS và git diff --cached --check đạt.
+
+### 13/12/2026 · Codex · UI/UX P7 trên codex/ui-ux-refinement
+
+- [x] Từ 93e7bcf, mang theo thay đổi chưa commit FIX-01–04. Đối chiếu SHA-256 các file đang sửa và chưa theo dõi trên main trước và sau phiên, không đổi.
+- [x] Sửa templates và static cho đăng nhập, modal phiếu, sơ đồ bàn, gọi món, món đã xử lý, xác nhận quản trị, tra cứu hai tab, chia hóa đơn, đề nghị hủy và đối soát. Thêm templates/reason_dialog.html. apps/billing/views.py mở tạm tính sẵn có khi vào Thanh toán, giữ URL xử lý bàn có order cho chế độ tắt JS. apps/accounts/tests.py kiểm tra chuyển hướng. apps/billing/forms.py hiển thị giờ phút, giữ khoảng tính ca từ lúc bắt đầu đến trước thời điểm kết thúc.
+- [x] Tái hiện Chrome chặn VietQR do ô tiền mặt ẩn vẫn required. Sửa static/screens/mh30.js, kiểm tra ba cách thu đều mở bản in K80 trên DB giả. Kiểm tra toast khi dọn sai trạng thái, đổi dòng và lọc rỗng khi tra cứu, Escape đóng modal. Chụp 472 ảnh sau sửa thuộc 116 trạng thái ở 390, 768, 1440 px, hai tab riêng của bếp chỉ có trên điện thoại. Đã đối chiếu liên kết ảnh trong thư viện ngoài repo.
+- [x] Sửa lỗi biến context của template dùng chung. Lần test đầu bị ngắt do khởi động lại web, chạy lại trên PostgreSQL 17 bằng python manage.py test --keepdb đạt 158/158. check, makemigrations --check --dry-run, migrate --check, node --check cho workspace.js, screens/admin.js, screens/mh30.js và git diff --check đạt. Đã dừng ba dịch vụ demo riêng.
+- [ ] Khánh xem ảnh trước/sau, thử ca trên thiết bị thật trước tích hợp. Bộ ảnh trước lấy từ phiên trước FIX-04. Chưa commit, chưa triển khai.
+
+### 13/12/2026 · Codex · P7 · UI V3 trên codex/ui-ux-refinement
+
+- [x] Theo xác nhận TV5, static/service.css dùng 32/36/40 px cho chuột và 44 px cho cảm ứng, tăng độ đậm viền. Đây là ngoại lệ desktop so với FIX-04 E01. Đảo vị trí danh mục trong templates/menu.html. templates/billing_desk.html, static/workspace.css, static/screens/mh33.css áp dụng tra cứu A, cuộn độc lập, thu gọn dòng và chia hai cột duyệt ngoại lệ.
+- [x] DB demo riêng, python manage.py test --keepdb đạt 158/158, check và makemigrations --check --dry-run đạt. git diff --check đạt. Chrome đo 32/36/40 và 44/44/44, lịch sử 49 px, cuộn danh sách 100 px không cuộn trang. Thu ba phương thức mở K80. Sau timeout đăng nhập, Playwright dùng trực tiếp file static cùng bản sao. 465 PNG gồm 116 trạng thái, 43 trạng thái có modal, so sánh với 344 ảnh chính phiên trước. Đã kiểm ZIP và bộ lọc. Dừng dịch vụ riêng, chưa commit hay tích hợp main.
+- [ ] Khánh xem V3, thử màn hình cảm ứng thật và kiểm tra vùng cuộn trong ca.
+
+### 14/12/2026 · Codex · P7 · UI V4 trên codex/ui-ux-refinement
+
+- [x] Cập nhật apps/{billing,kitchen}/views.py, templates, static/workspace.*, static/service.css, static/{board,menu}.js và static/screens/{admin.js,mh42.css}. Gọi món và theo dõi dùng chung ba cột trạng thái. Bổ sung chi tiết tra cứu và cuộn riêng, chỉnh chuyển bàn, đóng bàn, báo bếp, chia tiền, đối soát, màu và modal quản trị.
+- [x] Trên bản sao demo độc lập, python manage.py test --keepdb đạt 158/158, check và makemigrations --check --dry-run đạt. node --check và git diff --check đạt. Chrome kiểm tra tiền mặt, VietQR, kết hợp, chụp 390 ảnh gồm modal và vùng cuộn ở 1440, 768, 390 px. Hai tab bếp riêng chỉ có ở 390 px.
+- [x] Khởi động lại riêng web của biauitestv3 tại cổng 18876. Chrome kiểm tra cuộn giỏ, cuộn chi tiết không dịch danh sách, sau chỉnh JS đổi hóa đơn đưa chi tiết về đầu.
+- [ ] Khánh duyệt ảnh V4 và thử thiết bị cảm ứng thật trước tích hợp. Chưa commit.
+
+### 14/12/2026 · Codex · P7 · UI V5 trên codex/ui-ux-refinement
+
+- [x] Chốt 1A, 2A, bỏ chuẩn hóa viền toàn hệ thống. Sửa static/service.css, static/workspace.css, static/screens/mh11.css, static/screens/admin.css và templates/admin_menu.html cho khoảng cách sơ đồ bàn, cảnh báo hết món, màu ba cột bếp, món chọn và vị trí nút danh mục.
+- [x] python manage.py test --keepdb trên PostgreSQL riêng đạt 158/158, git diff --check đạt. Chrome cổng 18876 đo khoảng cách 12px, cảnh báo desktop 36px, thử danh mục dài bằng cách nhân dòng trong trình duyệt và xác nhận nhóm nút giữ vị trí khi cuộn.
+- [x] Đối chiếu đủ 390 ảnh mỗi phiên bản, gồm modal và vùng cuộn, trên 1440, 768, 390 px. Đã thử bộ lọc và mở ảnh cuộn song song, python -m zipfile -t đạt.
+- [ ] Khánh xem thư viện so sánh V4/V5 và thử cảm ứng thật. Chưa commit hoặc tích hợp vào main.
+
+### 14/12/2026 · Codex · P7 · Khoảng cách quản trị và đối soát sau V5
+
+- [x] static/workspace.css thu khoảng cách hướng dẫn đến nút ở 4-13, 4-17, 4-19, 4-23 và tăng độ đậm đường kẻ giữa các dòng Kết quả đối soát. Chrome 1440 và 390 px trên cổng 18876 đo 10px, riêng sửa nhân viên 19px gồm đường kẻ. git diff --check đạt.
+- [ ] Chờ Khánh duyệt màu đường kẻ cho các bảng khác. Chưa áp dụng toàn hệ thống.
+
+### 14/12/2026 · Codex · P7 · UI V6 trên codex/ui-ux-refinement
+
+- [x] Khánh đã duyệt quy chuẩn sau V5. Sửa static/service.css, static/workspace.css, static/screens/{admin,mh11,mh21,mh30,mh31,mh33,mh34,mh42}.css và templates/{bill_detail,billing_desk,shift}.html. Dòng dữ liệu #CFD8E3, nhóm và tiêu đề #B8C5D3, tổng #A9B9CC, dày 1px. Bỏ kẻ kép trước Tiền món. Không đổi bản in K80.
+- [x] Trên PostgreSQL riêng, python manage.py test --keepdb đạt 158/158, check và makemigrations --check --dry-run đạt. Git diff --check đạt. Chrome xác nhận màu tại cổng 18876 sau khởi động lại dịch vụ web riêng.
+- [x] Đã đối chiếu 390 cặp ảnh V5/V6 và thêm hai ảnh cuộn 0-08, 0-09 ở 1440 px cho V6. Kiểm tra ZIP bằng python -m zipfile -t và bộ lọc thư viện trên Chrome.
+- [ ] Khánh duyệt thư viện so sánh và thử thiết bị thật trước khi tích hợp. Chưa commit.
+
+### 14/12/2026 · Codex · P7 · Tinh chỉnh trực tiếp V6
+
+- [x] static/workspace.css giữ khung ngoài và kẻ giữa các dòng đã xử lý, thu gọn khoảng cách nhóm nút trong modal xác nhận, đề nghị, quản trị và phiếu đặt bàn.
+- [x] Chrome 1440 và 390 px đo khoảng cách tới nút 8–12px, viền giữa dòng 1px. Cập nhật đủ 392 ảnh V6 ở ba kích thước từ demo riêng, trang so sánh trước/sau và ZIP. git diff --check và python -m zipfile -t đạt.
+- [ ] Khánh thử trên thiết bị thật. Chưa commit hoặc tích hợp main.
+
+### 14/12/2026 · Codex · P7 · Chốt UI V6
+
+- [x] Khánh duyệt giao diện và yêu cầu commit, push nhánh codex/ui-ux-refinement. Phạm vi gồm static, templates, apps/billing/{forms,views}.py, apps/kitchen/views.py, apps/accounts/tests.py và PLAN.md.
+- [x] Tách giao diện khỏi các thay đổi nghiệp vụ, migration và tài liệu rà soát chưa commit trên main. Bản tách dựa trên 93e7bcf. Các kết quả kiểm thử trước đó trên bản thử có thêm FIX-01–04 chỉ áp dụng cho bản thử đó.
+- [x] Trên bản tách, python manage.py test --keepdb đạt 112/112 với PostgreSQL, check và makemigrations --check --dry-run đạt. Chrome chạy 350 lượt kiểm tra ở 1440, 768 và 390 px gồm modal, cuộn và thanh toán tiền mặt, VietQR, kết hợp. git diff --cached --check đạt.
+- [ ] Tích hợp vào main khi được giao. Đối chiếu các thay đổi đang làm dở ở worktree chính trước khi gộp.

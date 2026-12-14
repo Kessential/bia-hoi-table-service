@@ -2,11 +2,11 @@
    hiện lại trên cột hóa đơn. Chỉ chia phần hiển thị, không lưu hóa đơn con (D2). */
 
 .mh31 {
-  width: min(960px, calc(100% - 32px));
+  width: min(720px, calc(100% - 32px));
   max-width: none;
   max-height: calc(100vh - 64px);
   max-height: calc(100dvh - 64px);
-  margin: 32px auto auto;
+  margin: auto;
   padding: 0;
   overflow: auto;
   border: 0;
@@ -25,7 +25,7 @@
   align-items: center;
   gap: 12px;
   padding: 14px 16px 12px 20px;
-  border-bottom: 1px solid var(--line-soft);
+  border-bottom: 1px solid var(--line);
 }
 .mh31-heading { flex: 1 1 260px; min-width: 0; }
 .mh31-heading h2 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
@@ -49,11 +49,10 @@
 .mh31-left { display: inline-flex; padding: 1px 6px; border-radius: var(--r-ctl); background: var(--warn-soft); color: var(--warn-ink); font-size: 13px; font-weight: 500; }
 .mh31-left[hidden] { display: none; }
 
-/* Ô chọn số lượng −/+ cao 36 px */
+/* Ô chọn số lượng −/+ */
 .mh31-step {
   display: inline-flex;
   align-items: center;
-  height: var(--h-ctl);
   border: 1px solid var(--field-line);
   border-radius: var(--r-ctl);
   background: var(--surface);
@@ -63,9 +62,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  min-height: 0;
-  height: 34px;
+  width: var(--h-ctl);
   padding: 0;
   border: 0;
   border-radius: var(--r-ctl);
@@ -74,7 +71,7 @@
   cursor: pointer;
 }
 .mh31 .mh31-step button:hover { background: var(--soft); }
-.mh31 .mh31-step button[aria-disabled="true"] { color: #9CA3AF; background: none; cursor: not-allowed; }
+.mh31 .mh31-step button[aria-disabled="true"] { color: var(--ink-3); background: none; cursor: not-allowed; }
 .mh31-step output { min-width: 28px; text-align: center; font-size: 15px; font-weight: 600; }
 
 /* Tiền từng phần */
@@ -82,7 +79,7 @@
 .mh31-bill { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: var(--r-ctl); background: #F7F8F9; }
 .mh31-bill h3 { margin: 0 0 4px; font-size: 14px; font-weight: 600; }
 .mh31-bill .ln { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; font-size: 14px; color: var(--ink-2); }
-.mh31-bill .tot { display: flex; justify-content: space-between; gap: 12px; margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--line); font-size: 16px; font-weight: 600; }
+.mh31-bill .tot { display: flex; justify-content: space-between; gap: 12px; margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--total-line); font-size: 16px; font-weight: 600; }
 
 /* Chia đều */
 .mh31-count { flex: 1 1 260px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
@@ -133,4 +130,11 @@
   .mh31 .mh31-step button { width: 28px; }
   .mh31-step output { min-width: 20px; }
   .mh31-actions .mh31-hint { flex-basis: 100%; }
+}
+
+@media (min-width: 768px) {
+  .mh31:has(#split-tab-equal[aria-selected=true]) { width: 520px; }
+}
+@media (min-width: 768px) {
+  .mh31-bills { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

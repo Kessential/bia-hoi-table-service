@@ -34,6 +34,8 @@
         let bank = 0;
         let valid = false;
         cashRow.hidden = kind === "CHUYEN_KHOAN";
+        cash.required = !cashRow.hidden;
+        if (cashRow.hidden) cash.value = "0";
         cashLabel.textContent = kind === "KET_HOP" ? "Phần tiền mặt khách đưa" : "Tiền mặt khách đưa";
         if (kind === "TIEN_MAT") {
             valid = given >= total;
@@ -68,7 +70,7 @@
 
     for (const radio of payment.querySelectorAll("input[name=method]")) {
         radio.addEventListener("change", () => {
-            if (method() === "CHUYEN_KHOAN") cash.value = "";
+            if (cashRow.hidden) cash.value = "";
             update();
             if (method() !== "CHUYEN_KHOAN") cash.focus();
         });
@@ -77,7 +79,6 @@
     payment.addEventListener("submit", event => {
         update();
         if (button.disabled) { event.preventDefault(); return; }
-        if (method() === "CHUYEN_KHOAN") cash.value = "0";
         // Khóa nút sau khi trình duyệt đã lấy action=pay; máy chủ vẫn chống thu hai lần.
         setTimeout(() => { button.disabled = true; }, 0);
     });

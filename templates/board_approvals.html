@@ -6,7 +6,7 @@
     <article class="panel mh22-rq" data-request="{{ req.pk }}">
       <div class="mh22-head">
         <span class="chip chip-sm mh22-kind">{{ op.kind }}</span>
-        <strong class="mh22-where">{{ op.ma_order.ma_ban_id }} · Order #{{ op.ma_order_id }}</strong>
+        <strong class="mh22-where">{{ op.ma_chi_tiet.ma_order.ma_ban_id }} · Order #{{ op.ma_chi_tiet.ma_order_id }}</strong>
         <span class="mh22-who">{{ op.nguoi_gui.ho_ten }} · <time datetime="{{ req.thoi_gian_yeu_cau|date:'c' }}" data-since="wait">gửi {{ req.thoi_gian_yeu_cau|date:"H:i" }}</time></span>
       </div>
       <div class="mh22-dish">

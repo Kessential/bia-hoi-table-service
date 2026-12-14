@@ -1,0 +1,35 @@
+{% load billing_ui %}
+<p>{{ b.ma_order.so_khach }} khách · Mở {{ b.ma_order.thoi_gian_mo|date:"H:i d/m/Y" }}</p>
+<h3>Danh sách món</h3>
+<table class="bill-items">
+  <thead><tr><th>Món</th><th>SL</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead>
+  <tbody>{% for item in b.items %}
+    <tr><td>{{ item.ma_chi_tiet.ma_mon.ten_mon }}</td><td>{{ item.so_luong }}</td><td>{{ item.ma_chi_tiet.don_gia|vnd }}</td><td>{{ item.thanh_tien|vnd }}</td></tr>
+  {% empty %}<tr><td colspan="4">Không có dòng hóa đơn.</td></tr>{% endfor %}</tbody>
+</table>
+<dl class="facts">
+  <dt>Tiền món</dt><dd>{{ b.tien_mon|vnd }} đ</dd>
+  <dt>Giảm giá</dt><dd>{{ b.giam_gia|vnd }} đ</dd>
+  <dt>Phí phục vụ</dt><dd>{{ b.phi_phuc_vu|vnd }} đ</dd>
+  <dt>VAT</dt><dd>{{ b.vat|vnd }} đ</dd>
+  <dt class="fact-total">Tổng cộng</dt><dd><strong>{{ b.tong_tien|vnd }} đ</strong></dd>
+</dl>
+{% if b.thoi_gian_tt %}
+<h3>Thanh toán · {{ b.get_hinh_thuc_tt_display }}</h3>
+<p>{{ b.thu_ngan.ho_ten }} · {{ b.thoi_gian_tt|date:"H:i d/m/Y" }}</p>
+<dl class="facts">
+  <dt>Tiền mặt</dt><dd>{{ b.tien_mat|vnd }} đ</dd>
+  <dt>Chuyển khoản</dt><dd>{{ b.chuyen_khoan|vnd }} đ</dd>
+  {% if b.tien_khach_dua %}<dt>Khách đưa</dt><dd>{{ b.tien_khach_dua|vnd }} đ</dd>
+  <dt>Trả lại</dt><dd>{{ b.change|vnd }} đ</dd>{% endif %}
+</dl>
+{% endif %}
+{% if b.ma_khuyen_mai_id %}<p>{{ b.ma_khuyen_mai.ten_khuyen_mai }} {{ b.ma_voucher_id|default:"" }}</p>{% endif %}
+{% if b.ma_hoa_don_goc_id %}<p>Hóa đơn gốc #{{ b.ma_hoa_don_goc_id }}</p>{% endif %}
+{% if b.decisions %}<details><summary>Lịch sử yêu cầu ({{ b.decisions|length }})</summary>
+{% for r in b.decisions %}<p>{{ r.get_loai_display }} · {{ r.get_trang_thai_display }}<br>{{ r.nguoi_yeu_cau.ho_ten }} · {{ r.thoi_gian_yeu_cau|date:"H:i d/m/Y" }} · {{ r.ly_do }}<br>{{ r.nguoi_duyet.ho_ten }} {{ r.thoi_gian_duyet|date:"H:i d/m/Y" }} {{ r.ly_do_quyet_dinh|default:"" }}</p>{% endfor %}</details>{% endif %}
+{% if actor.ma_vai_tro_id == "THU_NGAN" %}
+{% if b.ma_so_thue %}<details><summary>Hóa đơn điện tử</summary>{{ b.ten_doanh_nghiep }} · {{ b.ma_so_thue }}<br>{{ b.dia_chi_doanh_nghiep }} · {{ b.email_nhan }}</details>{% endif %}
+<div class="receipt-links"><a class="btn btn-outline-dark" href="{% url 'bill' b.pk %}">Mở hóa đơn</a>
+{% if b.thoi_gian_tt %}<a class="btn btn-dark" href="{% url 'receipt' b.pk %}">In K80</a>{% endif %}</div>
+{% endif %}

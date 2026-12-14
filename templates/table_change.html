@@ -21,7 +21,14 @@
       </div>
     {% endfor %}
   </div>
-  <div class="panel table-panel mh42-ghost"></div>
+  <aside class="panel table-panel">
+    <h2>{{ main.ma_ban_id }} · Có khách</h2>
+    <dl class="facts"><dt>Order</dt><dd>#{{ main.pk }}</dd>
+      <dt>Số khách</dt><dd>{{ main.so_khach }}</dd>
+      <dt>Mở bàn</dt><dd>{{ main.thoi_gian_mo|date:"H:i" }}</dd>
+    </dl>
+    <p class="note">{% if action == "move" %}Đang chọn bàn đích{% else %}Đang chọn bàn gộp{% endif %}</p>
+  </aside>
 </div>
 <div class="mh42-scrim" aria-hidden="true"></div>
 

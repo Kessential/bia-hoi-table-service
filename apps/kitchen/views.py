@@ -79,6 +79,16 @@ def board_context(actor, order_id=None, filters=None):
             reports.setdefault(str(event.ma_doi_tuong), event)
         for line in groups["DANG_LAM"]:
             line.report = reports.get(str(line.ma_mon_id))
+    batches = []
+    if order_id:
+        times = {row.pk: row.thoi_gian_goi for row in lines}
+        batches = list(LuotGuiBep.objects.filter(
+            Q(ma_order_id=order_id) | Q(ma_order__ma_order_gop_id=order_id)
+        ).order_by("ma_order_id", "ma_gui"))
+        for batch in batches:
+            sent = json.loads(batch.ket_qua).get("rows", [])
+            batch.sent_at = min((times[r["line"]] for r in sent if r.get("line") in times), default=None)
+        batches.sort(key=lambda b: (b.sent_at is None, b.sent_at))
     return dict(actor=actor, order_id=order_id, table=order.ma_ban_id if order_id else None, closed=closed, history=history,
                 groups=[(label, groups[key]) for key, label in State.choices if groups[key]],
                 lanes=lanes, settled=settled,
@@ -86,7 +96,7 @@ def board_context(actor, order_id=None, filters=None):
                 dishes=MonAn.objects.filter(dang_ban=True, ma_danh_muc__dang_ban=True).order_by("pk"),
                 alerts=NhatKyKiemToan.objects.filter(thao_tac="BAO_THIEU").order_by("-pk")[:30]
                 if role == "QUAN_LY" else [],
-                batches=LuotGuiBep.objects.filter(Q(ma_order_id=order_id) | Q(ma_order__ma_order_gop_id=order_id)) if order_id else [])
+                batches=batches)
 
 
 REQUEST_KIND = {"exchange": "Hủy để đổi món", "cancel": "Hủy món", "free": "Miễn phí món lỗi"}
