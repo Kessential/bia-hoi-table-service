@@ -6,14 +6,8 @@
 {% endblock %}
 {% block admin %}
 <nav class="panel adm-cats" aria-label="Danh mục">
-  <ol class="cat-list">
-    {% for c in categories %}
-      <li><a class="cat" href="?cat={{ c.pk }}"{% if c == current and not q %} aria-current="true"{% endif %}>{{ c.ten_danh_muc }}<span>{{ c.size }}</span></a></li>
-    {% empty %}
-      <li class="hint cat-empty">Chưa có danh mục. Thêm danh mục trước khi thêm món.</li>
-    {% endfor %}
-  </ol>
   <div class="cat-tools">
+    <a class="btn btn-outline-dark btn-block" href="?{% if current %}cat={{ current.pk }}&amp;{% endif %}edit=newcat#cat-form"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Thêm danh mục</a>
     {% if current and not q %}
       <form method="post" class="cat-order" aria-label="Thứ tự hiển thị của {{ current.ten_danh_muc }}">
         {% csrf_token %}<input type="hidden" name="cat" value="{{ current.pk }}">
@@ -23,8 +17,14 @@
         <a class="btn btn-outline-dark" href="?cat={{ current.pk }}&amp;edit=cat#cat-form">Sửa</a>
       </form>
     {% endif %}
-    <a class="btn btn-outline-dark btn-block" href="?{% if current %}cat={{ current.pk }}&amp;{% endif %}edit=newcat#cat-form"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Thêm danh mục</a>
   </div>
+  <ol class="cat-list">
+    {% for c in categories %}
+      <li><a class="cat" href="?cat={{ c.pk }}"{% if c == current and not q %} aria-current="true"{% endif %}>{{ c.ten_danh_muc }}<span>{{ c.size }}</span></a></li>
+    {% empty %}
+      <li class="hint cat-empty">Chưa có danh mục. Thêm danh mục trước khi thêm món.</li>
+    {% endfor %}
+  </ol>
   {% if cat_form %}
     <form method="post" class="cat-form" id="cat-form" novalidate>
       {% csrf_token %}

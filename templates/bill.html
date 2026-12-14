@@ -183,11 +183,7 @@
     {% endif %}
     <a class="btn btn-outline-dark btn-block" href="{% url 'receipt' bill.pk %}">Mở bản in K80</a>
     {% if bill.trang_thai == "DA_THANH_TOAN" %}
-    <form method="post" class="form-row">{% csrf_token %}
-      <label class="wide">Lý do hủy<input required name="reason" maxlength="255" autocomplete="off"></label>
-      <button class="btn btn-outline-dark btn-block" name="action" value="void">Đề nghị hủy hóa đơn</button>
-    </form>
-    <p class="mh30-hint">Hủy hóa đơn đã thu cần quản lý duyệt.</p>
+    {% include "reason_dialog.html" with title="Đề nghị hủy hóa đơn" %}
     {% elif bill.thoi_gian_tt %}
     <form method="post">{% csrf_token %}<button class="btn btn-dark btn-block" name="action" value="replace">Mở chứng từ thay thế</button></form>
     {% endif %}

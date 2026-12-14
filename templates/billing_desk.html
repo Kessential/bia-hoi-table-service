@@ -2,7 +2,14 @@
 {% load static billing_ui %}
 {% block billing_main %}screen bl-main mh30{% endblock %}
 {% block billing_css %}{% if actor.ma_vai_tro_id == "QUAN_LY" %}<link rel="stylesheet" href="{% static 'screens/mh33.css' %}">{% endif %}{% endblock %}
-{% block bar_heading %}<h1 class="topbar-title">{% if request.resolver_match.url_name != "billing" %}Tra cứu{% elif actor.ma_vai_tro_id == "QUAN_LY" %}Duyệt thanh toán{% else %}Thanh toán{% endif %}</h1>{% endblock %}
+{% block bar_heading %}<h1 class="topbar-title">{% if request.resolver_match.url_name != "billing" %}Tra cứu{% elif actor.ma_vai_tro_id == "QUAN_LY" %}Duyệt thanh toán{% else %}Thanh toán{% endif %}</h1>
+  {% if request.resolver_match.url_name != "billing" %}
+    <nav class="seg" aria-label="Tra cứu">
+      <a class="seg-item" href="{% url 'billing-requests' %}"{% if request.resolver_match.url_name == 'billing-requests' %} aria-current="page"{% endif %}>Yêu cầu và kết quả duyệt ({{ open_requests }})</a>
+      <a class="seg-item" href="{% url 'billing-history' %}"{% if request.resolver_match.url_name == 'billing-history' %} aria-current="page"{% endif %}>Lịch sử hóa đơn</a>
+    </nav>
+  {% endif %}
+{% endblock %}
 {% block content %}
 <span hidden id="live-state" data-role="{{ actor.ma_vai_tro_id }}">{% for o in orders %}o{{ o.pk }}{% for line in o.lines %}.{{ line.pk }}.{{ line.trang_thai }}{% endfor %}{% endfor %}{% for r in requests %}r{{ r.pk }}.{{ r.trang_thai }}{% endfor %}{% for b in bills %}b{{ b.pk }}.{{ b.trang_thai }}.{{ b.tong_tien }}{% endfor %}</span>
 <script src="{% static 'billing-live.js' %}" defer></script>
@@ -10,10 +17,7 @@
 
 {% if request.resolver_match.url_name != "billing" %}
 <div class="records">
-    <nav class="seg" aria-label="Tra cứu">
-      <a class="seg-item" href="{% url 'billing-requests' %}"{% if request.resolver_match.url_name == 'billing-requests' %} aria-current="page"{% endif %}>Yêu cầu và kết quả duyệt ({{ open_requests }})</a>
-      <a class="seg-item" href="{% url 'billing-history' %}"{% if request.resolver_match.url_name == 'billing-history' %} aria-current="page"{% endif %}>Lịch sử hóa đơn</a>
-    </nav>
+
     <div class="record-filters">
       <input type="search" placeholder="Tìm theo bàn, mã hoặc nội dung" aria-label="Tìm kiếm">
       <select aria-label="Trạng thái"><option value="">Tất cả trạng thái</option></select>
@@ -28,19 +32,40 @@
       <div class="mh30-req-head">
         <strong>{{ r.get_loai_display }} · {{ r.ma_order.ma_ban_id }}</strong>
         <span class="chip chip-sm{% if r.trang_thai == 'DA_DUYET' %} mon-XONG{% elif r.trang_thai == 'CHO_DUYET' %} mon-DANG_LAM{% endif %}">{{ r.get_trang_thai_display }}</span>
-        <button class="btn btn-outline-dark" onclick="this.parentElement.nextElementSibling.showModal()">Chi tiết</button>
+
       </div>
       <dialog class="popup"><button class="btn dismiss" aria-label="Đóng" onclick="this.parentElement.close()">×</button>
       <h2>{{ r.get_loai_display }} · {{ r.ma_order.ma_ban_id }}</h2>
       <p>Yêu cầu #{{ r.pk }} · {{ r.thoi_gian_yeu_cau|date:"d/m/Y H:i" }} · {{ r.get_trang_thai_display }}</p>
       <p>{{ r.nguoi_yeu_cau.ho_ten }} · {{ r.ly_do }}</p>
       {% if r.tien_giam_de_xuat %}<p>Đề xuất giảm {{ r.tien_giam_de_xuat|vnd }} đ</p>{% endif %}
-      <p>{{ r.ly_do_quyet_dinh|default:"" }}</p></dialog>
-      <p class="mh30-req-meta">#{{ r.pk }} · Order #{{ r.ma_order_id }}{% if r.outstanding %} · Còn phải thu {{ r.outstanding|vnd }} đ{% endif %}{% if r.ma_hoa_don_id %} · HĐ #{{ r.ma_hoa_don_id }} · Tổng {{ r.ma_hoa_don.tong_tien|vnd }} đ{% endif %}</p>
-      <p class="mh30-req-text">{{ r.nguoi_yeu_cau.ho_ten }}: {{ r.ly_do }}{% if r.tien_giam_de_xuat %} · Giảm đề xuất {{ r.tien_giam_de_xuat|vnd }} đ trên {{ r.ma_hoa_don.tien_mon|vnd }} đ tiền món{% endif %}</p>
+      <dl class="facts">
+        <dt>Order</dt><dd>#{{ r.ma_order_id }} · {{ r.ma_order.so_khach }} khách</dd>
+        <dt>Mở bàn</dt><dd>{{ r.ma_order.thoi_gian_mo|date:"H:i d/m/Y" }}</dd>
+        {% if r.ma_hoa_don_id %}
+        <dt>Hóa đơn #{{ r.ma_hoa_don_id }}</dt><dd>{{ r.ma_hoa_don.tong_tien|vnd }} đ</dd>
+        <dt>Tiền món</dt><dd>{{ r.ma_hoa_don.tien_mon|vnd }} đ</dd>
+        {% if r.ma_hoa_don.thoi_gian_tt %}
+        <dt>{{ r.ma_hoa_don.get_hinh_thuc_tt_display }}</dt><dd>{{ r.ma_hoa_don.thoi_gian_tt|date:"H:i d/m/Y" }}</dd>
+        <dt>Tiền mặt</dt><dd>{{ r.ma_hoa_don.tien_mat|vnd }} đ</dd>
+        <dt>Chuyển khoản</dt><dd>{{ r.ma_hoa_don.chuyen_khoan|vnd }} đ</dd>
+        {% endif %}
+        {% endif %}
+        {% if r.before %}<dt>Trước giảm</dt><dd>{{ r.before|vnd }} đ</dd>
+        <dt>Đề xuất {{ r.rate|floatformat:"-1" }}%</dt><dd>{{ r.tien_giam_de_xuat|vnd }} đ</dd>
+        <dt class="fact-total">Nếu duyệt</dt><dd>{{ r.after|vnd }} đ</dd>{% endif %}
+        {% if r.outstanding %}<dt class="fact-total">Còn phải thu</dt><dd>{{ r.outstanding|vnd }} đ</dd>{% endif %}
+      </dl>
+      {% if r.over %}<p class="note note-warn">Mức giảm vượt 10% tiền món.</p>{% endif %}
+      <details><summary>Món trong order ({{ r.lines|length }})</summary>
+        {% for row in r.lines %}<p>{{ row.ma_mon.ten_mon }} × {{ row.so_luong }} · {{ row.get_trang_thai_display }}</p>{% empty %}Chưa có món.{% endfor %}
+      </details>
+      <h3>Lịch sử xử lý</h3>
+      <p>{{ r.thoi_gian_yeu_cau|date:"H:i d/m/Y" }} · {{ r.nguoi_yeu_cau.ho_ten }} gửi yêu cầu</p>
+      <p>{{ r.get_trang_thai_display }}{% if r.nguoi_duyet %} · {{ r.nguoi_duyet.ho_ten }}{% endif %}</p>
+      {% if actor.ma_vai_tro_id == "THU_NGAN" and r.ma_hoa_don_id %}<a href="{% url 'bill' r.ma_hoa_don_id %}">Mở hóa đơn</a>{% endif %}
       {% if r.trang_thai == 'CHO_DUYET' %}
         {% if actor.ma_vai_tro_id == "QUAN_LY" %}<a href="{% url 'billing' %}?review={{ r.pk }}">Mở yêu cầu để duyệt</a>{% endif %}
-        <ul class="mh30-req-lines">{% for row in r.lines %}<li>{{ row.ma_mon.ten_mon }} × {{ row.so_luong }} · {{ row.get_trang_thai_display }}</li>{% empty %}<li>Order chưa có dòng món.</li>{% endfor %}</ul>
         {% if r.loai == "GIAM_GIA" and actor.pk == r.nguoi_yeu_cau_id %}
         <form method="post" action="{% url 'billing-decision' r.pk 'withdraw' %}" class="form-row mh30-decide">{% csrf_token %}
           <label class="wide">Lý do rút<input required name="reason" maxlength="255" autocomplete="off"></label>
@@ -50,6 +75,8 @@
       {% else %}
         <p class="mh30-req-meta">{{ r.ly_do_quyet_dinh }} · {{ r.thoi_gian_duyet|date:"H:i d/m/Y" }}</p>
       {% endif %}
+      </dialog>
+      <p class="mh30-req-meta">#{{ r.pk }} · {{ r.thoi_gian_yeu_cau|date:"H:i d/m/Y" }} · Order #{{ r.ma_order_id }}{% if r.ma_hoa_don_id %} · HĐ #{{ r.ma_hoa_don_id }}{% endif %}{% if r.tien_giam_de_xuat %} · {{ r.tien_giam_de_xuat|vnd }} đ{% elif r.ma_hoa_don_id %} · {{ r.ma_hoa_don.tong_tien|vnd }} đ{% endif %}</p>
     </article>
     {% empty %}
     <p class="mh30-empty">Chưa có yêu cầu.</p>
@@ -61,22 +88,20 @@
     <h2 id="history-title">Lịch sử hóa đơn</h2>
     <ul>
       {% for b in bills %}
-      <li data-status="{{ b.get_trang_thai_display }}" data-date="{{ b.thoi_gian_tt|default:b.ma_order.thoi_gian_mo|date:'Y-m-d' }}"><span>{{ b.thoi_gian_tt|default:b.ma_order.thoi_gian_mo|date:"d/m/Y H:i" }}</span>{% if actor.ma_vai_tro_id == "THU_NGAN" %}<a href="{% url 'bill' b.pk %}">HĐ #{{ b.pk }}</a>{% else %}<span>HĐ #{{ b.pk }}</span>{% endif %}<span>{{ b.ma_order.ma_ban_id }} · {{ b.get_trang_thai_display }}</span><strong>{{ b.tong_tien|vnd }} đ</strong>
-        <button class="btn btn-outline-dark" onclick="this.nextElementSibling.showModal()">Chi tiết</button>
+      <li data-status="{{ b.get_trang_thai_display }}" data-date="{{ b.thoi_gian_tt|default:b.ma_order.thoi_gian_mo|date:'Y-m-d' }}"><span>{{ b.thoi_gian_tt|default:b.ma_order.thoi_gian_mo|date:"d/m/Y H:i" }}</span><span>HĐ #{{ b.pk }}</span><span>{{ b.ma_order.ma_ban_id }} · {{ b.get_trang_thai_display }}</span><strong>{{ b.tong_tien|vnd }} đ</strong>
+
         <dialog class="popup">
           <button class="btn dismiss" aria-label="Đóng" onclick="this.parentElement.close()">×</button>
           <h2>Hóa đơn #{{ b.pk }} · {{ b.ma_order.ma_ban_id }}</h2>
           <p>Order #{{ b.ma_order_id }} · {{ b.get_trang_thai_display }}</p>
-          <p>Tiền món {{ b.tien_mon|vnd }} đ · Giảm giá {{ b.giam_gia|vnd }} đ</p>
-          <p>Phí phục vụ {{ b.phi_phuc_vu|vnd }} đ · VAT {{ b.vat|vnd }} đ</p>
-          <p><strong>Tổng cộng {{ b.tong_tien|vnd }} đ</strong></p>
-          {% if actor.ma_vai_tro_id == "THU_NGAN" %}<a href="{% url 'bill' b.pk %}">Mở hóa đơn</a>{% endif %}
+          {% include "bill_detail.html" %}
         </dialog>
       </li>
       {% empty %}<li>Chưa có hóa đơn.</li>{% endfor %}
     </ul>
   </section>
   {% endif %}
+  <aside class="panel record-preview" aria-live="polite" aria-label="Chi tiết đang chọn"></aside>
   <nav class="page-steps" aria-label="Trang kết quả"></nav>
 </div>
 {% else %}
@@ -163,12 +188,14 @@
         {% if r.loai == "HUY_HOA_DON" %}<span class="chip chip-sm mh33-paid">{{ r.ma_hoa_don.get_trang_thai_display }}</span>{% endif %}
         <span class="mh33-who">{{ r.nguoi_yeu_cau.ho_ten }} gửi lúc {{ r.thoi_gian_yeu_cau|date:"H:i" }}</span>
       </div>
+      <div class="decision-columns">
+      <section><h4>Chi tiết đề nghị</h4>
       <dl class="mh33-grid">
         {% if r.loai == "GIAM_GIA" %}
         <div><dt>Tiền món</dt><dd>{{ r.ma_hoa_don.tien_mon|vnd }} đ</dd></div>
         <div><dt>Giảm đề xuất</dt><dd>{% if r.rate != None %}{{ r.rate|floatformat:"-1" }}% · {% endif %}{{ r.tien_giam_de_xuat|vnd }} đ</dd></div>
         <div><dt>Tổng trước giảm</dt><dd>{{ r.before|vnd }} đ</dd></div>
-        <div><dt>Nếu duyệt</dt><dd class="mh33-strong">{% if r.after != None %}{{ r.after|vnd }} đ{% else %}Không hợp lệ{% endif %}</dd></div>
+        <div><dt>Tổng sau giảm</dt><dd class="mh33-strong">{% if r.after != None %}{{ r.after|vnd }} đ{% else %}Không hợp lệ{% endif %}</dd></div>
         {% elif r.loai == "HUY_HOA_DON" %}
         <div><dt>Tổng đã thu</dt><dd>{{ r.ma_hoa_don.tong_tien|vnd }} đ</dd></div>
         <div><dt>Tiền mặt</dt><dd>{{ r.ma_hoa_don.tien_mat|default:0|vnd }} đ</dd></div>
@@ -184,8 +211,10 @@
       {% if r.loai == "BO_VE" or r.loai == "DONG_KHONG_THU_TIEN" %}
       <ul class="mh33-lines">{% for row in r.lines %}<li>{{ row.ma_mon.ten_mon }} × {{ row.so_luong }} · {{ row.get_trang_thai_display }}</li>{% empty %}<li>Order chưa có dòng món.</li>{% endfor %}</ul>
       {% endif %}
-      <p class="mh33-text"><span>Lý do của {{ r.nguoi_yeu_cau.ma_vai_tro.ten_vai_tro|lower }}:</span> {{ r.ly_do }}</p>
       {% if r.over %}<p class="note note-warn mh33-warn"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9L2.5 17.5A2 2 0 0 0 4.2 20.5h15.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span>Mức giảm vượt 10% tiền món nên cần quản lý duyệt.</span></p>{% endif %}
+      </section>
+      <section><h4>Quyết định</h4>
+      <p class="mh33-text"><span>Lý do của {{ r.nguoi_yeu_cau.ma_vai_tro.ten_vai_tro|lower }}:</span> {{ r.ly_do }}</p>
       {% if r.loai == "GIAM_GIA" %}
       <fieldset class="mh33-source">
         <legend>Lý do quyết định</legend>
@@ -198,6 +227,8 @@
       {% endif %}
       <p class="field-error" id="rq-{{ r.pk }}-err" role="alert" hidden><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5M12 16h.01M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"/></svg><span data-error-text></span></p>
       {% if r.loai == "HUY_HOA_DON" %}<p class="mh33-hint">Sau khi duyệt hủy, thu ngân mở hóa đơn đã hủy của bàn {{ r.ma_order.ma_ban_id }} trong lịch sử và chọn “Mở chứng từ thay thế”. Lần đầu, hệ thống tạo bản tạm tính. Các lần sau mở lại cùng chứng từ.</p>{% endif %}
+      </section>
+      </div>
       <div class="mh33-actions">
         <button class="btn btn-outline-dark" formaction="{% url 'billing-decision' r.pk 'deny' %}" data-deny>Từ chối</button>
         <button class="btn {% if r.loai == 'HUY_HOA_DON' %}btn-danger mh33-danger{% else %}btn-dark{% endif %}" formaction="{% url 'billing-decision' r.pk 'approve' %}" data-approve>{% if r.loai == "GIAM_GIA" %}Duyệt giảm giá{% elif r.loai == "HUY_HOA_DON" %}Xác nhận hủy hóa đơn{% elif r.loai == "BO_VE" %}Duyệt ghi nhận bỏ về{% else %}Duyệt đóng không thu{% endif %}</button>

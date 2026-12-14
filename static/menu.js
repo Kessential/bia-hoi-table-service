@@ -225,28 +225,13 @@ function updateOrdered() {
       row = document.createElement("div");
       row.className = "ord-line";
       row.dataset.ordered = line.dataset.line;
-      row.innerHTML = '<span class="ord-name"></span><span class="chip chip-sm ord-chip"></span>';
+      row.innerHTML = '<span class="ord-name"></span><span class="ord-price"></span>';
     }
     row.dataset.unit = unit;
-    const chip = row.querySelector(".ord-chip");
-    if (!chip.classList.contains("mon-" + state)) {
-      chip.className = "chip chip-sm ord-chip mon-" + state;
-      chip.textContent = CHIPS[state] || state;
-    }
     if (name) row.querySelector(".ord-name").textContent = name + " ×" + qty;
+    const amount = VOID.includes(state) ? 0n : BigInt(qty) * BigInt(unit);
+    row.querySelector(".ord-price").textContent = amount.toLocaleString("vi") + " đ";
     row.classList.toggle("is-void", ["DA_HUY", "HET_MON"].includes(state));
-    // Liên kết mở hộp thoại hủy hoặc đổi món (mh21.js) chỉ cho món Chờ hoặc Đang làm.
-    let act = row.querySelector(".ord-act");
-    const changeable = ["CHO", "DANG_LAM"].includes(state) && Boolean(line.querySelector("form[data-operation]"));
-    if (changeable && !act) {
-      act = document.createElement("a");
-      act.className = "ord-act";
-      act.href = "?line=" + line.dataset.line + "#mh21";
-      act.dataset.change = line.dataset.line;
-      act.textContent = "Hủy/đổi";
-      if (name) act.setAttribute("aria-label", "Hủy hoặc đổi " + name);
-      row.append(act);
-    } else if (!changeable) act?.remove();
     if (!VOID.includes(state) && qty) {
       total += BigInt(qty) * BigInt(unit);
       dishes += 1;

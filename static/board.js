@@ -1,6 +1,20 @@
 (() => {
   const board = document.querySelector("#board");
   const rows = board.querySelector("#board-rows");
+  let selectedLog = "served";
+  function showLog(name) {
+    selectedLog = name;
+    rows.querySelectorAll("[data-track]").forEach(tab => {
+      tab.setAttribute("aria-pressed", String(tab.dataset.track === name));
+    });
+    rows.querySelectorAll("[data-log]").forEach(panel => {
+      panel.hidden = panel.dataset.log !== name;
+    });
+  }
+  rows.addEventListener("click", event => {
+    const tab = event.target.closest("[data-track]");
+    if (tab) showLog(tab.dataset.track);
+  });
   const feedback = board.querySelector("#feedback");
   const status = document.getElementById("connection");
   const {user, role, order, url} = board.dataset;
@@ -32,9 +46,8 @@
           // Giữ các trường đang nhập nếu dữ liệu gốc của chính form đó vẫn còn hiệu lực.
           const oldForms = new Map([...rows.querySelectorAll("form")].map(f => [formKey(f), f]));
           const scroll = [...rows.querySelectorAll(".mh20-lane, .mh20-more, .service-lane")].map(el => el.scrollTop);
-          const served = rows.querySelector(".served")?.open;
           rows.innerHTML = html;
-          if (served && rows.querySelector(".served")) rows.querySelector(".served").open = true;
+          showLog(selectedLog);
           rows.querySelectorAll(".mh20-lane, .mh20-more, .service-lane").forEach((el, i) => {
             el.scrollTop = scroll[i] || 0;
           });

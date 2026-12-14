@@ -7,7 +7,7 @@
 .mh22 { display: flex; flex-direction: column; }
 .mh22 #feedback { margin: 0 0 12px; padding: 10px 12px; border-radius: var(--r-ctl); background: var(--soft); font-size: 13px; font-weight: 500; }
 
-/* Hai cột: danh sách chờ co giãn, hoạt động trong ca tối đa 420 px */
+/* Hai cột: danh sách chờ co giãn, hoạt động trong ca tối đa 510 px */
 .mh22-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; }
 .mh22 #board .mh22-queue { flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 12px; margin: 0; }
 .mh22-qh { margin: 0; font-size: 14px; font-weight: 500; color: var(--ink-2); }
@@ -34,7 +34,7 @@
 .mh22 #board .mh22-btns .btn { --bs-btn-font-weight: 400; margin: 0; }
 
 /* Hoạt động trong ca */
-.mh22 #board .mh22-log { flex: 1 1 380px; max-width: 420px; min-width: 0; padding: 14px; }
+.mh22 #board .mh22-log { flex: 1 1 480px; max-width: 510px; min-width: 0; padding: 14px; }
 .mh22-log h2 { margin: 0 0 6px; font-size: 16px; font-weight: 600; }
 .mh22-hi { padding: 12px 0; border-top: 1px solid var(--line-soft); font-size: 13px; line-height: 1.45; }
 .mh22-hi-top { display: flex; justify-content: space-between; gap: 8px; }

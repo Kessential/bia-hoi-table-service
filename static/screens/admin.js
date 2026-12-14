@@ -6,13 +6,20 @@
     if (!button) return;
     event.preventDefault();
     const dialog = document.createElement("dialog");
-    dialog.className = "popup";
+    dialog.className = "popup confirm-dialog";
     dialog.innerHTML = '<button class="btn dismiss" aria-label="Đóng">×</button><h2>Xác nhận thao tác</h2><p></p><div class="dialog-actions"><button class="btn btn-outline-dark">Hủy</button><button class="btn btn-danger">Xác nhận</button></div>';
     dialog.querySelector("p").textContent = button.dataset.confirm;
     for (const close of dialog.querySelectorAll("button:not(.btn-danger)")) {
       close.onclick = () => dialog.close();
     }
-    dialog.querySelector(".btn-danger").onclick = () => {
+    const confirm = dialog.querySelector(".btn-danger");
+    const action = button.textContent.trim();
+    confirm.textContent = action;
+    const heading = dialog.querySelector("h2");
+    heading.textContent = action;
+    dialog.setAttribute("aria-label", action);
+    if (button.value === "staff-unlock") confirm.className = "btn btn-dark";
+    confirm.onclick = () => {
       dialog.close();
       button.form.requestSubmit(button);
     };
@@ -41,7 +48,7 @@
       observer.observe(region.querySelector("table"));
       syncHint();
     }
-    const editor = document.querySelector("#dish-form, #cat-form, #staff-form");
+    const editor = document.querySelector("#dish-form, #cat-form, #staff-form, #area-form, #table-form");
     if (editor) {
       const popup = document.createElement("dialog");
       popup.className = "popup adm";

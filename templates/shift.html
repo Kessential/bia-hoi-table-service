@@ -36,7 +36,7 @@
       {% if report.hoan_tien_mat %}<div class="r"><span class="r-l">Hoàn tiền mặt hóa đơn ca trước</span><span>−{{ report.hoan_tien_mat|vnd }} đ</span></div>{% endif %}
       <div class="r"><span class="r-k">Cần có trong két</span><strong>{{ report.expected_cash|vnd }} đ</strong></div>
       <div class="r"><span class="r-k">Thực đếm</span><strong>{{ report.tien_mat_thuc_dem|vnd }} đ</strong></div>
-      <div class="r"><span class="r-k">Chênh lệch</span>{% include "shift_diff.html" with diff=report.chenh_lech saved=True %}</div>
+      <div class="r r-total"><span class="r-k">Chênh lệch</span>{% include "shift_diff.html" with diff=report.chenh_lech saved=True %}</div>
       {% if report.ghi_chu %}<div class="r"><span class="r-k">Giải trình</span><span class="r-note">{{ report.ghi_chu }}</span></div>{% endif %}
     {% else %}
     <form method="post" id="shift-form" class="mh34-form" novalidate>{% csrf_token %}
@@ -56,18 +56,24 @@
         <label for="{{ form.start.id_for_label }}">{{ form.start.label }}{{ form.start }}{% if form.start.errors %}<span class="field-error">{{ form.start.errors|join:" " }}</span>{% endif %}</label>
         <label for="{{ form.end.id_for_label }}">{{ form.end.label }}{{ form.end }}{% if form.end.errors %}<span class="field-error">{{ form.end.errors|join:" " }}</span>{% endif %}</label>
       </div>
+      <div class="cash-columns">
+        <section><h3>Kiểm đếm tiền mặt</h3>
       <div class="r"><label class="r-l" for="id_opening">Quỹ đầu ca</label>
         <span class="mh34-field"><input id="id_opening" name="opening" class="mh34-num" inputmode="numeric" autocomplete="off" required value="{{ form.opening.value|default_if_none:'' }}" data-money data-opening>{% if form.opening.errors %}<span class="field-error">{{ form.opening.errors|join:" " }}</span>{% endif %}</span></div>
-      <div class="r"><span class="r-l">Tiền mặt thu trong ca</span><span>{% if report %}{{ report.tien_mat_he_thong|vnd }} đ{% else %}Có sau khi tính đối soát{% endif %}</span></div>
-      {% if report.hoan_tien_mat %}<div class="r"><span class="r-l">Hoàn tiền mặt hóa đơn ca trước</span><span>−{{ report.hoan_tien_mat|vnd }} đ</span></div>{% endif %}
-      <div class="r"><span class="r-k">Cần có trong két</span><strong data-expected-text>{% if report %}{{ report.expected_cash|vnd }} đ{% else %}—{% endif %}</strong></div>
       <div class="r"><label class="r-k" for="id_counted">Thực đếm</label>
         <span class="mh34-field"><input id="id_counted" name="counted" class="mh34-num mh34-count" inputmode="numeric" autocomplete="off" required value="{{ form.counted.value|default_if_none:'' }}" data-money data-counted>{% if form.counted.errors %}<span class="field-error">{{ form.counted.errors|join:" " }}</span>{% endif %}</span></div>
-      <div class="r"><span class="r-k">Chênh lệch</span><span data-diff>{% if report %}{% include "shift_diff.html" with diff=report.chenh_lech %}{% else %}<span class="chip mh34-chip">Chưa tính đối soát</span>{% endif %}</span></div>
       <div class="r mh34-note" data-note-row{% if report and report.chenh_lech == 0 %} hidden{% endif %}>
         <label class="r-k" for="id_note">Giải trình chênh lệch <span class="mh34-req" aria-hidden="true">*</span></label>
         <span class="mh34-field mh34-note-field"><textarea id="id_note" name="note" maxlength="255" rows="2" placeholder="Ví dụ: thiếu tiền lẻ khi bàn giao" aria-describedby="note-help">{{ form.note.value|default_if_none:'' }}</textarea>
         <span class="mh34-help" id="note-help">Bắt buộc khi chốt ca có chênh lệch két.</span></span>
+      </div>
+        </section>
+        <section><h3>Kết quả đối soát</h3>
+      <div class="r"><span class="r-l">Tiền mặt thu trong ca</span><span>{% if report %}{{ report.tien_mat_he_thong|vnd }} đ{% else %}Có sau khi tính đối soát{% endif %}</span></div>
+      {% if report.hoan_tien_mat %}<div class="r"><span class="r-l">Hoàn tiền mặt hóa đơn ca trước</span><span>−{{ report.hoan_tien_mat|vnd }} đ</span></div>{% endif %}
+      <div class="r"><span class="r-k">Cần có trong két</span><strong data-expected-text>{% if report %}{{ report.expected_cash|vnd }} đ{% else %}—{% endif %}</strong></div>
+      <div class="r r-total"><span class="r-k">Chênh lệch</span><span data-diff>{% if report %}{% include "shift_diff.html" with diff=report.chenh_lech %}{% else %}<span class="chip mh34-chip">Chưa tính đối soát</span>{% endif %}</span></div>
+        </section>
       </div>
     </form>
     {% endif %}

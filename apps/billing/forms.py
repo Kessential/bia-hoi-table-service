@@ -33,10 +33,14 @@ class Payment(forms.Form):
 class Shift(forms.Form):
     cashier = forms.IntegerField(label="Mã thu ngân", min_value=1)
     start = forms.DateTimeField(
-        label="Bắt đầu ca", widget=forms.DateTimeInput(attrs={"type": "datetime-local", "step": 1})
+        label="Bắt đầu ca", widget=forms.DateTimeInput(
+            format="%Y-%m-%dT%H:%M", attrs={"type": "datetime-local", "step": 60}
+        )
     )
     end = forms.DateTimeField(
-        label="Kết thúc ca", widget=forms.DateTimeInput(attrs={"type": "datetime-local", "step": 1})
+        label="Kết thúc ca", widget=forms.DateTimeInput(
+            format="%Y-%m-%dT%H:%M", attrs={"type": "datetime-local", "step": 60}
+        )
     )
     opening = forms.IntegerField(label="Quỹ đầu ca", min_value=0, max_value=999999999999)
     counted = forms.IntegerField(label="Tiền mặt thực đếm", min_value=0, max_value=999999999999)

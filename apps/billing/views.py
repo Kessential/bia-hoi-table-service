@@ -87,27 +87,46 @@ def queue_orders():
 @login_required
 def desk(request):
     actor = require_role(request.user, "THU_NGAN", "QUAN_LY")
-    history = HoaDon.objects.select_related("ma_order", "thu_ngan").order_by("-pk")
+    history = HoaDon.objects.select_related("ma_order", "thu_ngan", "ma_khuyen_mai").order_by("-pk")
     requests = (
         YeuCauDuyet.objects.filter(loai__in=BILLING_REQUESTS)
-        .select_related("ma_order", "ma_hoa_don", "nguoi_yeu_cau__ma_vai_tro")
+        .select_related("ma_order", "ma_hoa_don", "nguoi_duyet", "nguoi_yeu_cau__ma_vai_tro")
         .order_by("-pk")
     )
     from collections import defaultdict
 
+    lookup = request.resolver_match.url_name != "billing"
     lines = defaultdict(list)
     for row in (
         ChiTietOrder.objects.select_related("ma_mon")
-        .filter(ma_order_id__in=requests.filter(trang_thai="CHO_DUYET").values("ma_order_id"))
+        .filter(ma_order_id__in=(requests if lookup else requests.filter(trang_thai="CHO_DUYET")).values("ma_order_id"))
         .order_by("pk")
     ):
         lines[row.ma_order_id].append(row)
     orders = queue_orders()
     selected = None
+    wanted = request.GET.get("order", "")
     if orders:
-        wanted = request.GET.get("order", "")
         selected = next((o for o in orders if str(o.pk) == wanted), orders[0])
+    if (
+        actor.ma_vai_tro_id == "THU_NGAN"
+        and request.resolver_match.url_name == "billing"
+        and not wanted  # URL có order giữ thao tác xử lý bàn khi tắt JavaScript.
+        and selected and selected.draft
+    ):
+        return redirect("bill", selected.draft.pk)
     requests = list(requests)
+    if lookup:
+        items = defaultdict(list)
+        decisions = defaultdict(list)
+        for item in ChiTietHoaDon.objects.select_related("ma_chi_tiet__ma_mon").order_by("ma_chi_tiet_id"):
+            items[item.ma_hoa_don_id].append(item)
+        for req in requests:
+            decisions[req.ma_hoa_don_id].append(req)
+        for bill in history:
+            bill.items = items[bill.pk]
+            bill.decisions = decisions[bill.pk]
+            bill.change = (bill.tien_khach_dua or 0) - (bill.tien_mat or 0)
     for req in requests:
         req.lines = lines[req.ma_order_id]
         if req.loai == "BO_VE" and not req.ma_hoa_don_id and req.trang_thai == "CHO_DUYET":

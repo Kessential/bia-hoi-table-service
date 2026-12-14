@@ -51,17 +51,19 @@
 .mh30-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
 .mh30-table th { padding: 8px 0; border-bottom: 1px solid var(--line); color: var(--ink-2); font-size: 13px; font-weight: 500; }
 .mh30-table td { padding: 9px 0; border-bottom: 1px solid var(--row-line); vertical-align: middle; }
+.mh30-table tbody tr:last-child td { border-bottom-color: var(--line); }
+.mh30-totals { padding-top: 5px; }
 .mh30-table .c-name { width: 64%; text-align: left; }
 .mh30-table .c-qty { width: 10%; text-align: center; }
 .mh30-table .c-sum { width: 26%; text-align: right; }
 .mh30-table .chip { font-weight: 500; border: 0; }
 .mh30-totals .tr { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; font-size: 14px; color: var(--ink-2); }
 .mh30-minus { color: var(--ok); }
-.mh30-grand { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--line); }
+.mh30-grand { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--total-line); }
 .mh30-grand strong:first-child { font-size: 15px; }
 .mh30-grand strong:last-child { font-size: 28px; letter-spacing: -.02em; line-height: 1.2; }
 .mh30-totals .mh30-hint { margin-top: 4px; }
-.mh30-next { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-top: 8px; border-top: 1px solid var(--line-soft); }
+.mh30-next { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-top: 8px; border-top: 1px solid var(--line); }
 .mh30-next form { margin: 0; }
 
 /* Dòng công cụ dưới tổng: khuyến mãi, chia hóa đơn, hóa đơn điện tử */
@@ -104,7 +106,7 @@
 .mh30-qr p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
 .mh30-qr p span { display: block; }
 .mh30-qr strong { display: block; font-size: 18px; color: var(--ink); }
-.mh30-status { display: flex; justify-content: space-between; gap: 10px; margin: 0; padding: 8px 0; border-top: 1px solid var(--line-soft); font-size: 14px; font-weight: 500; color: var(--ink-2); }
+.mh30-status { display: flex; justify-content: space-between; gap: 10px; margin: 0; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; font-weight: 500; color: var(--ink-2); }
 .mh30-status[data-state="ok"] { color: #14532D; }
 .mh30-status[data-state="ok"] [data-status-text]::before {
   content: "";

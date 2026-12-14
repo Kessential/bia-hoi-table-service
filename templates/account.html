@@ -3,7 +3,7 @@
 {% block title %}{% if form.old_password %}Đổi mật khẩu{% else %}Đăng nhập{% endif %} · Phục vụ bàn{% endblock %}
 {% block screen_css %}<link rel="stylesheet" href="{% static 'screens/mh40.css' %}">{% endblock %}
 {% block body_class %}account-page{% endblock %}
-{% block header %}{% if request.user.is_authenticated %}{{ block.super }}{% endif %}{% endblock %}
+{% block header %}{% if form.old_password and request.user.is_authenticated %}{{ block.super }}{% endif %}{% endblock %}
 {% block main_class %}account-main{% endblock %}
 {% block content %}
     <div class="panel mh40">

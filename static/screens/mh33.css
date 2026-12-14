@@ -52,3 +52,25 @@
   .mh33-who { margin-left: 0; flex-basis: 100%; }
   .mh33-rq, .mh33-head, .mh33-foot { padding-inline: 16px; }
 }
+
+.decision-columns { display: grid; gap: 16px; }
+.decision-columns section {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  overflow-wrap: anywhere;
+}
+.decision-columns h4 { margin: 0; font-size: 16px; font-weight: 600; }
+.decision-columns .mh33-grid { display: flex; flex-direction: column; gap: 8px; }
+.decision-columns .mh33-grid div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.decision-columns dd { text-align: right; font-variant-numeric: tabular-nums; }
+.decision-columns div:has(> .mh33-strong) { border-top: 1px solid var(--total-line); padding-top: 8px; }
+.decision-columns .mh33-grid .mh33-strong { font-size: 20px; }
+.decision-columns .mh33-source { flex-direction: column; }
+@media (min-width: 1150px) {
+  .decision-columns { grid-template-columns: 1fr 1fr; }
+}

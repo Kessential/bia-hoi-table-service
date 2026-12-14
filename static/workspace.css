@@ -51,6 +51,10 @@ dialog.popup label { text-align: left; }
 .embedded .mh02 .panel { padding: 4px 0; border: none; max-width: none; }
 .embedded .mh02 .mh02-tables { max-height: calc(100dvh - 18px); overflow: auto; flex: 1 1 360px; padding: 4px 10px 10px 16px; border-left: 1px solid var(--line); }
 .embedded .mh02-row { align-items: flex-start; }
+.embedded .mh02 .mh02-form { gap: 10px; }
+.embedded .mh02-grid { row-gap: 10px; }
+.embedded .mh02-form .mh02-hint { margin-top: 0; }
+.embedded .mh02-actions { padding-block: 0 4px; }
 .embedded .mh02-single { flex: 1 1 100%; min-width: 0; }
 .embedded .mh02-form { max-height: calc(100dvh - 18px); overflow: auto; padding-inline: 4px !important; }
 .page-steps, .record-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-block: 10px; }
@@ -68,11 +72,13 @@ dialog.popup label { text-align: left; }
 .service-lane article, .served article { padding: 14px; border-radius: 6px; background: white; margin-bottom: 8px; }
 .service-lane article p, .served article p { margin: 5px 0; font-size: 14px; }
 .served { padding: 12px; margin-bottom: 18px; }
+.served article[data-line] { border: 0; border-radius: 0; margin: 0; }
+.served article[data-line] + article[data-line] { border-top: 1px solid var(--row-line); }
 #board .popup form label, #board .popup form :is(input, select) { display: block; width: 100%; }
 #board .popup form button[name=action] { background: var(--ink); color: white; padding: 8px 14px; border: 0; border-radius: 5px; }
 
 .mh30 .records .mh30-history, .mh30 .mh33 { max-width: none; }
-.records .mh30-history li { grid-template-columns: 150px 96px 1fr auto auto; padding: 15px 0; }
+.records .mh30-history li { grid-template-columns: 150px 96px 1fr auto auto; padding: 6px 12px; }
 .records .mh30-req-head { flex-wrap:wrap; }
 .records .mh30-req-head strong { margin-right:auto; }
 .records .mh30-req-head button { font-size:13px; }
@@ -113,6 +119,7 @@ dialog.popup label { text-align: left; }
 .delivery-grid article p { font-size: 13px; margin: 6px 0; color: var(--ink-3); }
 #board .delivery-grid form button { width: 100%; margin: 4px 0 0; }
 .stock-warning { padding: 10px; background: #fff3dc; color: #803d08; border-radius: 6px; }
+.floor-root > .stock-warning { padding-block: 0; display: flex; flex-wrap: wrap; align-items: center; min-height: var(--h-ctl); }
 .stock-warning p { margin: 4px 0; }
 .mh01-sched .mh01-legend { margin: 0 0 12px; }
 .tiles .page-steps, .mh04-map .page-steps { grid-column: 1 / -1; justify-content: flex-end; margin: 8px 0 0; }
@@ -166,7 +173,11 @@ dialog.popup.adm .adm-actions, .dialog-actions {
   gap: 8px; flex-wrap: wrap; padding: 0; margin: 6px 0 0;
 }
 dialog.popup.adm .adm-actions > * { flex: none; }
-dialog.popup.adm .cat-form .hint { margin: 0; }
+dialog.popup.adm :is(#staff-save, #table-form, #cat-form) > p.hint { margin: 0; }
+dialog.popup.adm #staff-form { gap: 10px; }
+dialog.popup.adm :is(#table-form, #cat-form, #dish-form) { gap: 8px; }
+dialog.popup.adm :is(#table-form, #cat-form, #dish-form) > .adm-actions { margin-top: 0; }
+dialog.popup.adm #staff-form .mh05-foot { padding-top: 8px; gap: 8px; }
 #board .dialog-actions button { margin: 0; }
 #board .dialog-actions { margin-top: 14px; }
 #dish-form .fg, #staff-form .fg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -222,3 +233,159 @@ dialog.popup.adm .cat-form .hint { margin: 0; }
 #table-actions .loss-step label { margin: 0; }
 #table-actions .loss-step input { margin-top: 6px; width: 100%; }
 #table-actions .dialog-actions { margin: 2px 0 6px; }
+
+/* Hộp thoại xác nhận và gửi đề nghị. */
+dialog.popup:is(.confirm-dialog, .reason-dialog) {
+  width: min(94vw, 460px);
+  padding: 24px;
+}
+dialog.popup:is(.confirm-dialog, .reason-dialog) .dismiss {
+  position: absolute;
+  inset: 17px 16px auto auto;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  font-size: 20px;
+}
+dialog.popup:is(.confirm-dialog, .reason-dialog) h2 { margin: 0 0 14px; }
+:is(.confirm-dialog, .reason-dialog) .dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+.confirm-dialog > p { margin-bottom: 0; }
+dialog.reason-dialog form { display: block; margin: 0; }
+dialog.reason-dialog form label { margin: 0; }
+:is(.confirm-dialog, .reason-dialog) .dialog-actions button { width: auto; min-height: var(--h-ctl); }
+.reason-dialog label, .reason-dialog textarea { display: block; width: 100%; }
+.reason-dialog textarea { margin: 6px 0; padding: 10px; border: 1px solid var(--line); border-radius: 6px; }
+.reason-dialog form p { font-size: 13px; color: var(--ink-2); margin: 0; }
+.table-panel [data-reason] { margin-top: 0; }
+.mh30-tool-body .form-row button { margin-left: auto; }
+.mh30-tool-body .form-row p.wide { flex: 1 1 70%; align-self: center; }
+.record-preview { display: none; }
+.records [data-status] { cursor: pointer; }
+@media (min-width: 1100px) {
+  .records {
+    display: grid;
+    grid-template-columns: minmax(0, 1.38fr) minmax(310px, 1fr);
+    gap: 14px;
+    align-items: start;
+  }
+  .records > :is(nav, .record-filters) { grid-column: 1 / -1; justify-self: start; }
+  .records .record-filters { justify-self: stretch; margin: 0; }
+  .records .record-filters > :is(select, input) { width: auto; }
+  .records .mh30-history li { grid-template-columns: 132px 64px 1fr auto; gap: 8px; }
+  .records .record-preview:not(:empty) {
+    display: block;
+    position: sticky;
+    top: 80px;
+    padding: 20px;
+    overflow-wrap: anywhere;
+  }
+  .records .record-preview h2 { font-size: 18px; margin-bottom: 18px; }
+  .records .mh30-req { padding: 6px 12px; gap: 3px; }
+  .records [data-status]:hover { background: var(--soft); }
+  .records .chosen { background: #f2f7ff; box-shadow: inset 3px 0 #315dac; }
+  .served article[data-line] {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1.4fr 180px;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    padding: 10px;
+  }
+  .served .line-pending { grid-column: 1 / -1; grid-row: 2; }
+  .served article .line-status { background: var(--soft); padding: 4px 8px; border-radius: 5px; justify-self: start; }
+  .served [data-state=DA_PHUC_VU] .line-status { color: #14643f; background: #e0f6ed; }
+  .served [data-state=HET_MON] .line-status { color: #8a4605; background: #fff2db; }
+}
+
+.topbar > .seg { flex-shrink: 0; }
+@media (max-width: 950px) {
+  .topbar:has(> .seg[aria-label="Tra cứu"]) { flex-wrap: wrap; height: auto; }
+  .topbar > .seg[aria-label="Tra cứu"] { order: 3; flex-basis: 100%; }
+}
+@media (min-width: 1100px) and (min-height: 600px) {
+  .records { grid-template-rows: auto minmax(0, 1fr) auto; height: calc(100dvh - 120px); }
+  .records > .panel { max-height: 100%; overflow-y: auto; min-height: 0; }
+  .records .record-preview:not(:empty) { position: static; }
+  .records .mh30-reqs { gap: 6px; }
+  .records .mh30-req { flex-shrink: 0; }
+  .records .mh30-req-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .records .page-steps { margin: 0; justify-self: center; }
+  .mh30-cols > :is(.mh30-queue, .mh30-bill, .mh30-pay) {
+    max-height: calc(100dvh - 130px);
+    overflow-y: auto;
+  }
+  .mh30-queue > * { flex-shrink: 0; }
+}
+
+/* Gọi món và lịch sử bàn */
+.tracking-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
+.tracking-head h2 { margin:0; font-size:16px; }
+.tracking-tabs { margin:12px 0; }
+.tracking-tabs [aria-pressed=true] { background:white; box-shadow:inset 0 0 0 1px var(--field-line); color:var(--ink); }
+#board [data-log][hidden] { display:none; }
+#board [data-log] { padding:12px; }
+#board .operations article { border:0; border-bottom:1px solid var(--row-line); margin:0; padding:10px; }
+.operations article p, .slips p { margin:4px 0; }
+.mh20 #board .mh20-lane[data-lane="DANG_LAM"], .mh20-lane[data-lane="DANG_LAM"] > .mh20-lh,
+.service-lane:nth-child(2), .service-lane:nth-child(2) > h2 { background:#e2edfa; }
+.mh20 #board .mh20-lane[data-lane="XONG"], .mh20-lane[data-lane="XONG"] > .mh20-lh,
+.service-lane:nth-child(3), .service-lane:nth-child(3) > h2 { background:#e0f2ea; }
+.service-lane article { padding:10px; border:1px solid var(--line); }
+.service-lane .line-pending { color:#865008; }
+.service-lane .line-status:empty { display:none; }
+.mh11 .dish { border-color:var(--line); }
+.mh11 .ord-line { display:flex; justify-content:space-between; gap:8px; }
+.ord-price { white-space:nowrap; }
+@media (min-width:1100px) {
+  .mh11-row { display:grid; grid-template-columns:minmax(0,1fr) 320px; align-items:start; }
+  .mh11 .cart { grid-column:2; grid-row:1 / span 2; top:76px; max-height:calc(100dvh - 94px); width:100%; }
+  .mh11-board { grid-column:1; min-width:0; }
+  .mh11 .cart-list, #ordered-lines { max-height:26dvh; overflow:auto; }
+  .mh11 .service-lane { max-height:360px; }
+  .operations article { display:grid; grid-template-columns:1.1fr 1fr 1.2fr; align-items:center; gap:10px; }
+  .operations article form { grid-column:1/-1; }
+}
+.mh20-tk .mh20-out { border-top:1px solid var(--line); padding-top:4px; }
+.mh20-tk .mh20-out summary { justify-content:space-between; border:0; padding-inline:8px; }
+.mh20-out summary::after { content:"⌄"; }
+.mh20-out[open] summary::after { content:"⌃"; }
+.mh20-out[open] { background:#eef3f8; border-radius:4px; }
+.mh20-tk .mh20-out-body { padding:6px 10px 12px; }
+.mh31 .mh31-count { display:grid; grid-template-columns:1fr auto; align-items:center; }
+.mh31-count p { grid-column:1/-1; }
+.mh31 .mh31-actions .mh31-hint { flex-basis:100%; }
+.mh30-pay .mh30-status { padding-bottom:0; min-height:0; }
+#table-actions .loss-step h2 { margin-top:0; }
+#table-actions .back-list { margin-block:-4px; }
+.cash-columns section:last-child { background:white; }
+.cash-columns h3 + .r { border-top: 0; }
+.cash-columns section { border-color:var(--line); }
+.cash-columns section h3 { background:#eef3f8; padding:12px 16px; margin:-16px -16px 10px; border-bottom:1px solid var(--line); }
+dialog.popup.adm:has(#area-form) { width:min(94vw,460px); }
+dialog.popup.adm:has(#table-form) { width:min(94vw,520px); }
+dialog.popup.adm #area-form { background:white; padding:0; }
+#area-form .fg { grid-template-columns:1fr; }
+.records .mh30-history li { align-items:center; }
+.records [data-status]:focus-visible { outline:2px solid var(--focus); outline-offset:-2px; }
+.records .mh30-req-head strong { margin-right:auto; }
+.records .record-preview:not(:empty), .records dialog.popup { font-size:14px; overflow-wrap:anywhere; }
+.records dialog.popup { width:min(94vw,550px); }
+.records h3 { font-size:15px; margin:16px 0 8px; font-weight:600; }
+.records .facts { margin:12px 0; }
+.records .facts dd { max-width:none; }
+.records .facts dd strong { font-size:18px; }
+.bill-items { width:100%; font-variant-numeric:tabular-nums; }
+.bill-items :is(td,th) { padding:7px 3px; text-align:right; border-bottom:1px solid var(--line-soft); }
+.bill-items th { border-bottom-color: var(--line); }
+.bill-items tbody tr:last-child td { border-bottom: 0; }
+.records .bill-items + .facts { margin-top: 0; }
+.bill-items :is(td,th):first-child { text-align:left; }
+.receipt-links { display:flex; justify-content:flex-end; gap:8px; margin-top:12px; }
+@media (min-width:1100px) {
+  .records .record-preview:not(:empty) { max-height:calc(100dvh - 220px); overflow-y:auto; overscroll-behavior:contain; }
+}

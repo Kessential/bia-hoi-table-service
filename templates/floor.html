@@ -144,7 +144,7 @@ function updateGrid(html) {
       if (active === detail.querySelector("summary")) focus = replacement.querySelector("summary");
     }
     for (const warning of panel.querySelectorAll("[data-old-draft]")) showDraft(warning);
-    for (const input of panel.querySelectorAll("input:not([type=hidden])")) {
+    for (const input of panel.querySelectorAll("input:not([type=hidden]), textarea")) {
       if (input.value === input.defaultValue && !input.validity.badInput) continue;
       const replacement = next.content.getElementById(input.id);
       if (sameOperation(input.form, replacement?.form)) {
@@ -182,7 +182,7 @@ async function refresh() {
     const html = await response.text();
     if (loading.signal.aborted || !navigator.onLine) return;
     const signature = html.replace(/name="csrfmiddlewaretoken" value="[^"]+"/g, "");
-    if (signature !== revision) {
+    if (signature !== revision && !grid.querySelector("dialog[open]")) {
       updateGrid(html);
       revision = signature;
     }
@@ -198,6 +198,7 @@ async function refresh() {
 
 apply();
 if (!navigator.onLine) setOnline(false);
+document.addEventListener("floor-refresh", refresh);
 setInterval(refresh, 5000);
 document.addEventListener("visibilitychange", refresh);
 addEventListener("online", () => { setOnline(false); refresh(); });
