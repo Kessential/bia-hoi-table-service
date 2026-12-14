@@ -24,7 +24,7 @@
 
 **14/12/2026 · UI V6.** Khánh đã chốt giao diện cho năm vai trò trên nhánh codex/ui-ux-refinement. Bản kiểm tra độc lập đạt 112/112 test PostgreSQL.
 
-**14/12/2026 · Tích hợp FIX-01–04 và UI V6.** Nhánh codex/integrate-fixes-ui-v6 đã đạt 158/158 test PostgreSQL. Khánh kiểm tra bản demo riêng ở cổng 18883 trước khi quyết định đưa vào main.
+**14/12/2026 · Tích hợp FIX-01–04 và UI V6.** Nhánh codex/integrate-fixes-ui-v6 đã đạt 158/158 test PostgreSQL. Khánh đã duyệt bản tích hợp và main đã cập nhật đến e068840.
 
 ## 1. Cách dùng với Claude Code hoặc Codex
 
@@ -279,7 +279,7 @@ Chỉ đánh dấu hoàn thành sau khi có bằng chứng. Cập nhật ngay ph
 | P6 | Đã triển khai demo, chờ TV4 xác nhận | [Kiểm thử P6](docs/traceability.md#kiem-thu-p6) |
 | P7 | Đã chạy kỹ thuật, chờ nghiệm thu nhóm | [Kết quả và phần bị chặn](docs/p7/nghiem-thu.md), [gói ghép Prism](docs/p7/bao-cao.md) |
 | Ultra Review | Hoàn tất A–G và kiểm thử kỹ thuật FIX-01, FIX-02, [FIX-03](docs/ultrareview/fixes/FIX-03.md), [FIX-04](docs/ultrareview/fixes/FIX-04.md) | [Kết luận](docs/ultrareview/final-report.md) và [thứ tự sửa](docs/ultrareview/remediation-plan.md) |
-| UI/UX P7 | Đã tích hợp FIX-01–04 và UI V6 trên nhánh riêng | Chờ Khánh kiểm tra bản tích hợp |
+| UI/UX P7 | Khánh đã duyệt FIX-01–04 và UI V6 | Đã tích hợp vào main tại e068840 |
 
 Mẫu ghi cho mỗi phiên tiếp theo:
 
@@ -811,4 +811,10 @@ Có thể bắt đầu phần kỹ thuật P7 theo mục 11 từ checkout riêng
 
 - [x] Trên codex/integrate-fixes-ui-v6 từ 93e7bcf, lưu đúng bản FIX-01–04 thành ded8017 rồi gộp 273e273. Giữ hai nhật ký PLAN.md, xử lý static/menu.js, static/screens/admin.js, templates/board_rows.html, templates/floor.html, templates/service_lines.html. Giữ cỡ 32/36/40 px trên desktop, 44 px trên cảm ứng. Không thay đổi service, migration và cấu hình của FIX trong bước gộp.
 - [x] Podman Compose biav6integration, PostgreSQL riêng. migrate, check, makemigrations --check --dry-run, git diff --cached --check đạt. python manage.py test --noinput đạt 158/158. Chrome kiểm tra 317 lượt trên cổng 18883 và 33 lượt trên bản sao dùng cùng image ở 1440, 768, 390 px. Đã kiểm tra thu tiền mặt, VietQR và kết hợp trên bản sao.
-- [ ] Khánh đăng nhập năm vai trò trên cổng 18883, thử luồng phục vụ và đối soát. Chờ quyết định tích hợp main. Giữ nguyên các thay đổi đang có trên main.
+- [x] Khánh đã duyệt bản tích hợp trên cổng 18883 và yêu cầu cập nhật main sau khi kiểm tra các thay đổi cục bộ.
+
+### 14/12/2026 · Codex · P7 · Đưa bản tích hợp đã duyệt vào main
+
+- [x] Đối chiếu 44 tệp đã sửa và 77 tệp mới trên main với ded8017. Cả 121 tệp khớp từng byte, cây Git sau khi chọn tệp cũng trùng khớp. Giữ nhánh dự phòng cục bộ codex/backup-main-before-v6 tại ded8017.
+- [x] Dùng git merge --ff-only đưa main từ 93e7bcf qua ded8017 tới e068840. Xác minh lịch sử chứa cả FIX-01–04 và UI V6 (273e273). Các service, migration và config vẫn khớp ded8017.
+- [x] Mã nguồn khớp bản tích hợp đã đạt 158/158 test. Kiểm tra lại git diff --check và python manage.py check trên dịch vụ tích hợp đều đạt. Chỉ cập nhật PLAN.md sau khi tích hợp.
