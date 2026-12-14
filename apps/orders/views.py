@@ -165,7 +165,6 @@ def menu(request, order_id):
                 and ChiTietOrder.objects.filter(pk=key, ma_order_id=order_id).exists()):
             data = form.cleaned_data
             token = str(data.pop("token"))
-            data["quantity"] = data["original"]  # Chỉ hủy cả dòng.
             if data["action"] == "cancel":
                 data["dish"] = None
             try:
@@ -175,7 +174,8 @@ def menu(request, order_id):
             except ValidationError as error:
                 change_error = error.messages[0]
         else:
-            change_error = "Nhập lý do và chọn món thay thế khi đổi món."
+            change_error = ("Kiểm tra lý do và số lượng." if "quantity" in form.errors
+                            else "Nhập lý do và chọn món thay thế khi đổi món.")
         change_values = request.POST
     dishes = list(MonAn.objects.select_related("ma_danh_muc").filter(
         dang_ban=True, ma_danh_muc__dang_ban=True).order_by("ma_danh_muc__thu_tu_hien_thi", "pk"))
@@ -214,7 +214,7 @@ ORDERED_CHIPS = {"CHO": "Chờ", "DANG_LAM": "Đang làm", "XONG": "Xong chờ g
 NOT_CHARGED = ("DA_HUY", "HET_MON", "MIEN_PHI")
 
 
-# Hủy hoặc đổi món chỉ áp dụng cho dòng Chờ hoặc Đang làm, luôn cả dòng.
+# Hủy hoặc đổi món chỉ áp dụng cho dòng Chờ hoặc Đang làm.
 CHANGEABLE = ("CHO", "DANG_LAM")
 
 
@@ -247,6 +247,7 @@ def change_context(context, ordered, dishes, key, error="", values=None):
     picked = str(values.get("dish", ""))
     return dict(line=line, mode=mode, locked=locked, error=error, token=uuid4(),
                 reason=values.get("reason", ""), options=options, picked=picked,
+                quantity=values.get("quantity", line.so_luong),
                 amount=vnd(line.so_luong * line.don_gia), approval=line.trang_thai == "DANG_LAM")
 
 

@@ -1,3 +1,4 @@
+import json
 import struct
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -10,6 +11,7 @@ from channels.testing import WebsocketCommunicator
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import connections
 from django.test import TestCase, TransactionTestCase
+from django.urls import reverse
 
 from apps.accounts.models import NhanVien, NhatKyKiemToan
 from apps.accounts.tests import seed
@@ -212,6 +214,55 @@ class Rules(Scenario, TestCase):
         self.assertEqual(send_items(self.waiter, self.order.pk, self.batch, self.items)["lines"], [self.line])
         with self.assertRaisesMessage(ValidationError, "Xung đột"):
             send_items(self.waiter, self.order.pk, str(uuid4()), self.items)
+
+
+class ChangeDialogQuantity(Scenario, TestCase):
+    """UC06 nhánh 2a: hộp thoại MH21 gửi thẳng cho MH11 hủy được một phần số lượng."""
+
+    def setUp(self):
+        self.setup_order()
+        self.client.force_login(self.waiter)
+        self.url = reverse("menu-order", args=[self.order.pk])
+
+    def post(self, quantity, expected="CHO"):
+        return self.client.post(self.url, {
+            "line": self.line, "token": str(uuid4()), "action": "cancel", "expected": expected,
+            "original": 3, "quantity": quantity, "reason": "Khách đổi ý"})
+
+    def test_uc06_2a_partial_cancel_of_waiting_line(self):
+        self.assertRedirects(self.post(1), self.url)
+        cancelled = ChiTietOrder.objects.get(pk=self.line)
+        self.assertEqual((cancelled.so_luong, cancelled.trang_thai), (1, "DA_HUY"))
+        rest = ChiTietOrder.objects.exclude(pk=self.line).get()
+        self.assertEqual((rest.so_luong, rest.trang_thai, rest.ghi_chu), (2, "CHO", "Ít cay"))
+
+    def test_uc06_2a_partial_cancel_of_cooking_line_waits_for_approval(self):
+        self.action(self.cook, "start", "CHO")
+        self.assertRedirects(self.post(1, "DANG_LAM"), self.url)
+        request = YeuCauDuyet.objects.get()
+        self.assertEqual((request.ma_chi_tiet_id, request.trang_thai), (self.line, "CHO_DUYET"))
+        data = json.loads(TacVuDongMon.objects.get(ma_yeu_cau=request).noi_dung)
+        self.assertEqual((data["quantity"], data["original"]), (1, 3))
+        line = ChiTietOrder.objects.get()
+        self.assertEqual((line.so_luong, line.trang_thai), (3, "DANG_LAM"))
+
+    def test_uc06_2a_rejects_quantity_outside_line_and_keeps_input(self):
+        for quantity in ("4", "0", "", "1.5"):
+            with self.subTest(quantity=quantity):
+                response = self.post(quantity)
+                self.assertContains(response, "Kiểm tra lý do và số lượng.")
+                self.assertContains(response, f'value="{quantity}" required')
+                line = ChiTietOrder.objects.get()
+                self.assertEqual((line.so_luong, line.trang_thai), (3, "CHO"))
+                self.assertFalse(TacVuDongMon.objects.exists())
+                self.assertFalse(YeuCauDuyet.objects.exists())
+
+    def test_uc06_2a_quantity_field_only_for_lines_above_one(self):
+        self.assertContains(self.client.get(self.url, {"line": self.line}), 'id="mh21-qty"')
+        single = send_items(self.waiter, self.order.pk, str(uuid4()), [(self.dish.pk, "", 1)])["lines"][0]
+        page = self.client.get(self.url, {"line": single})
+        self.assertNotContains(page, 'id="mh21-qty"')
+        self.assertContains(page, '<input type="hidden" name="quantity" value="1">', html=True)
 
 
 class Contention(Scenario, TransactionTestCase):

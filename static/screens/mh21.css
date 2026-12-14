@@ -16,7 +16,7 @@
   white-space: nowrap;
 }
 
-/* Bảng trực tiếp: bỏ ô hủy một phần, thay bằng nút mở hộp thoại */
+/* Bảng trực tiếp: ẩn biểu mẫu tại dòng, thay bằng nút mở hộp thoại */
 .mh11-board #board-rows article:is([data-state="CHO"], [data-state="DANG_LAM"]) form[data-operation] { display: none; }
 .mh21-open { margin-top: 8px; }
 
@@ -72,6 +72,19 @@
 .mh21 .req { color: var(--error); font-weight: 500; }
 .mh21 textarea { width: 100%; min-height: 72px; padding: 8px 12px; line-height: 1.45; resize: vertical; }
 .mh21-hint { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink-3); }
+
+/* Số lượng hủy hoặc đổi: nút giảm, ô nhập, nút tăng */
+.mh21-qty-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mh21 .mh21-qty-row input {
+  width: var(--h-ctl);
+  min-height: var(--h-ctl);
+  padding: 0;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+  -moz-appearance: textfield;
+}
+.mh21-qty-row input::-webkit-inner-spin-button, .mh21-qty-row input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 
 /* Chip lý do gợi ý */
 .mh21-quick:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: -6px; }

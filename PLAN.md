@@ -38,6 +38,8 @@
 
 **14/12/2026 · Sau Final Verification.** Bản làm việc trên 3d7dec4 đã sửa hai S2 mới và vùng chạm In phiếu. PostgreSQL 198/198, Khánh đã duyệt [ba ca trên Chrome 18975](docs/ultrareview/findings.md#kiem-tra-sau-sua).
 
+**14/12/2026 · MH21.** Đã sửa nút tăng giảm khi số lượng sai và đổi nút đóng thành Quay lại. PostgreSQL đạt 202/202 test và 8/8 ca bổ sung của Chương 4. Đã kiểm tra Chrome trên cổng 18980.
+
 ## 1. Cách dùng với Claude Code hoặc Codex
 
 Quy tắc làm việc chung nằm trong [AGENTS.md](AGENTS.md). Claude Code nạp file này qua [CLAUDE.md](CLAUDE.md). Mở terminal tại gốc repository. Khi muốn bắt đầu, gửi cho trợ lý đoạn sau.
@@ -907,3 +909,25 @@ Có thể bắt đầu phần kỹ thuật P7 theo mục 11 từ checkout riêng
 
 - [x] Ghi nhận Khánh duyệt hai S2 và nút In phiếu. Kiểm git status, git diff --check, git ls-remote origin refs/heads/main và git rev-parse HEAD. Trước khi tách hai gói, local và remote cùng 3d7dec4. Gói đầu là bằng chứng trước sửa, gói sau gồm code, hai migration, test và xác nhận phạm vi trên.
 - [ ] Đối chiếu bản PDF Khánh cung cấp với bản tích hợp. Chưa đổi nguồn báo cáo chính, chưa nghiệm thu thiết bị vật lý.
+
+### 14/12/2026 · Claude Code · MH21 chọn số lượng hủy hoặc đổi, chưa commit
+
+- [x] Theo UC06 nhánh 2a và yêu cầu của Khánh, MH21 cho chọn số phần hủy hoặc đổi khi dòng có từ 2 phần. Thay lựa chọn chỉ hủy cả dòng ngày 11/12. Sửa templates/menu.html, static/screens/mh21.js, mh21.css, apps/orders/views.py và bốn test trong apps/kitchen/tests.py. Service, MH20, MH22 và đề nghị miễn phí giữ nguyên.
+- [x] Stack riêng biamh21 cổng 18980: python manage.py test --noinput đạt 202/202 trong 120,283 giây. check và makemigrations --check --dry-run đạt. Trang MH11 dựng từ test client, mở trên trình duyệt 1024×768 và 375×812 cảm ứng: tóm tắt tiền, chặn 0, 4, 1.5 và ô trống, form gửi quantity 1 trên original 3, nút 44×44 px.
+- [ ] Chưa thao tác qua phiên đăng nhập thật từ phục vụ tới quản lý duyệt và bếp. Khánh xem lại giao diện rồi quyết định commit.
+- [x] Sau đó Khánh yêu cầu thu ô số lượng còn 44 px trong mh21.css. Đã đo 44×44 px khi cảm ứng, 36×36 px khi dùng chuột, số ba chữ số không bị cắt. Không chạy lại cả bộ test sau chỉnh CSS.
+- [x] Báo cáo LaTeX đã sửa trên bản copy BaoCao-sua-14-12 ngoài repo: Chương 4, thiết kế CSDL, đặc tả theo decisions.md, ERD Chen và 15 ảnh mới. PDF 211 trang biên dịch không lỗi. Bản gốc giữ nguyên, TV1–TV4 chưa xác nhận.
+
+### 14/12/2026 · Codex · Hồi quy MH21 trên biamh21
+
+- [x] Trước sửa đã thử D01 qua ba phiên Chrome. Hủy 1/3 trà đá Chờ, đổi 1/2 trà đá Đang làm sau khi quản lý duyệt và xác nhận gửi 1 nước suối. Sau tải lại tổng 485.000 đ. Tái hiện nhập 0 rồi bấm + chọn nhầm cả dòng.
+- [x] Sửa static/screens/mh21.js để cả hai nút đưa giá trị sai về 1, đổi nút đóng thành Quay lại trong templates/menu.html. Đồng bộ hai file lên stack 18980. Khởi động lại riêng web vì phản hồi JS thiếu 28 byte, kiểm tra bằng cmp khớp source.
+- [x] Chrome 390×844 cảm ứng và 1024×768, cả Hủy món và Đổi món. Với dòng 2 phần, nhập 0, trống, 1.5 hoặc 3 rồi bấm + được 1, tăng lên 2 và giảm về 1, khóa đúng hai biên. Quay lại không gửi thao tác món.
+- [x] python manage.py check và makemigrations --check --dry-run đạt. python manage.py test --noinput đạt 202/202 trong 131,623 giây. Chạy thêm Khanh/kiem_tra_demo.py của báo cáo qua stdin đạt 8/8 trong 10,163 giây. node --check static/screens/mh21.js và git diff --check đạt.
+- [x] Khánh yêu cầu commit và push MH21 lên main, thay Hình 4.11.
+
+### 14/12/2026 · Codex · Bàn giao MH21 và Hình 4.11
+
+- [x] Tách data-mh21-reason trong templates/menu.html và static/screens/mh21.js để hai nút gợi ý không kích hoạt nhầm hộp thoại của workspace.js. Sau sửa, Chrome kiểm tra hai lý do, chế độ hủy và đổi trên 390×844 và 1024×768 đạt. python manage.py test apps.kitchen.tests.ChangeDialogQuantity --noinput đạt 4/4. Bộ 202 và 8 ca bổ sung ở trên chạy trước lần tách thuộc tính.
+- [x] Thay Khanh/hinh/15-huy-mot-phan.png trong bản BaoCao-sua-14-12 ngoài repo. latexmk -xelatex biên dịch 211 trang, pdftotext -layout cho văn bản giữ nguyên. Đã xem trang in 179 và kiểm tra nút Quay lại. Không gửi yêu cầu hủy khi chụp ảnh.
+- [ ] Nhóm xác nhận bản báo cáo dùng để nộp.

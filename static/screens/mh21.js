@@ -35,6 +35,26 @@
     const sum1 = form.querySelector("[data-sum1]");
     const sum2 = form.querySelector("[data-sum2]");
     const {name, qty, amount, approval} = form.dataset;
+    const stepper = form.querySelector("#mh21-qty");
+    const qtyError = form.querySelector("#mh21-qty-error");
+    const steps = form.querySelectorAll("[data-step]");
+    const swapQty = form.querySelector("[data-swap-qty]");
+    const unit = BigInt(amount.replaceAll(".", "")) / BigInt(qty);
+    // Số lượng đang chọn; null khi trống, không nguyên hoặc ngoài khoảng 1 đến số của dòng.
+    const picked = () => {
+      if (!stepper) return BigInt(qty);
+      if (stepper.validity.badInput || !/^\d+$/.test(stepper.value)) return null;
+      const value = BigInt(stepper.value);
+      return value >= 1n && value <= BigInt(qty) ? value : null;
+    };
+    const qtyMessage = () => `Nhập số nguyên từ 1 đến ${qty}.`;
+    function showError(invalid) {
+      if (!stepper) return;
+      stepper.setAttribute("aria-invalid", String(invalid));
+      qtyError.textContent = invalid ? qtyMessage() : "";
+      qtyError.hidden = !invalid;
+    }
+    for (const button of steps) button.hidden = false;
     const later = approval === "1" ? " sau khi được duyệt" : "";
     if (quick) quick.hidden = false;
 
@@ -43,28 +63,57 @@
       const swap = fields.action.value === "exchange";
       const option = fields.dish.selectedOptions[0];
       fields.dish.required = swap;
-      for (const button of quick.querySelectorAll("[data-reason]")) {
-        button.setAttribute("aria-pressed", String(fields.reason.value === button.dataset.reason));
+      for (const button of quick.querySelectorAll("[data-mh21-reason]")) {
+        button.setAttribute("aria-pressed", String(fields.reason.value === button.dataset.mh21Reason));
       }
+      const count = picked();
+      showError(count === null);
+      for (const button of steps) {
+        button.disabled = count !== null && (button.dataset.step === "1" ? count >= BigInt(qty) : count <= 1n);
+      }
+      swapQty.textContent = count ?? "?";
+      if (count === null) {
+        sum1.textContent = "Chưa có số lượng hợp lệ.";
+        sum2.textContent = "";
+        return;
+      }
+      const part = stepper ? `${count} trong ${qty} ${name}` : `${qty} ${name}`;
+      const rest = BigInt(qty) - count;
+      const keep = rest ? `, còn ${rest} phần tiếp tục phục vụ` : "";
+      const value = money(unit * count);
       if (swap && option?.value) {
-        const total = BigInt(option.dataset.price) * BigInt(qty);
-        sum1.textContent = `Hủy ${qty} ${name}, thay bằng ${qty} ${option.dataset.name}.`;
-        sum2.textContent = `Tạm tính đổi từ ${amount} đ sang ${money(total)} đ${later}.`;
+        const total = BigInt(option.dataset.price) * count;
+        sum1.textContent = `Hủy ${part}, thay bằng ${count} ${option.dataset.name}${keep}.`;
+        sum2.textContent = `Tạm tính đổi từ ${value} đ sang ${money(total)} đ${later}.`;
       } else {
-        sum1.textContent = swap ? `Hủy ${qty} ${name}, chưa chọn món thay thế.` : `Hủy ${qty} ${name}.`;
-        sum2.textContent = `Tiền món giảm ${amount} đ${later}.`;
+        sum1.textContent = swap ? `Hủy ${part}${keep}, chưa chọn món thay thế.` : `Hủy ${part}${keep}.`;
+        sum2.textContent = `Tiền món giảm ${value} đ${later}.`;
       }
     }
+    for (const button of steps) {
+      button.addEventListener("click", () => {
+        const count = picked();
+        let next = count === null ? 1n : count + BigInt(button.dataset.step);
+        if (next < 1n) next = 1n;
+        if (next > BigInt(qty)) next = BigInt(qty);
+        stepper.value = String(next);
+        update();
+      });
+    }
+    // Thay bong bóng kiểm tra của trình duyệt bằng thông báo ngay tại trường.
+    stepper?.addEventListener("invalid", e => { e.preventDefault(); showError(true); stepper.focus(); });
     quick?.addEventListener("click", e => {
-      const button = e.target.closest("[data-reason]");
+      const button = e.target.closest("[data-mh21-reason]");
       if (!button) return;
-      fields.reason.value = button.dataset.reason;
+      fields.reason.value = button.dataset.mh21Reason;
       update();
     });
     form.addEventListener("input", update);
     form.addEventListener("change", update);
     form.addEventListener("submit", e => {
       if (!send) return;
+      const count = picked();
+      if (count === null) { e.preventDefault(); showError(true); stepper.focus(); return; }
       // Gửi qua form của bảng trực tiếp để board.js giữ mã thao tác và tự gửi lại khi mất mạng.
       const live = [...document.querySelectorAll("#board-rows form[data-operation]")].find(f =>
         f.getAttribute("action") === form.dataset.actionUrl
@@ -73,7 +122,7 @@
       const button = live?.querySelector(`button[name=action][value="${fields.action.value}"]`);
       if (!button) return; // Không còn dòng tương ứng: gửi thẳng, máy chủ kiểm tra lại.
       e.preventDefault();
-      live.elements.quantity.value = fields.original.value;
+      live.elements.quantity.value = String(count);
       live.elements.reason.value = fields.reason.value;
       live.elements.dish.value = fields.action.value === "exchange" ? fields.dish.value : "";
       live.requestSubmit(button);
