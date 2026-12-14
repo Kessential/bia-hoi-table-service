@@ -4,12 +4,7 @@
 <div class="offline-banner" role="status"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0M12 19h.01M3 3l18 18"/></svg>Mất kết nối. Đang thử kết nối lại, các thao tác ghi tạm khóa.</div>
 <header class="topbar">
   <h1 class="topbar-title">Sơ đồ bàn</h1>
-  <nav class="seg" aria-label="Khu vực">
-    <a class="seg-item" href="{% url 'floor' %}"{% if not area %} aria-current="page"{% endif %}>Tất cả {{ total }}</a>
-    {% for a in areas %}
-      <a class="seg-item" href="?area={{ a.ten_khu_vuc|urlencode }}"{% if area == a.ten_khu_vuc %} aria-current="page"{% endif %}>{{ a.ten_khu_vuc }} {{ a.size }}</a>
-    {% endfor %}
-  </nav>
+  {% include "floor_areas.html" %}
   <label class="search">
     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg>
     <input id="table-search" type="search" aria-label="Tìm bàn" placeholder="Tìm bàn" autocomplete="off">
@@ -37,6 +32,10 @@ let revision;
 
 function remember() {
   const next = new URL(location.href);
+  if (document.querySelector("#floor-areas a:first-child[aria-current]")) {
+    next.searchParams.delete("area");
+    url.searchParams.delete("area");
+  }
   for (const [key, value] of [["table", selected], ["filter", filter]]) {
     if (value) next.searchParams.set(key, value); else next.searchParams.delete(key);
   }
@@ -123,6 +122,19 @@ function updateGrid(html) {
   next.innerHTML = html;
   const active = document.activeElement;
   let focus;
+  // Các khu có thể thay đổi ngay trong ca. Giữ tiêu điểm nếu khu vẫn còn.
+  const areas = document.getElementById("floor-areas");
+  const freshAreas = next.content.getElementById("floor-areas");
+  if (freshAreas) {
+    freshAreas.remove();
+    if (!areas.isEqualNode(freshAreas)) {
+      if (areas.contains(active)) {
+        focus = [...freshAreas.querySelectorAll("a")].find(a => a.getAttribute("href") === active.getAttribute("href"))
+          || freshAreas.querySelector("[aria-current]");
+      }
+      areas.replaceWith(freshAreas);
+    }
+  }
   if (grid.contains(active)) {
     if (active.dataset.table) focus = next.content.querySelector(`.tile[data-table="${CSS.escape(active.dataset.table)}"]`);
     if (active.dataset.filter) focus = next.content.querySelector(`[data-filter="${active.dataset.filter}"]`);

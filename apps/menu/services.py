@@ -106,6 +106,17 @@ def save_category(actor, form):
 
 
 @transaction.atomic
+def set_category_visible(actor, pk, visible):
+    actor = require_role(actor, MaVaiTro.QUAN_LY)
+    category = DanhMuc.objects.select_for_update().get(pk=pk)
+    if category.dang_ban != visible:
+        category.dang_ban = visible
+        category.save(update_fields=["dang_ban"])
+        record_event(actor, "HIEN_DANH_MUC" if visible else "AN_DANH_MUC", "danh_muc", pk)
+    return category
+
+
+@transaction.atomic
 def move_category(actor, pk, step):
     """Đổi chỗ danh mục với danh mục liền trước (step = -1) hoặc liền sau (step = 1), đánh số lại 1..n."""
     actor = require_role(actor, MaVaiTro.QUAN_LY)

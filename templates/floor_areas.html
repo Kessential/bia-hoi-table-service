@@ -1,0 +1,6 @@
+  <nav id="floor-areas" class="seg" aria-label="Khu vực">
+    <a class="seg-item" href="{% url 'floor' %}"{% if not area %} aria-current="page"{% endif %}>Tất cả {{ total }}</a>
+    {% for a in areas %}
+      <a class="seg-item" href="?area={{ a.ten_khu_vuc|urlencode }}"{% if area == a.ten_khu_vuc %} aria-current="page"{% endif %}>{{ a.ten_khu_vuc }} {{ a.size }}</a>
+    {% endfor %}
+  </nav>

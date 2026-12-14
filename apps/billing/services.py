@@ -4,6 +4,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from django.db.models import Count
 from django.utils import timezone
 
 from apps.accounts.models import NhanVien
@@ -257,9 +258,7 @@ def request(actor, order, kind, reason, **fields):
     )
 
 
-def promotion_value(order, bill, promo_id, voucher):
-    promo = KhuyenMai.objects.select_for_update().get(pk=promo_id)
-    now = timezone.localtime()
+def check_program(order, bill, promo, now, used_count):
     check(
         promo.tu_ngay <= now.date() and (not promo.den_ngay or now.date() <= promo.den_ngay),
         "Voucher ngoài thời hạn.",
@@ -278,13 +277,41 @@ def promotion_value(order, bill, promo_id, voucher):
         except ValueError:
             raise ValidationError("Khung giờ voucher không hợp lệ.")
         check(start <= now.time() <= end, "Ngoài khung giờ voucher.")
-    used = HoaDon.objects.filter(ma_khuyen_mai=promo, trang_thai="DA_THANH_TOAN")
     check(
-        promo.so_luot_toi_da is None or used.count() < promo.so_luot_toi_da,
+        promo.so_luot_toi_da is None or used_count < promo.so_luot_toi_da,
         "Chương trình đã hết lượt.",
     )
+
+
+def available_programs(bill):
+    """Gợi ý cho MH30. Khi áp dụng, duyệt và thu đều kiểm lại sau khóa."""
+    if bill.trang_thai != "TAM_TINH" or bill.giam_gia:
+        return []
+    now = timezone.localtime()
+    programs = KhuyenMai.objects.filter(dung_mot_lan=False).order_by("ma_chuong_trinh")
+    usage = dict(
+        HoaDon.objects.filter(trang_thai="DA_THANH_TOAN", ma_khuyen_mai__so_luot_toi_da__isnull=False)
+        .values("ma_khuyen_mai_id")
+        .annotate(total=Count("pk"))
+        .values_list("ma_khuyen_mai_id", "total")
+    )
+    available = []
+    for promo in programs:
+        try:
+            check_program(bill.ma_order, bill, promo, now, usage.get(promo.pk, 0))
+        except ValidationError:
+            continue
+        available.append(promo)
+    return available
+
+
+def promotion_value(order, bill, promo_id, voucher):
+    promo = KhuyenMai.objects.select_for_update().get(pk=promo_id)
+    used = HoaDon.objects.filter(ma_khuyen_mai=promo, trang_thai="DA_THANH_TOAN")
+    check_program(order, bill, promo, timezone.localtime(), used.count() if promo.so_luot_toi_da else 0)
+    check(not promo.dung_mot_lan or voucher, "Chương trình yêu cầu mã voucher.")
     check(
-        not promo.dung_mot_lan or (voucher and not used.filter(ma_voucher=voucher).exists()),
+        not promo.dung_mot_lan or not used.filter(ma_voucher=voucher).exists(),
         "Voucher đã dùng.",
     )
     return min(
@@ -302,16 +329,18 @@ def bill_context(bill_id):
 
 
 @transaction.atomic
-def discount(actor, bill_id, amount=0, code="", reason="Đề nghị giảm giá"):
+def discount(actor, bill_id, amount=0, code="", reason="Đề nghị giảm giá", *, program=""):
     actor = require_role(actor, "THU_NGAN")
     order, _, bill = bill_context(bill_id)
     check(bill.trang_thai == "TAM_TINH", "Hóa đơn đã khóa.")
     ensure_snapshot(bill, items(order)[1])
+    check(sum(map(bool, (program, code, amount))) == 1, "Chỉ chọn một cách giảm giá.")
     voucher = Voucher.objects.filter(pk=code).first() if code else None
     promo = (
-        voucher.ma_khuyen_mai if voucher else KhuyenMai.objects.filter(ma_chuong_trinh=code).first()
+        voucher.ma_khuyen_mai if voucher
+        else KhuyenMai.objects.filter(ma_chuong_trinh=program or code).first()
     )
-    check(not code or promo, "Không tìm thấy chương trình hoặc voucher.")
+    check(not (program or code) or promo, "Không tìm thấy chương trình hoặc voucher.")
     check(not bill.giam_gia and not bill.ma_voucher_id, "Không cộng dồn giảm giá.")
     if promo:
         amount = promotion_value(order, bill, promo.pk, voucher)
@@ -462,6 +491,11 @@ def request_void(actor, bill_id, reason):
     return request(actor, order, "HUY_HOA_DON", reason, ma_hoa_don=bill)
 
 
+def is_own_void(actor, req):
+    """UC25 tách người lập và người quyết định, kể cả sau khi đổi vai trò."""
+    return req.loai == "HUY_HOA_DON" and req.nguoi_yeu_cau_id == actor.pk
+
+
 @transaction.atomic
 def decide(actor, request_id, approve, reason):
     actor = require_role(actor, "QUAN_LY")
@@ -481,6 +515,8 @@ def decide(actor, request_id, approve, reason):
     )
     order, table = locked(req.ma_order_id)
     req.refresh_from_db()
+    if is_own_void(actor, req):
+        raise PermissionDenied("Cần quản lý khác xử lý đề nghị này.")
     if req.trang_thai != "CHO_DUYET":
         return req
     bill = req.ma_hoa_don

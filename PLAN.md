@@ -26,6 +26,12 @@
 
 **14/12/2026 · Tích hợp FIX-01–04 và UI V6.** Nhánh codex/integrate-fixes-ui-v6 đã đạt 158/158 test PostgreSQL. Khánh đã duyệt bản tích hợp và main đã cập nhật đến e068840.
 
+**14/12/2026 · [FIX-05](docs/ultrareview/fixes/FIX-05.md)** đã kiểm chứng B07–09, C08–09 và D04. Khánh chấp nhận XML minh họa cho B10. C10 chờ K80 thật. PostgreSQL đạt 186/186 trên stack riêng. Chưa áp dụng tables.0004 lên DB demo.
+
+**14/12/2026 · [Nghiệm thu trực tiếp FIX-05](docs/ultrareview/fixes/FIX-05.md#nghiệm-thu-trực-tiếp-trên-chrome-ngày-14122026).** Đã thao tác cả tám mã trên stack thử `18951`, chờ Khánh xác nhận đạt. B07.2 chặn gọi món nhưng MH11 đếm lượt 0 dòng. Khánh yêu cầu sửa sau. Đã hủy hai hộp thoại in thật của Chrome, còn phép thử máy in K80 vật lý.
+
+**14/12/2026 · [Hồi quy B07.2](docs/ultrareview/fixes/FIX-05.md#hồi-quy-bộ-đếm-lượt-b072).** MH11 chỉ tính lượt có món gửi thành công. PostgreSQL riêng đạt 187/187. Khánh đã nghiệm thu B07.2 sau khi Chrome trên cổng `18951` xác nhận gửi nháp Rau xào từ tab cũ không thêm dòng và D01 vẫn **Đã gọi · 1 lượt**.
+
 ## 1. Cách dùng với Claude Code hoặc Codex
 
 Quy tắc làm việc chung nằm trong [AGENTS.md](AGENTS.md). Claude Code nạp file này qua [CLAUDE.md](CLAUDE.md). Mở terminal tại gốc repository. Khi muốn bắt đầu, gửi cho trợ lý đoạn sau.
@@ -279,6 +285,7 @@ Chỉ đánh dấu hoàn thành sau khi có bằng chứng. Cập nhật ngay ph
 | P6 | Đã triển khai demo, chờ TV4 xác nhận | [Kiểm thử P6](docs/traceability.md#kiem-thu-p6) |
 | P7 | Đã chạy kỹ thuật, chờ nghiệm thu nhóm | [Kết quả và phần bị chặn](docs/p7/nghiem-thu.md), [gói ghép Prism](docs/p7/bao-cao.md) |
 | Ultra Review | Hoàn tất A–G và kiểm thử kỹ thuật FIX-01, FIX-02, [FIX-03](docs/ultrareview/fixes/FIX-03.md), [FIX-04](docs/ultrareview/fixes/FIX-04.md) | [Kết luận](docs/ultrareview/final-report.md) và [thứ tự sửa](docs/ultrareview/remediation-plan.md) |
+| FIX-05 | Đủ điều kiện kỹ thuật cho commit demo, Khánh đã nghiệm thu B07.2, C10 chờ K80 thật | [Kết quả trên Chrome](docs/ultrareview/fixes/FIX-05.md#nghiệm-thu-trực-tiếp-trên-chrome-ngày-14122026), [đánh giá trước commit](docs/ultrareview/fixes/FIX-05.md#đánh-giá-trước-commit-ngày-14122026) |
 | UI/UX P7 | Khánh đã duyệt FIX-01–04 và UI V6 | Đã tích hợp vào main tại e068840 |
 
 Mẫu ghi cho mỗi phiên tiếp theo:
@@ -818,3 +825,40 @@ Có thể bắt đầu phần kỹ thuật P7 theo mục 11 từ checkout riêng
 - [x] Đối chiếu 44 tệp đã sửa và 77 tệp mới trên main với ded8017. Cả 121 tệp khớp từng byte, cây Git sau khi chọn tệp cũng trùng khớp. Giữ nhánh dự phòng cục bộ codex/backup-main-before-v6 tại ded8017.
 - [x] Dùng git merge --ff-only đưa main từ 93e7bcf qua ded8017 tới e068840. Xác minh lịch sử chứa cả FIX-01–04 và UI V6 (273e273). Các service, migration và config vẫn khớp ded8017.
 - [x] Mã nguồn khớp bản tích hợp đã đạt 158/158 test. Kiểm tra lại git diff --check và python manage.py check trên dịch vụ tích hợp đều đạt. Chỉ cập nhật PLAN.md sau khi tích hợp.
+
+### 14/12/2026 · Codex · Ultra Review FIX-05 trên main tại 49c1dd2
+
+- [x] Đối chiếu hai PDF, nguồn hiện tại và FIX-01–04. A xử lý B07 và rà B08, B xử lý B10, C08–10, C kiểm D04 và rà chéo. Điều phối viên xử lý B09, kiểm quyền C09, tích hợp và kiểm Chrome. Xem [bảng tám mã](docs/ultrareview/fixes/FIX-05.md), [sổ phát hiện](docs/ultrareview/findings.md), [truy vết](docs/traceability.md) và README.
+- [x] Sửa apps/menu, billing, reports, template MH03/06/30/32 và CSS MH06/30. Thêm test cả apps/accounts. Không đổi schema. Chrome so 40 lượt trước và 40 lượt sau ở năm khổ, thêm kiểm modal, bàn phím, nhập voucher, chọn chương trình và gọi in bản sao.
+- [x] Đã tổng hợp năm câu hỏi cho Khánh. Kết quả chốt và kiểm tra tiếp theo ghi bên dưới.
+- [x] Stack riêng biafix05kh, PostgreSQL và Redis. Chạy `python manage.py test --noinput` trước sửa đạt 158/158, vòng đầu đạt 174/174 trong 100,567 giây. `python manage.py check`, `python manage.py makemigrations --check --dry-run`, `git diff --check` đạt. Dừng ba dịch vụ thử, giữ volume. Bốn dịch vụ demo vẫn chạy. Chưa stage, commit hay push.
+
+### 14/12/2026 · Codex · FIX-05 sau khi Khánh chốt năm lựa chọn
+
+- [x] Ghi [quyết định](docs/decisions.md), [mô hình](docs/data-model.md), [truy vết](docs/traceability.md), README và [kết quả FIX-05](docs/ultrareview/fixes/FIX-05.md). B08 thêm tables.0004, sửa tables, reservations, orders, kitchen và MH04/10. B09 hoàn thiện MH06 theo số phần. C09 giữ thu ngân lập, chặn tự quyết định sau đổi vai trò trong billing và MH33. D04 giữ phiên còn hạn, bổ sung test accounts. B10 chấp nhận XML minh họa.
+- [x] Trên biafix05kh, `python manage.py migrate --plan` và `migrate` chỉ thêm cờ khu. Khớp nội dung cũ 23 bảng. `python manage.py check`, `makemigrations --check --dry-run`, `test --noinput` đạt 186/186, `git diff --check` đạt. Chrome kiểm năm khổ, hai phiên ngừng khu và giữ cảnh báo nháp, kiểm MH33 bằng người lập đã đổi vai trò và quản lý khác.
+- [x] Dừng web đối chiếu V6, web thử, Redis và PostgreSQL thử. Bốn dịch vụ demo vẫn chạy, không áp dụng migration vào DB demo. Giữ main tại 49c1dd2, chưa stage, commit hay push.
+- [ ] C10 thử K80 thật theo biên bản FIX-05. Khi được giao triển khai bản mới, áp dụng tables.0004 trên DB đích và nạp lại dịch vụ theo README. Chưa chuyển FIX-06.
+
+### 14/12/2026 · Codex · Nghiệm thu trực tiếp FIX-05 cùng Khánh
+
+- [x] Kiểm tra `git status --short --branch`, HEAD `49c1dd2` và `podman exec biafix05kh_web_1 python manage.py showmigrations tables`. Cổng thử 18951 hoạt động, migration `tables.0004` đã áp dụng, dùng năm phiên Chrome độc lập. Không thay đổi stack demo cổng 8000.
+- [x] Chạy tám mã và đo 55 lượt màn hình trên năm khổ. Đối chiếu chỉ đọc bằng `podman exec biafix05kh_web_1 python manage.py shell` cho BR14, số lần thu và trạng thái yêu cầu. HĐ #1 của D02 đã hủy, đề nghị D14 #10 vẫn chờ. Đã phục hồi vai trò thu ngân, danh mục, Rau xào, khu Sân và A01. Phiên bếp cũ vẫn hoạt động trong khi khóa tạm 15 phút. Chi tiết ở [biên bản FIX-05](docs/ultrareview/fixes/FIX-05.md#nghiệm-thu-trực-tiếp-trên-chrome-ngày-14122026).
+- [ ] Sửa ca B07.2 theo yêu cầu tiếp theo của Khánh, ghi nhận góp ý câu chữ D04, thử K80 vật lý và xác nhận kết quả từng ca trước khi chốt commit. Chỉ cập nhật PLAN.md và biên bản FIX-05, không đổi source, không chạy lại bộ Django test trong phiên nghiệm thu này. Giữ stack thử và Chrome mở. Chưa stage, commit, push hay chuyển FIX-06.
+
+### 14/12/2026 · Codex · Sửa bộ đếm B07.2 trên MH11
+
+- [x] Viết ca `test_b07_2_mh11_counts_only_batches_that_sent_dish_lines` trong `apps/menu/tests.py`, xác nhận thất bại trước sửa trên PostgreSQL của `biafix05kh`. Sửa bộ đếm **Đã gọi** trong `apps/orders/views.py` dựa vào dòng món được gửi thành công.
+- [x] Trên `biafix05kh`, `python manage.py test --noinput apps.menu.tests.MenuAdmin.test_b07_2_mh11_counts_only_batches_that_sent_dish_lines` đạt 1/1 sau sửa, `python manage.py test --noinput` đạt 187/187 trong 109,845 giây. `python manage.py check`, `makemigrations --check --dry-run` và `git diff --check` đạt.
+- [x] Nạp lại riêng web thử trên cổng `18951`. D01 có sẵn một lượt hợp lệ, một lượt 0 dòng và ba dòng món. Chrome hiển thị **Đã gọi · 1 lượt**, tổng 470.000 đ, nháp trống. MH03 mở sẵn danh mục Món ăn ở cửa sổ quản lý. Chưa stage hoặc commit.
+- [ ] Khánh nghiệm thu lại B07.2 trên Chrome. Dùng D01 để kiểm bộ đếm sau khi tải lại, hoặc thử chuẩn bị nháp trước khi ẩn danh mục và khôi phục danh mục sau khi thử. Xem [hồi quy B07.2](docs/ultrareview/fixes/FIX-05.md#hồi-quy-bộ-đếm-lượt-b072).
+
+### 14/12/2026 · Codex · Thử lại B07.2 trên Chrome
+
+- [x] Trên `biafix05kh` cổng `18951`, thêm một phần Rau xào vào nháp D01, ẩn Món ăn từ MH03 rồi gửi trên cùng tab MH11. Màn hình báo 0 dòng, giữ 1 lượt, các dòng #1–3 và tổng 470.000 đ. Đã hiện lại danh mục, xác minh Rau xào chọn được và nháp trống. Chrome để MH11 của D01 ở phía trước. Xem [hồi quy B07.2](docs/ultrareview/fixes/FIX-05.md#hồi-quy-bộ-đếm-lượt-b072).
+- [x] Khánh (TV5) xác nhận đạt B07.2. Đã ghi xác nhận vào biên bản và tổng hợp điều kiện kỹ thuật cho commit demo. Các ca còn lại chờ xác nhận. Chỉ cập nhật tài liệu trong bước chốt này. Chưa stage hoặc commit.
+
+### 14/12/2026 · Codex · Gói FIX-05 trên main theo yêu cầu của Khánh
+
+- [x] Đối chiếu `git ls-remote --exit-code origin refs/heads/main` với HEAD trước commit. Cả hai ở `49c1dd2`. So từng tệp mã nguồn FIX-05 với stack thử đã đạt 187/187, cả 34 tệp khớp. Gói commit gồm tám mã FIX-05, bản sửa B07.2 Khánh đã nghiệm thu, migration `tables.0004`, hồi quy và biên bản.
+- [ ] Khi triển khai demo, áp dụng `tables.0004` trên DB đích theo README. C10 còn chờ thử K80 thật, các ca khác chờ xác nhận nghiệm thu. Không đổi stack demo trong phiên đưa mã nguồn lên Git.

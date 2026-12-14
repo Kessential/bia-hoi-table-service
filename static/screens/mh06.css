@@ -94,3 +94,13 @@
   .mh06-pop { left: auto; right: 0; }
   .bar { width: min(44px, 70%); }
 }
+
+.mh06-payments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.mh06-payments strong { margin-left: 4px; color: var(--ink); white-space: nowrap; }

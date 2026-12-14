@@ -46,10 +46,10 @@ FR20, TC09-5, MH34. apps/billing/forms.py:41–42 nhận quỹ đầu 999.999.99
 
 | Mã | Trạng thái và căn cứ | Tác động, đề xuất và ca kiểm tra |
 |---|---|---|
-| B07 | S2, thiếu thao tác FR18 trang 35, UC26 trang 79. apps/menu/views.py:44–71, forms.py:50–53 chỉ sửa tên, xếp danh mục và bật/tắt từng món | MH03 chưa bật/tắt danh mục dù orders/views.py:180 và services.py:96 sử dụng cờ. TV1 xác nhận phạm vi. Thử ẩn, gọi món từ trang cũ, hiện lại và bảo toàn món ngừng bán riêng. |
-| B08 | UC27 trang 80 mô tả ngừng khu vực nhưng luồng chính chỉ thêm/sửa. apps/tables/models.py:7–14 và views.py:144–149 chỉ ngừng từng bàn | TV1 chốt thao tác cấp khu, xử lý bàn bận và phiếu tương lai trước khi đổi schema. |
-| B09 | FR19 trang 35 yêu cầu cơ cấu thanh toán, tỷ lệ hủy món và hóa đơn hủy. UC29 trang 81, apps/reports/views.py:42–76 và templates/revenue.html theo dõi thất thu, lý do hủy, tỷ lệ không đến | MH06 chưa đủ chỉ số FR19. TV1/TV4 chốt mẫu số, kỳ hủy và việc có tính màn khác hay không. Thử kỳ trống, hóa đơn kết hợp, hủy khác ca. |
-| B10 | FR21 trang 36, UC19 5c trang 68, TC10-3 trang 175. apps/billing/services.py:395–405 lưu thông tin, views.py:457–466 xuất HoaDonDemo | Chỉ có bằng chứng XML demo, chưa phát hành hoặc gửi email thật. TV4 chốt tiêu chí mô phỏng, đối chiếu XML với hóa đơn đã thu bằng dữ liệu giả. |
+| B07 | **[FIX-05](fixes/FIX-05.md) · FIXED AND VERIFIED**. Ghi nhận ban đầu — S2, thiếu thao tác FR18 trang 35, UC26 trang 79. apps/menu/views.py:44–71, forms.py:50–53 chỉ sửa tên, xếp danh mục và bật/tắt từng món | MH03 chưa bật/tắt danh mục dù orders/views.py:180 và services.py:96 sử dụng cờ. TV1 xác nhận phạm vi. Thử ẩn, gọi món từ trang cũ, hiện lại và bảo toàn món ngừng bán riêng. |
+| B08 | **[FIX-05](fixes/FIX-05.md) · FIXED AND VERIFIED**. Ghi nhận ban đầu — UC27 trang 80 mô tả ngừng khu vực nhưng luồng chính chỉ thêm/sửa. apps/tables/models.py:7–14 và views.py:144–149 chỉ ngừng từng bàn | TV1 chốt thao tác cấp khu, xử lý bàn bận và phiếu tương lai trước khi đổi schema. |
+| B09 | **[FIX-05](fixes/FIX-05.md) · FIXED AND VERIFIED**. Ghi nhận ban đầu — FR19 trang 35 yêu cầu cơ cấu thanh toán, tỷ lệ hủy món và hóa đơn hủy. UC29 trang 81, apps/reports/views.py:42–76 và templates/revenue.html theo dõi thất thu, lý do hủy, tỷ lệ không đến | MH06 chưa đủ chỉ số FR19. TV1/TV4 chốt mẫu số, kỳ hủy và việc có tính màn khác hay không. Thử kỳ trống, hóa đơn kết hợp, hủy khác ca. |
+| B10 | **[FIX-05](fixes/FIX-05.md) · ACCEPTED DEMO LIMITATION**. Ghi nhận ban đầu — FR21 trang 36, UC19 5c trang 68, TC10-3 trang 175. apps/billing/services.py:395–405 lưu thông tin, views.py:457–466 xuất HoaDonDemo | Chỉ có bằng chứng XML demo, chưa phát hành hoặc gửi email thật. TV4 chốt tiêu chí mô phỏng, đối chiếu XML với hóa đơn đã thu bằng dữ liệu giả. |
 
 ## Giai đoạn C · UR04 tại 93e7bcf
 
@@ -91,9 +91,9 @@ UC15 4b trang 46. Django Client với vai trò lễ tân tìm 2 người lúc 19
 |---|---|
 | C06 | **[FIX-03](fixes/FIX-03.md) đã sửa và thử hai phiên Chrome ngày 13/12/2026.** Trước sửa, [MH11](UR04-1.md) lấy giá dòng mới theo tên. E thử hai phiên với hai món trùng tên khác giá và đối chiếu sau tải lại. Chưa thấy sai tiền hóa đơn. |
 | C07 | **[FIX-04](fixes/FIX-04.md) đã sửa, đã kiểm Chrome.** Trước sửa, [UC12](UR04-2.md) MH20 thiếu mã dòng hiển thị và giờ gửi ở cột Xong. E kiểm tra trực quan hai lượt cùng món. |
-| C08 | [UC22](UR04-3.md) MH30 có ô nhập mã nhưng thiếu chọn từ danh sách chương trình hiệu lực. TV4 chốt phạm vi. |
-| C09 | [UC25](UR04-3.md) mô tả quản lý có thể lập đề nghị hủy, service chỉ nhận thu ngân. TV4 chốt người lập và người duyệt trước khi đổi quyền. |
-| C10 | [UC23](UR04-3.md) chưa có bằng chứng MH32 phát hiện hết giấy hoặc mất kết nối. E thử máy in thật. |
+| C08 | **[FIX-05](fixes/FIX-05.md) · FIXED AND VERIFIED**. Ghi nhận ban đầu — [UC22](UR04-3.md) MH30 có ô nhập mã nhưng thiếu chọn từ danh sách chương trình hiệu lực. TV4 chốt phạm vi. |
+| C09 | **[FIX-05](fixes/FIX-05.md) · FIXED AND VERIFIED**. Ghi nhận ban đầu — [UC25](UR04-3.md) mô tả quản lý có thể lập đề nghị hủy, service chỉ nhận thu ngân. TV4 chốt người lập và người duyệt trước khi đổi quyền. |
+| C10 | **[FIX-05](fixes/FIX-05.md) · BLOCKED BY HARDWARE**. Ghi nhận ban đầu — [UC23](UR04-3.md) chưa có bằng chứng MH32 phát hiện hết giấy hoặc mất kết nối. E thử máy in thật. |
 
 ## Giai đoạn D · UR05 và UR06 tại 93e7bcf
 
@@ -123,7 +123,7 @@ UC02 1a, NFR07 yêu cầu 30 phút không thao tác. Dùng đồng hồ giả v�
 
 | Mã | Bằng chứng và bước tiếp |
 |---|---|
-| D04 | UC28. Django Client dùng cùng phiên vào bếp nhận 302 khi tài khoản bị khóa, 200 sau mở khóa. Chưa có quyết định bắt đăng nhập lại sau mở khóa. TV5 chốt chính sách trước khi sửa. |
+| D04 | **[FIX-05](fixes/FIX-05.md) · FIXED AND VERIFIED**. Ghi nhận ban đầu — UC28. Django Client dùng cùng phiên vào bếp nhận 302 khi tài khoản bị khóa, 200 sau mở khóa. Chưa có quyết định bắt đăng nhập lại sau mở khóa. TV5 chốt chính sách trước khi sửa. |
 | D05 | **[FIX-04](fixes/FIX-04.md) đã sửa, đã kiểm Chrome.** Trước sửa trên MH10, [thử JS với DOM giả](UR05-2.md) cho thấy form đã nhập bị ẩn có thể chặn tải lại cả sơ đồ. E thử hai phiên và reconnect, xác minh không mất nháp. |
 | D06 | **[FIX-04](fixes/FIX-04.md) đã sửa, đã kiểm Chrome.** Trước sửa theo UC02 1b, [rà tĩnh MH11](UR06.md) chưa thấy hỏi xác nhận đăng xuất khi còn nháp. E thử hủy và đồng ý đăng xuất trên trình duyệt. |
 

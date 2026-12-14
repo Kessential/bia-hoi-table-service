@@ -785,3 +785,9 @@ Migration `tables.0003_ban_dang_su_dung` thêm `ban.dang_su_dung` (boolean, mặ
 - UC26 3a bổ sung `mon_an_danh_muc_ten_ci_uniq` trên cặp `ma_danh_muc` và `UPPER(TRIM(REGEXP_REPLACE(ten_mon, '[[:space:]]+', ' ', 'g')))`. Hai mã khác danh mục được cùng tên. Cả hai chỉ mục bao gồm bản ghi ngừng sử dụng. [Hướng nâng cấp](ultrareview/fixes/FIX-03.md).
 - Bảng 3.19 giữ `tac_vu_dong_mon.ma_order` tại lúc gửi. Sau UC08, `ma_chi_tiet` dẫn đến `chi_tiet_order.ma_order` hiện tại để hiển thị bàn và xử lý thay thế. Không suy ngược order lúc gửi từ `ma_order_nguon` vì cùng dòng có thể nhận thao tác mới sau gộp.
 - UC29 xếp hạng theo `ma_mon`. MH11 nhận diện từng dòng theo `ma_chi_tiet` và dùng `chi_tiet_order.don_gia`. Không đổi FK, dòng lịch sử, chứng từ hay giá đã ghi.
+
+## FIX-05 · 14/12/2026
+
+- Bổ sung cho bảng 3.4 theo [quyết định UC27](decisions.md). [tables.0004_khuvuc_dang_su_dung](../apps/tables/migrations/0004_khuvuc_dang_su_dung.py) thêm `KhuVuc.dang_su_dung` → `khu_vuc.dang_su_dung`, boolean NOT NULL. ORM mặc định TRUE, khi nâng cấp mọi khu cũ nhận TRUE. Không sửa `ban.dang_su_dung`, trạng thái phục vụ, vị trí, phiếu hay order.
+- `Ban.in_service()` yêu cầu cả hai cờ bật. MH04 vẫn đọc đủ khu để quản lý dùng lại. Giao dịch đổi cờ khóa khu và các bàn theo thứ tự mã. Những luồng mở bàn, chuyển, gộp và đặt chỗ kiểm lại khả năng sử dụng sau khi khóa bàn.
+- BR14 ghi `NGUNG_SU_DUNG_KHU` hoặc `DUNG_LAI_KHU` cho `khu_vuc`, `AN_DANH_MUC` hoặc `HIEN_DANH_MUC` cho `danh_muc`. Các cờ của món, chứng từ, phiên và yêu cầu duyệt không cần thêm cột. MH06 tổng hợp `chi_tiet_order.so_luong` theo `thoi_gian_goi`, tử số lọc `DA_HUY`.

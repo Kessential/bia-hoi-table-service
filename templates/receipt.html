@@ -20,6 +20,7 @@
 {% block content %}
 {% now "H:i" as printed_at %}
 <div class="mh32-paper"{% if autoprint %} data-autoprint{% endif %}>
+  <p class="mh32-hint">Trình duyệt không xác nhận được kết quả in. Nếu chưa có bản in, kiểm tra giấy và kết nối máy in rồi in lại.{% if bill.trang_thai == "DA_THANH_TOAN" %} Không thu tiền lần nữa.{% endif %}</p>
   <p class="mh32-cap">{% if bill.trang_thai == "TAM_TINH" %}Phiếu tạm tính · {{ printed_at }}{% elif original %}Bản in khi thu tiền · {{ bill.thoi_gian_tt|date:"H:i" }}{% else %}Bản in lại · {{ printed_at }}{% endif %}</p>
   <article class="mh32-slip" aria-label="{% if original %}Bản in khi thu tiền{% elif bill.trang_thai == 'TAM_TINH' %}Phiếu tạm tính{% else %}Bản in lại{% endif %}">
     <header class="mh32-head">

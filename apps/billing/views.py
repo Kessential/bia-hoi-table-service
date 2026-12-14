@@ -129,6 +129,7 @@ def desk(request):
             bill.change = (bill.tien_khach_dua or 0) - (bill.tien_mat or 0)
     for req in requests:
         req.lines = lines[req.ma_order_id]
+        req.own_void = svc.is_own_void(actor, req)
         if req.loai == "BO_VE" and not req.ma_hoa_don_id and req.trang_thai == "CHO_DUYET":
             try:
                 req.outstanding = svc.estimate_total(r for r in req.lines if r.trang_thai == "DA_PHUC_VU")
@@ -286,12 +287,15 @@ def bill(request, pk):
                         request.session["first_receipt"] = pk
                     return redirect("receipt", pk)
             elif action == "discount":
+                program = data.get("program", "").strip()
+                code = data.get("code", "").strip()
                 svc.discount(
                     actor,
                     pk,
-                    integer(data, "amount") if not data.get("code") else 0,
-                    data.get("code", "").strip(),
+                    integer(data, "amount") if data.get("amount") else 0,
+                    code,
                     data.get("reason", "").strip(),
+                    program=program,
                 )
                 return redirect("bill", pk)
             elif action == "remove":
@@ -347,6 +351,7 @@ def bill(request, pk):
             "blocked": blocked,
             "pending": pending,
             "proposed": proposed,
+            "programs": svc.available_programs(receipt) if not proposed else [],
             "qr_demo": not (settings.VIETQR_BANK_BIN or settings.VIETQR_ACCOUNT),
             "error": error,
         },

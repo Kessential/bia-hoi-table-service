@@ -32,12 +32,16 @@ def conflicts(when, exclude=None):
 
 def pending_reservations(table, now):
     """Phiếu còn cần chỗ, kể cả khách đã đến và phiếu tương lai ngoài mốc giữ bàn."""
+    return pending_for_tables([table.pk], now)
+
+
+def pending_for_tables(keys, now):
     used = Order.objects.filter(ma_phieu__isnull=False).values("ma_phieu")
     return PhieuDat.objects.filter(
         Q(trang_thai=R.DA_CHECK_IN)
         | Q(trang_thai=R.DA_XAC_NHAN, thoi_diem_den_thuc_te__isnull=False)
         | Q(trang_thai=R.DA_XAC_NHAN, ngay_gio_den__gte=now - GRACE),
-        ma_ban=table,
+        ma_ban_id__in=keys,
     ).exclude(pk__in=used)
 
 
@@ -97,7 +101,7 @@ def save_ticket(actor, data, key=None):
         raise ValidationError("Khách đã trình diện. Hãy giữ giờ hẹn khi xếp lại bàn.")
     if (when < now and not waiting) or not within_opening_hours(when):
         raise ValidationError("Chọn giờ hẹn sắp tới trong khoảng 10:00–22:30.")
-    if not tables[destination].dang_su_dung:
+    if not tables[destination].dang_su_dung or not tables[destination].ma_khu_vuc.dang_su_dung:
         raise ValidationError("Bàn đã ngừng sử dụng. Hãy chọn bàn khác.")
     if not 1 <= data["so_nguoi"] <= tables[destination].so_cho:
         raise ValidationError("Chọn bàn đủ chỗ cho số khách.")
@@ -152,6 +156,8 @@ def check_in(actor, key, phone):
         return "Phiếu đã check-in."
     if ticket.trang_thai != R.DA_XAC_NHAN or now < ticket.ngay_gio_den - HOLD:
         raise ValidationError("Phiếu chưa đến giờ giữ bàn hoặc đã hủy.")
+    if not table.dang_su_dung or not table.ma_khu_vuc.dang_su_dung:
+        raise ValidationError("Bàn đã ngừng sử dụng. Hãy chọn bàn khác.")
     if not ticket.thoi_diem_den_thuc_te:
         ticket.thoi_diem_den_thuc_te = now
         ticket.save(update_fields=["thoi_diem_den_thuc_te"])

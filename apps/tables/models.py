@@ -8,6 +8,7 @@ class KhuVuc(models.Model):
     ma_khu_vuc = models.AutoField(primary_key=True)
     ten_khu_vuc = models.CharField(max_length=100)
     mo_ta = models.CharField(null=True, blank=True, max_length=255)
+    dang_su_dung = models.BooleanField(default=True)
 
     class Meta:
         db_table = "khu_vuc"
@@ -32,6 +33,10 @@ class Ban(models.Model):
     )
     # Ngừng sử dụng (UC27) chỉ ẩn bàn khỏi phục vụ và đặt bàn; trạng thái phục vụ giữ nguyên.
     dang_su_dung = models.BooleanField(default=True)
+
+    @classmethod
+    def in_service(cls):
+        return cls.objects.filter(dang_su_dung=True, ma_khu_vuc__dang_su_dung=True)
 
     class Meta:
         db_table = "ban"

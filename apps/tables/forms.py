@@ -13,7 +13,7 @@ class AreaChoice(forms.ModelChoiceField):
 class TableForm(forms.ModelForm):
     """Thêm hoặc sửa bàn. Vị trí theo lưới: vi_tri_y là hàng, vi_tri_x là cột, đánh số từ 1."""
 
-    ma_khu_vuc = AreaChoice(label="Khu vực", queryset=KhuVuc.objects.order_by("pk"), empty_label=None)
+    ma_khu_vuc = AreaChoice(label="Khu vực", queryset=KhuVuc.objects.filter(dang_su_dung=True).order_by("pk"), empty_label=None)
     so_cho = forms.IntegerField(label="Số chỗ", min_value=1, max_value=50)
     vi_tri_y = forms.IntegerField(label="Hàng", min_value=1, max_value=MAX_GRID, required=False)
     vi_tri_x = forms.IntegerField(label="Cột", min_value=1, max_value=MAX_GRID, required=False)

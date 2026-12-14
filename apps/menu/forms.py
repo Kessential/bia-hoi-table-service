@@ -14,7 +14,7 @@ class MoneyField(forms.IntegerField):
 
 class CategoryChoice(forms.ModelChoiceField):
     def label_from_instance(self, category):
-        return category.ten_danh_muc
+        return category.ten_danh_muc if category.dang_ban else f"{category.ten_danh_muc} (đã ẩn)"
 
 
 class DishForm(forms.ModelForm):

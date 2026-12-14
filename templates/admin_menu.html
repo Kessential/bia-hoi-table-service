@@ -16,11 +16,19 @@
         <button class="icon-btn" name="action" value="cat-down" aria-label="Đưa {{ current.ten_danh_muc }} xuống dưới"{% if current.pk == last_cat %} disabled{% endif %}><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
         <a class="btn btn-outline-dark" href="?cat={{ current.pk }}&amp;edit=cat#cat-form">Sửa</a>
       </form>
+      <form method="post">
+        {% csrf_token %}<input type="hidden" name="cat" value="{{ current.pk }}">
+        {% if current.dang_ban %}
+          <button class="btn btn-outline-dark btn-block" name="action" value="cat-hide" data-confirm="Ẩn danh mục {{ current.ten_danh_muc }}? Phục vụ không thể gọi thêm món trong danh mục này. Các món đã gọi vẫn được phục vụ.">Ẩn danh mục</button>
+        {% else %}
+          <button class="btn btn-outline-dark btn-block" name="action" value="cat-show">Hiện danh mục</button>
+        {% endif %}
+      </form>
     {% endif %}
   </div>
   <ol class="cat-list">
     {% for c in categories %}
-      <li><a class="cat" href="?cat={{ c.pk }}"{% if c == current and not q %} aria-current="true"{% endif %}>{{ c.ten_danh_muc }}<span>{{ c.size }}</span></a></li>
+      <li><a class="cat" href="?cat={{ c.pk }}"{% if c == current and not q %} aria-current="true"{% endif %}>{{ c.ten_danh_muc }}{% if not c.dang_ban %} · Đã ẩn{% endif %}<span>{{ c.size }}</span></a></li>
     {% empty %}
       <li class="hint cat-empty">Chưa có danh mục. Thêm danh mục trước khi thêm món.</li>
     {% endfor %}
@@ -61,7 +69,7 @@
             <td class="c-code">{{ d.code }}</td>
             <td class="c-name"><a class="row-link" href="?{% if q %}q={{ q|urlencode }}{% else %}cat={{ d.ma_danh_muc_id }}{% endif %}&amp;dish={{ d.pk }}&amp;edit=dish#dish-form"{% if d.pk == picked.pk %} aria-current="true"{% endif %}>{{ d.ten_mon }}</a>{% if q %}<span class="hint"> · {{ d.ma_danh_muc.ten_danh_muc }}</span>{% endif %}</td>
             <td class="c-num">{{ d.don_gia|vnd }}</td>
-            <td>{% if d.dang_ban %}<span class="chip chip-sm ok">Đang bán</span>{% else %}<span class="chip chip-sm off">Ngừng bán</span>{% endif %}</td>
+            <td>{% if not d.dang_ban %}<span class="chip chip-sm off">Ngừng bán</span>{% elif not d.ma_danh_muc.dang_ban %}<span class="chip chip-sm off">Danh mục ẩn</span>{% else %}<span class="chip chip-sm ok">Đang bán</span>{% endif %}</td>
             <td class="c-end">{% if d.het_mon %}<span class="chip chip-sm out">Hết món</span>{% else %}<span class="dim">Còn món</span>{% endif %}</td>
             <td><div class="dish-actions">
         <a class="btn btn-outline-dark" href="?cat={{ d.ma_danh_muc_id }}&amp;dish={{ d.pk }}&amp;edit=dish#dish-form"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg>Sửa</a>

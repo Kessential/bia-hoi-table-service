@@ -46,7 +46,7 @@
       {% if not proposed %}<details class="mh30-tool" data-keep="discount"{% if split == "discount" or split == "remove" %} open{% endif %}>
         <summary class="mh30-row">
           <span class="row-text">{% if bill.giam_gia and bill.ma_khuyen_mai_id %}Khuyến mãi <strong>{{ bill.ma_voucher_id|default:bill.ma_khuyen_mai.ma_chuong_trinh }}</strong> · {{ bill.ma_khuyen_mai.ten_khuyen_mai }}{% elif bill.giam_gia %}Giảm giá <strong>{{ bill.giam_gia|vnd }} đ</strong>{% else %}Khuyến mãi · chưa áp dụng{% endif %}</span>
-          <span class="btn btn-outline-dark">{% if bill.giam_gia %}Đổi mã{% else %}Nhập mã{% endif %}</span>
+          <span class="btn btn-outline-dark">{% if bill.giam_gia %}Đổi mã{% else %}Chọn hoặc nhập mã{% endif %}</span>
         </summary>
         <div class="mh30-tool-body">
           {% if bill.giam_gia %}
@@ -54,7 +54,13 @@
           <form method="post">{% csrf_token %}<button class="btn btn-outline-dark" name="action" value="remove">Bỏ mức giảm</button></form>
           {% else %}
           <form method="post" class="form-row">{% csrf_token %}
-            <label>Chương trình hoặc mã voucher<input name="code" maxlength="50" autocomplete="off"></label>
+            <label class="wide">Chương trình khuyến mãi
+              <select name="program"{% if not programs %} disabled{% endif %}>
+                <option value="">{% if programs %}Chọn chương trình{% else %}Chưa có chương trình phù hợp{% endif %}</option>
+                {% for promo in programs %}<option value="{{ promo.ma_chuong_trinh }}">{{ promo.ma_chuong_trinh }} · {{ promo.ten_khuyen_mai }}</option>{% endfor %}
+              </select>
+            </label>
+            <label>Hoặc nhập mã voucher<input name="code" maxlength="50" autocomplete="off"></label>
             <label>Hoặc số tiền giảm<span class="money"><input name="amount" inputmode="numeric" autocomplete="off" data-money><span aria-hidden="true">đ</span></span></label>
             <label class="wide">Lý do đề nghị<input name="reason" maxlength="255" autocomplete="off"></label>
             <p class="mh30-hint wide">Giảm trên 10% tiền món cần quản lý duyệt trước khi thu.</p>

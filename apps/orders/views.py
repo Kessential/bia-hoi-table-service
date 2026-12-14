@@ -1,3 +1,5 @@
+import json
+
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db.models import Count
@@ -54,8 +56,11 @@ def floor_locks(table):
 def floor(request, error="", status=200):
     actor = require_role(request.user, MaVaiTro.LE_TAN, MaVaiTro.PHUC_VU)
     # Bàn ngừng sử dụng (UC27) không hiện trên sơ đồ phục vụ.
-    tables = Ban.objects.filter(dang_su_dung=True).select_related("ma_khu_vuc").order_by("ma_khu_vuc", "pk")
+    tables = Ban.in_service().select_related("ma_khu_vuc").order_by("ma_khu_vuc", "pk")
+    areas = list(KhuVuc.objects.filter(dang_su_dung=True).order_by("pk"))
     area = request.GET.get("area", "")
+    if area and not any(item.ten_khu_vuc == area for item in areas):
+        area = ""
     if area:
         tables = tables.filter(ma_khu_vuc__ten_khu_vuc=area)
     open_orders = {order.ma_ban_id: order for order in Order.objects.filter(trang_thai="DANG_MO")}
@@ -105,8 +110,7 @@ def floor(request, error="", status=200):
             table.trang_thai == State.DA_DAT and table.ticket)
         table.locks = floor_locks(table)
         counts[table.trang_thai] += 1
-    areas = KhuVuc.objects.order_by("pk")
-    sizes = dict(Ban.objects.filter(dang_su_dung=True).values_list("ma_khu_vuc").annotate(Count("pk")))
+    sizes = dict(Ban.in_service().values_list("ma_khu_vuc").annotate(Count("pk")))
     for each in areas:
         each.size = sizes.get(each.pk, 0)
     return render(request, "floor_grid.html" if request.GET.get("fragment") else "floor.html", {
@@ -123,7 +127,7 @@ def floor(request, error="", status=200):
 @require_POST
 def opening(request, table_id):
     require_role(request.user, MaVaiTro.PHUC_VU)
-    get_object_or_404(Ban, pk=table_id, dang_su_dung=True)
+    get_object_or_404(Ban.in_service(), pk=table_id)
     form = Opening(request.POST)
     if form.is_valid():
         try:
@@ -197,9 +201,11 @@ def menu(request, order_id):
     key = request.POST.get("line") if request.method == "POST" else request.GET.get("line")
     change = change_context(context, ordered, dishes, key, change_error, change_values)
     context.update(change=change, notice=request.session.pop("mh21_result", ""))
+    # Lượt bị từ chối vẫn được lưu để trả lại kết quả khi gửi lại cùng mã.
+    batch_count = sum(bool(json.loads(batch.ket_qua).get("lines")) for batch in context["batches"])
     context.update(order=order, dishes=dishes, categories=list(categories.items()), ordered=ordered,
                    ordered_total=vnd(total), ordered_count=sum(1 for line in ordered if line.amount),
-                   batch_count=len(context["batches"]), bill_lock=bill_lock)
+                   batch_count=batch_count, bill_lock=bill_lock)
     return render(request, "menu.html", context)
 
 

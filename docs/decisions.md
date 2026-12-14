@@ -74,3 +74,13 @@ Theo BR09/14, UC19/25/28 và FR20, quyền thu phụ thuộc tài khoản đang 
 ## 13/12/2026 · Khánh (TV5) chốt C01 cho FIX-02
 
 Theo UC06 4b (trang 56), UC19 7c (trang 69), FR17 và BR14, chỉ duyệt miễn phí trên order còn mở. Khi quản lý duyệt Bỏ về, tự khép các yêu cầu miễn phí đang chờ của order, ghi lý do và nhật ký BR14 trong cùng giao dịch. Khoản miễn chưa duyệt không trừ vào thất thu. Nếu miễn phí đã được duyệt trước, phải kiểm lại món và khoản còn phải thu. Giữ nguyên D1–D6.
+
+## 14/12/2026 · Khánh (TV5) chốt phạm vi FIX-05
+
+- **B08 · UC27 tr.80, BR01/02/05/14.** Lưu cờ khu độc lập với cờ từng bàn. Từ chối ngừng cả khu nếu có bàn bận, đang dọn, thuộc nhóm gộp, đã đặt hoặc có phiếu còn chờ, hẹn tương lai. Mở khu giữ nguyên các bàn đã ngừng riêng. Quy tắc ngừng riêng một bàn ngày 11/12 vẫn áp dụng.
+- **B09 · FR19 tr.35, UC29 tr.81.** Lấy số phần đã hủy chia cho tổng số phần gọi trong kỳ, cả hai cùng lọc theo giờ gọi. Hủy muộn làm thay đổi tỷ lệ của kỳ gọi. Lý do hủy vẫn theo ngày ghi nhận hủy. Tách thanh toán kết hợp theo tiền mặt thực thu và chuyển khoản. Đếm hóa đơn hủy theo ngày duyệt. Giữ D4.
+- **B10 · FR21 tr.36, UC19 5c, TC10-3.** Chấp nhận XML minh họa cho demo sau khi đối chiếu dữ liệu hóa đơn đã thu. Không phát hành hay gửi email thật.
+- **C09 · UC25 tr.74–75, BR09/14.** Giữ thu ngân lập đề nghị, quản lý quyết định theo MH30/MH33. Không mở chức năng lập cho quản lý dù bước 1 UC25 có nêu. Để duy trì phân vai sau đổi chức vụ, bản triển khai so mã nhân viên và chặn người lập tự duyệt hoặc tự từ chối.
+- **D04 · UC01, UC28, TC-NFR07.** Khi quản lý mở khóa, phiên cũ chưa hết hạn tiếp tục dùng được. Không gia hạn vì mở khóa, không khôi phục phiên đã hết hạn. Khóa tạm do đăng nhập sai chỉ chặn đăng nhập mới. Giữ mốc nhàn 30 phút và cách kiểm hoạt động của FIX-04.
+
+Đây là lựa chọn cho demo. [Kết quả kiểm tra kỹ thuật](ultrareview/fixes/FIX-05.md) không thay cho nghiệm thu thiết bị hoặc xác nhận của TV1–TV4.

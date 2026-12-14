@@ -2,15 +2,25 @@
 {% block page_title %}Bàn và khu vực{% endblock %}
 {% block bar_actions %}
   {% if current %}<a class="btn btn-outline-dark" href="?area={{ current.pk }}&amp;edit=area#area-form">Sửa khu vực</a>{% endif %}
-  <a class="btn btn-dark" href="?{% if current %}area={{ current.pk }}&amp;{% endif %}edit=new#table-form"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Thêm bàn</a>
+  {% if current.dang_su_dung %}<a class="btn btn-dark" href="?area={{ current.pk }}&amp;edit=new#table-form"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Thêm bàn</a>{% endif %}
 {% endblock %}
 {% block admin %}
 <section class="panel mh04-map" aria-labelledby="zt">
   <div class="mh04-head">
     <nav class="seg" aria-label="Khu vực">
-      {% for a in areas %}<a class="seg-item" href="?area={{ a.pk }}"{% if a == current %} aria-current="page"{% endif %}>{{ a.ten_khu_vuc }}</a>{% endfor %}
+      {% for a in areas %}<a class="seg-item" href="?area={{ a.pk }}"{% if a == current %} aria-current="page"{% endif %}>{{ a.ten_khu_vuc }}{% if not a.dang_su_dung %} · Đã ngừng{% endif %}</a>{% endfor %}
     </nav>
-    {% if current %}<h2 id="zt">{% if current.mo_ta %}{{ current.mo_ta }} · {% endif %}{{ active_count }} bàn · {{ seats }} chỗ</h2>{% else %}<h2 id="zt">Chưa có khu vực</h2>{% endif %}
+    {% if current %}
+      <h2 id="zt">{% if current.mo_ta %}{{ current.mo_ta }} · {% endif %}{% if current.dang_su_dung %}{{ active_count }} bàn · {{ seats }} chỗ{% else %}Đã ngừng sử dụng{% endif %}</h2>
+      <form method="post">
+        {% csrf_token %}<input type="hidden" name="area" value="{{ current.pk }}">
+        {% if current.dang_su_dung %}
+          <button class="btn btn-outline-dark" name="action" value="area-off" data-confirm="Ngừng sử dụng khu vực {{ current.ten_khu_vuc }}? Tất cả bàn trong khu sẽ ẩn khỏi sơ đồ phục vụ và danh sách đặt, chuyển, gộp bàn.">Ngừng sử dụng khu vực</button>
+        {% else %}
+          <button class="btn btn-outline-dark" name="action" value="area-on">Dùng lại khu vực</button>
+        {% endif %}
+      </form>
+    {% else %}<h2 id="zt">Chưa có khu vực</h2>{% endif %}
   </div>
   {% if area_form %}
     <form method="post" class="mh04-area" id="area-form" novalidate>
@@ -28,7 +38,9 @@
       </div>
     </form>
   {% endif %}
-  {% if tables %}
+  {% if current and not current.dang_su_dung %}
+    <p class="empty">Đã ẩn {{ tables|length }} bàn khỏi sơ đồ phục vụ và danh sách đặt bàn.</p>
+  {% elif tables %}
     <div class="mh04-grid" style="--cols:{{ columns }};--rows:{{ rows }}" data-grid data-area="{{ current.pk }}">
       {% for x, y in slots %}<div class="mh04-slot" style="grid-column:{{ x }};grid-row:{{ y }}" data-x="{{ x }}" data-y="{{ y }}" aria-hidden="true"></div>{% endfor %}
       {% for t in tables %}
@@ -54,7 +66,10 @@
 </section>
 
 <aside class="panel mh04-side" aria-labelledby="bt">
-  {% if table_form %}
+  {% if current and not current.dang_su_dung %}
+    <h2 id="bt" class="mh04-title">{{ current.ten_khu_vuc }}</h2>
+    <p class="hint">Dùng lại khu vực để quản lý các bàn. Những bàn đã ngừng sử dụng riêng vẫn được ẩn.</p>
+  {% elif table_form %}
     <form method="post" class="adm-form" id="table-form" novalidate>
       {% csrf_token %}
       <input type="hidden" name="action" value="table-save">

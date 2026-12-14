@@ -1,3 +1,4 @@
+{% if request.GET.fragment %}{% include "floor_areas.html" %}{% endif %}
 <div class="floor-root" data-ready-tables="{{ ready_tables }}">
 <div class="filters" role="group" aria-label="Lọc theo trạng thái">
   <button type="button" class="fil" data-filter="READY" aria-pressed="false"><span class="sw st-READY" aria-hidden="true"></span>Có món chờ giao <strong>{{ ready_tables }}</strong></button>

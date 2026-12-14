@@ -149,7 +149,7 @@ def ticket(request, key=None, action="save"):
         "cancel": (forms.Cancellation, f"Hủy phiếu · {obj.ten_khach}" if obj else "Hủy phiếu"),
         "arrive": (forms.Identity, f"Check-in · {obj.ten_khach}" if obj else "Check-in khách đặt"),
     }[action]
-    areas = list(KhuVuc.objects.order_by("pk").values_list("ten_khu_vuc", flat=True))
+    areas = list(KhuVuc.objects.filter(dang_su_dung=True).order_by("pk").values_list("ten_khu_vuc", flat=True))
     available = None
     if kind == forms.Ticket and search.is_valid():
         values = search.cleaned_data

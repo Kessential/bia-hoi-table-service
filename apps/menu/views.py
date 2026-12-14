@@ -53,6 +53,8 @@ def catalog(request):
                 saved = services.toggle_dish(actor, dish.pk)
                 request.session["admin_notice"] = (f"Đã mở bán lại {saved.ten_mon}." if saved.dang_ban
                                                    else f"Đã ngừng bán {saved.ten_mon}. Phục vụ không gọi thêm được món này.")
+                if saved.dang_ban and not saved.ma_danh_muc.dang_ban:
+                    request.session["admin_notice"] += " Danh mục vẫn đang ẩn nên phục vụ chưa gọi được món này."
                 return redirect(_back(cat=saved.ma_danh_muc_id, dish=saved.pk))
             elif action == "dish-delete" and dish:
                 name = services.delete_dish(actor, dish.pk)
@@ -66,6 +68,13 @@ def catalog(request):
                     request.session["admin_notice"] = f"Đã lưu danh mục {saved.ten_danh_muc}."
                     return redirect(_back(cat=saved.pk))
                 status = 400
+            elif action in ("cat-hide", "cat-show") and category:
+                saved = services.set_category_visible(actor, category.pk, action == "cat-show")
+                request.session["admin_notice"] = (
+                    f"Đã hiện danh mục {saved.ten_danh_muc}. Món ngừng bán riêng vẫn giữ nguyên."
+                    if saved.dang_ban else f"Đã ẩn danh mục {saved.ten_danh_muc}. Món đã gọi vẫn được phục vụ."
+                )
+                return redirect(_back(cat=saved.pk))
             elif action in ("cat-up", "cat-down") and category:
                 services.move_category(actor, category.pk, -1 if action == "cat-up" else 1)
                 return redirect(_back(cat=category.pk))

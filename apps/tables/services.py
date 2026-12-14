@@ -8,8 +8,8 @@ from apps.accounts.services import record_event, require_role
 from apps.approvals.models import YeuCauDuyet
 from apps.orders.events import notify
 from apps.orders.models import ChiTietOrder, Order
-from apps.reservations.services import pending_reservations, reconcile
-from .models import Ban, LuotDoiBan
+from apps.reservations.services import pending_for_tables, pending_reservations, reconcile
+from .models import Ban, KhuVuc, LuotDoiBan
 
 
 @transaction.atomic
@@ -33,7 +33,7 @@ def change_tables(actor, action, source, order_id, selections, token=None):
             return
     heads = set(Ban.objects.filter(ma_ban_chinh_id__in=keys)
                 .values_list("ma_ban_chinh_id", flat=True))
-    if any(not tables[key].dang_su_dung for key in keys if key in tables):
+    if Ban.in_service().filter(pk__in=keys).count() != len(tables):
         raise ValidationError("Có bàn đã ngừng sử dụng. Kiểm tra lại sơ đồ.")
     main = orders.get(source)
     if not main or main.pk != order_id or tables[source].trang_thai != "CO_KHACH":
@@ -159,6 +159,8 @@ def set_active(actor, key, active):
     actor = require_role(actor, "QUAN_LY")
     # Cùng khóa dòng bàn với mở bàn, đặt bàn và chuyển/gộp nên điều kiện không đổi tới khi commit.
     table = Ban.objects.select_for_update().get(pk=key)
+    if not table.ma_khu_vuc.dang_su_dung:
+        raise ValidationError("Cần dùng lại khu vực trước khi thay đổi bàn.")
     if not active:
         reason = deactivate_block(table)
         if reason:
@@ -172,8 +174,16 @@ def set_active(actor, key, active):
 
 
 def _lock_area(area_id, extra=()):
+    # Cùng thứ tự với ngừng khu. Khi chuyển bàn, khóa cả khu nguồn và đích.
+    sources = dict(Ban.objects.filter(pk__in=extra).values_list("pk", "ma_khu_vuc_id"))
+    areas = KhuVuc.objects.select_for_update(no_key=True).filter(pk__in={area_id, *sources.values()})
+    if any(not area.dang_su_dung for area in areas.order_by("pk")):
+        raise ValidationError("Cần dùng lại khu vực trước khi thay đổi bàn.")
     keys = set(Ban.objects.filter(ma_khu_vuc_id=area_id).values_list("pk", flat=True)) | set(extra)
-    return {t.pk: t for t in Ban.objects.select_for_update().filter(pk__in=keys).order_by("pk")}
+    locked = {t.pk: t for t in Ban.objects.select_for_update().filter(pk__in=keys).order_by("pk")}
+    if any(locked[key].ma_khu_vuc_id != source for key, source in sources.items()):
+        raise ValidationError("Bàn vừa đổi khu vực. Tải lại trang.")
+    return locked
 
 
 def _settle(locked, area_id, moving):
@@ -266,6 +276,37 @@ def save_area(actor, form):
     actor = require_role(actor, "QUAN_LY")
     area = form.instance
     created = area.pk is None
-    area.save()
+    area.save(update_fields=None if created else ["ten_khu_vuc", "mo_ta"])
     record_event(actor, "THEM_KHU_VUC" if created else "SUA_KHU_VUC", "khu_vuc", area.pk)
+    return area
+
+
+@transaction.atomic
+def set_area_active(actor, area_id, active):
+    actor = require_role(actor, "QUAN_LY")
+    area = KhuVuc.objects.select_for_update(no_key=True).get(pk=area_id)
+    if area.dang_su_dung == active:
+        return area
+    # Các luồng phục vụ và giữ chỗ đọc lại cờ khu sau khi khóa bàn.
+    tables = list(Ban.objects.select_for_update().filter(ma_khu_vuc=area).order_by("pk"))
+    if not active:
+        for table in tables:
+            if table.trang_thai != "TRONG":
+                raise ValidationError(f"Bàn {table.pk} đang ở trạng thái {table.get_trang_thai_display()}. "
+                                      "Chỉ ngừng khu vực khi tất cả bàn đều trống.")
+        keys = [table.pk for table in tables]
+        head = Ban.objects.filter(ma_ban_chinh_id__in=keys).values_list("ma_ban_chinh_id", flat=True).first()
+        if head:
+            raise ValidationError(f"Bàn {head} là bàn chính của nhóm gộp.")
+        occupied = Order.objects.filter(ma_ban_id__in=keys, trang_thai="DANG_MO").first()
+        if occupied:
+            raise ValidationError(f"Bàn {occupied.ma_ban_id} còn order mở.")
+        ticket = pending_for_tables(keys, timezone.now()).order_by("ngay_gio_den", "pk").first()
+        if ticket:
+            raise ValidationError(f"Bàn {ticket.ma_ban_id} còn phiếu đặt {ticket.pk}. "
+                                  "Xử lý phiếu trước khi ngừng khu vực.")
+    area.dang_su_dung = active
+    area.save(update_fields=["dang_su_dung"])
+    record_event(actor, "DUNG_LAI_KHU" if active else "NGUNG_SU_DUNG_KHU", "khu_vuc", area.pk)
+    notify()
     return area

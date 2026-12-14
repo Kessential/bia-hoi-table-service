@@ -3,13 +3,14 @@ from decimal import ROUND_CEILING, Decimal
 
 from django import forms
 from django.contrib.auth.decorators import login_required
-from django.db.models import CharField, Count, Sum
+from django.db.models import CharField, Count, Q, Sum
 from django.db.models.functions import Cast, TruncDate
 from django.shortcuts import render
 from django.utils import timezone
 
 from apps.accounts.models import NhatKyKiemToan
 from apps.accounts.services import require_role
+from apps.approvals.models import YeuCauDuyet
 from apps.billing.models import ChiTietHoaDon, HoaDon
 from apps.orders.models import ChiTietOrder, Order
 from apps.reservations.models import PhieuDat
@@ -50,10 +51,33 @@ def revenue(request):
             .annotate(line_key=Cast("pk", CharField()))
             .filter(line_key__in=cancel_events.values("ma_doi_tuong"))
         )
+        # Hủy một phần tách dòng nhưng giữ giờ gọi gốc cho cả hai phần.
+        portions = ChiTietOrder.objects.filter(thoi_gian_goi__date__range=dates).aggregate(
+            ordered_qty=Sum("so_luong", default=0),
+            cancelled_qty=Sum("so_luong", filter=Q(trang_thai="DA_HUY"), default=0),
+        )
+        ordered = portions["ordered_qty"]
         total = reservations.count()
         absent = reservations.filter(trang_thai="KHONG_DEN").count()
+        # FR19: cộng hai khoản trên cùng tập hóa đơn, loại tiền thừa.
+        payments = bills.aggregate(
+            revenue=Sum("tong_tien", default=0),
+            cash=Sum("tien_mat", default=0),
+            transfer=Sum("chuyen_khoan", default=0),
+        )
+        voids = YeuCauDuyet.objects.filter(
+            loai="HUY_HOA_DON",
+            trang_thai="DA_DUYET",
+            thoi_gian_duyet__date__range=dates,
+        )
         ctx.update(
-            revenue=bills.aggregate(v=Sum("tong_tien"))["v"] or 0,
+            **payments,
+            **portions,
+            cancel_ratio=(
+                round(Decimal(100) * portions["cancelled_qty"] / ordered, 2)
+                if ordered else None
+            ),
+            void_count=voids.aggregate(n=Count("ma_hoa_don", distinct=True))["n"],
             loss=losses.aggregate(v=Sum("tien_that_thu"))["v"] or 0,
             lost_orders=losses,
             daily=bills.annotate(day=TruncDate("thoi_gian_tt"))

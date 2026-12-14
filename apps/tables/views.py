@@ -45,7 +45,7 @@ def change(request, table_id, action):
     # Sau lỗi, giữ các bàn vẫn hợp lệ trong lựa chọn cũ và bỏ chọn bàn vừa đổi trạng thái.
     picked = request.POST.getlist("table") if error else []
     options = {}
-    backdrop = list(Ban.objects.filter(dang_su_dung=True).select_related("ma_khu_vuc").order_by("ma_khu_vuc", "pk"))
+    backdrop = list(Ban.in_service().select_related("ma_khu_vuc").order_by("ma_khu_vuc", "pk"))
     choices = [candidate for candidate in backdrop if candidate.pk != table_id]
     for candidate in choices:
         order = orders.get(candidate.pk)
@@ -146,6 +146,13 @@ def layout(request):
                 request.session["admin_notice"] = (f"Đã dùng lại bàn {saved.pk}." if saved.dang_su_dung else
                                                    f"Đã ngừng sử dụng bàn {saved.pk}. Bàn không còn trên sơ đồ phục vụ và đặt bàn.")
                 return redirect(_admin_url(area=saved.ma_khu_vuc_id, table=saved.pk))
+            elif action in ("area-off", "area-on") and area:
+                saved = services.set_area_active(actor, area.pk, action == "area-on")
+                request.session["admin_notice"] = (
+                    f"Đã dùng lại khu vực {saved.ten_khu_vuc}. Bàn ngừng riêng vẫn được ẩn."
+                    if saved.dang_su_dung else f"Đã ngừng sử dụng khu vực {saved.ten_khu_vuc}."
+                )
+                return redirect(_admin_url(area=saved.pk))
             elif action == "area-save":
                 area_form = AreaForm(request.POST, instance=area or KhuVuc())
                 edit = "area" if area else "newarea"

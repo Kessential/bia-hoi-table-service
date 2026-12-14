@@ -1,10 +1,16 @@
 """UC26 Quản lý thực đơn (MH03): quyền, khóa xóa, đổi giá và thứ tự danh mục. BR11, BR14."""
 
+import json
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from decimal import Decimal
+from threading import Barrier
+from unittest.mock import patch
 from uuid import uuid4
 
-from django.test import TestCase
+from django.db import connections
+from django.test import TestCase, TransactionTestCase
+from django.urls import reverse
 
 from apps.accounts.models import NhanVien, NhatKyKiemToan
 from apps.accounts.tests import seed
@@ -13,6 +19,7 @@ from apps.orders.services import open_table, send_items
 from apps.reports.views import chart
 
 from .models import DanhMuc, MonAn
+from .services import set_category_visible
 
 URL = "/manage/menu/"
 
@@ -115,6 +122,91 @@ class MenuAdmin(TestCase):
         self.assertEqual(NhatKyKiemToan.objects.filter(ma_doi_tuong=str(dish.pk), loai_doi_tuong="mon_an")
                          .count(), 3)
 
+    def test_b07_uc26_hide_preserves_serving_and_individual_flags(self):
+        order = self.order_dish()
+        before_line = ChiTietOrder.objects.filter(ma_order=order).values().get()
+        category = self.dish.ma_danh_muc
+        others = MonAn.objects.filter(ma_danh_muc=category).exclude(pk=self.dish.pk)
+        self.assertTrue(others.exists())
+        others.update(dang_ban=False, het_mon=True)
+        flags = MonAn.objects.order_by("pk").values_list("pk", "dang_ban", "het_mon")
+        before = list(flags)
+        for _ in range(2):
+            page = self.client.post(URL, {"action": "cat-hide", "cat": category.pk}, follow=True)
+            self.assertContains(page, "Hiện danh mục")
+        events = NhatKyKiemToan.objects.filter(loai_doi_tuong="danh_muc", ma_doi_tuong=str(category.pk))
+        self.assertEqual(events.get(thao_tac="AN_DANH_MUC").nguoi_thuc_hien, self.manager)
+        self.client.force_login(self.waiter)
+        url = reverse("menu-order", kwargs={"order_id": order.pk})
+        self.assertNotIn(self.dish, self.client.get(url).context["dishes"])
+        result = send_items(self.waiter, order.pk, str(uuid4()), [(self.dish.pk, "", 1)])
+        self.assertEqual(result["lines"], [])
+        self.assertIn("ngừng bán", result["warnings"][0])
+        self.assertEqual(ChiTietOrder.objects.filter(ma_order=order).values().get(), before_line)
+        self.client.force_login(self.manager)
+        page = self.client.post(URL, {"action": "cat-show", "cat": category.pk}, follow=True)
+        self.assertContains(page, "Ẩn danh mục")
+        self.assertEqual(events.filter(thao_tac="HIEN_DANH_MUC").count(), 1)
+        self.assertEqual(list(flags.all()), before)
+        self.client.force_login(self.waiter)
+        available = self.client.get(url).context["dishes"]
+        self.assertIn(self.dish, available)
+        self.assertNotIn(others.first(), available)
+
+    def test_b07_uc26_resuming_a_dish_in_a_hidden_category(self):
+        category = self.dish.ma_danh_muc
+        set_category_visible(self.manager, category.pk, False)
+        page = self.client.get(URL, {"cat": category.pk, "edit": "new"})
+        self.assertContains(page, f"{category.ten_danh_muc} (đã ẩn)")
+        MonAn.objects.filter(pk=self.dish.pk).update(dang_ban=False)
+        page = self.client.post(URL, {"action": "dish-toggle", "dish": self.dish.pk}, follow=True)
+        self.assertContains(page, "Danh mục vẫn đang ẩn")
+        category.refresh_from_db()
+        self.assertFalse(category.dang_ban)
+
+    def test_b07_2_mh11_counts_only_batches_that_sent_dish_lines(self):
+        order = self.order_dish()
+        menu_url = reverse("menu-order", kwargs={"order_id": order.pk})
+        send_url = reverse("send-items", kwargs={"order_id": order.pk})
+        hidden_dish = {"dish": self.dish.pk, "note": "", "quantity": 1}
+        drink = MonAn.objects.get(ten_mon="Nước suối")
+        available_dish = {"dish": drink.pk, "note": "", "quantity": 1}
+        waiter = self.client_class()
+        waiter.force_login(self.waiter)
+        before = waiter.get(menu_url)
+        self.assertContains(before, "Đã gọi · 1 lượt")
+        self.assertIn(self.dish, before.context["dishes"])
+
+        response = self.client.post(URL, {"action": "cat-hide", "cat": self.dish.ma_danh_muc_id})
+        self.assertEqual(response.status_code, 302)
+        rejected = {"token": str(uuid4()), "items": json.dumps([hidden_dish])}
+        first = waiter.post(send_url, rejected)
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(first.json()["lines"], [])
+        self.assertIn("ngừng bán", first.json()["warnings"][0])
+        self.assertEqual(waiter.post(send_url, rejected).json(), first.json())
+        self.assertEqual(ChiTietOrder.objects.filter(ma_order=order).count(), 1)
+        self.assertContains(waiter.get(menu_url), "Đã gọi · 1 lượt")
+
+        mixed = waiter.post(send_url, {
+            "token": str(uuid4()), "items": json.dumps([hidden_dish, available_dish]),
+        })
+        self.assertEqual(mixed.status_code, 200)
+        self.assertEqual(ChiTietOrder.objects.get(pk=mixed.json()["lines"][0]).ma_mon, drink)
+        self.assertIn("ngừng bán", mixed.json()["warnings"][0])
+        self.assertEqual(ChiTietOrder.objects.filter(ma_order=order).count(), 2)
+        self.assertContains(waiter.get(menu_url), "Đã gọi · 2 lượt")
+
+    def test_b07_uc26_wrong_role_and_audit_rollback(self):
+        data = {"action": "cat-hide", "cat": self.dish.ma_danh_muc_id}
+        self.client.force_login(self.waiter)
+        self.assertEqual(self.client.post(URL, data).status_code, 403)
+        self.client.force_login(self.manager)
+        with patch("apps.menu.services.record_event", side_effect=RuntimeError):
+            with self.assertRaises(RuntimeError):
+                self.client.post(URL, data)
+        self.assertTrue(DanhMuc.objects.get(pk=data["cat"]).dang_ban)
+
     def test_uc26_category_add_and_reorder(self):
         self.client.post(URL, {"action": "cat-save", "ten_danh_muc": "Tráng miệng"})
         dessert = DanhMuc.objects.get(ten_danh_muc="Tráng miệng")
@@ -126,6 +218,26 @@ class MenuAdmin(TestCase):
         self.assertEqual(response.status_code, 409)
         response = self.client.post(URL, {"action": "cat-save", "cat": dessert.pk, "ten_danh_muc": "món ăn"})
         self.assertEqual(response.status_code, 400)
+
+
+class CategoryConcurrency(TransactionTestCase):
+    def test_b07_concurrent_hide_records_one_event(self):
+        seed()
+        actor = NhanVien.objects.get(ten_dang_nhap="quan_ly")
+        category = DanhMuc.objects.get(ten_danh_muc="Món ăn")
+        ready = Barrier(2, timeout=10)
+
+        def hide():
+            try:
+                ready.wait()
+                return set_category_visible(actor, category.pk, False).dang_ban
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = [pool.submit(hide) for _ in range(2)]
+            self.assertEqual([result.result() for result in results], [False, False])
+        self.assertEqual(NhatKyKiemToan.objects.filter(thao_tac="AN_DANH_MUC").count(), 1)
 
 
 class RevenueChart(TestCase):

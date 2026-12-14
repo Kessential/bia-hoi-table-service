@@ -41,6 +41,14 @@ Bản đã nạp D01–D07 cũng dùng lệnh trên để thêm D08–D22. Phi�
 | Thu ngân | D02 sẵn sàng thu. Yêu cầu giảm giá của D11 đã duyệt, D12 bị từ chối, D13 chờ duyệt. Lịch sử có D04 thu kết hợp, D14 tiền mặt và D15 chuyển khoản. |
 | Quản lý | Mở **Duyệt món** để xem đề nghị hủy, miễn phí và các quyết định trong ngày. Mở **Đối soát và chốt ca**, chọn **Biên bản đã chốt** để xem ca D04. |
 
+Trên dữ liệu giả, quản lý vào MH03, chọn danh mục rồi **Ẩn danh mục**. Thử gọi mới từ trang đã mở, sau đó **Hiện danh mục**. Món đã gọi vẫn được phục vụ, món ngừng bán riêng vẫn ngừng bán. Trên MH06, tổng tiền mặt và chuyển khoản bằng doanh thu hóa đơn còn hiệu lực. Số hóa đơn duyệt hủy tính theo ngày duyệt. Tỷ lệ hủy món tính theo số phần đã hủy trên tổng số phần gọi trong kỳ, cùng theo ngày gọi. Bảng lý do lại theo ngày hủy.
+
+Ở MH04, chọn khu **Sân** khi mọi bàn đều trống và không còn phiếu cần chỗ. Chọn **Ngừng sử dụng khu vực** rồi xác nhận. MH10 tự cập nhật. Chọn **Dùng lại khu vực** để khôi phục các bàn đang dùng. Bàn đã ngừng riêng vẫn ẩn. Nếu còn bàn đang dọn, cần báo dọn xong trước. Khi nâng cấp từ bản cũ, chạy `podman compose exec -T web python manage.py migrate` trên môi trường đích trước khi dùng bản mới để thêm cờ khu. Các khu hiện có mặc định bật.
+
+Thu ngân lập đề nghị hủy hóa đơn. Quản lý khác người lập quyết định trên MH33. Khóa quản trị chặn truy cập trong lúc khóa. Sau mở khóa, phiên chưa hết hạn vẫn dùng được.
+
+Ở MH30, mở D02 và chọn **Chọn hoặc nhập mã**. Có thể chọn chương trình KM10 cho nhóm từ 4 khách hoặc nhập voucher thủ công. Mỗi lần chỉ dùng một cách giảm giá. Khi thử xong, chọn **Bỏ mức giảm** nếu muốn trả tạm tính về giá ban đầu.
+
 Để thử **Tính đối soát** cho các giao dịch mới, chọn **Demo Thu ngân**, nhập khoảng giờ bao gồm thời điểm thu D14 và D15 trong lịch sử hóa đơn. Mỗi hóa đơn là 124.740 đ. Nếu khoảng giờ chỉ có hai giao dịch này, nhập quỹ đầu ca 0 đ và thực đếm 124.740 đ sẽ cho két khớp, chuyển khoản 124.740 đ. Chọn **Tính đối soát** để xem trước và giữ ca mở cho thành viên tiếp theo.
 
 ## Tài khoản và màn hình
@@ -66,7 +74,7 @@ Bản đã nạp D01–D07 cũng dùng lệnh trên để thêm D08–D22. Phi�
 7. **Diễn nhánh ngoại lệ trên order riêng.** Với bàn mở nhầm chưa gọi món, phục vụ nhập lý do đóng order rỗng, quản lý duyệt đóng không thu. Với một hóa đơn thử khác đã thu, thu ngân nhập lý do và chọn **Đề nghị hủy hóa đơn**. Sau khi quản lý xác nhận hủy trên MH33, thu ngân mở hóa đơn **Đã hủy** trong lịch sử rồi chọn **Mở chứng từ thay thế**. Lần đầu, hệ thống tạo bản tạm tính. Các lần sau mở lại cùng chứng từ. Đối chiếu số hóa đơn gốc và trạng thái Tạm tính của chứng từ mới.
 8. **Đối soát và chốt ca.** Quản lý kiểm tra doanh thu theo kỳ. Trên MH34 chọn thu ngân, nhập thời gian bắt đầu và thời gian kết thúc sau giao dịch cuối (kể cả lần duyệt hủy). Nhập quỹ đầu ca, tiền mặt thực đếm rồi **Tính đối soát**. Kiểm tra tổng tiền mặt, chuyển khoản, hóa đơn hủy và chênh lệch. Quản lý xác nhận chốt ca, mở biên bản đã khóa để in.
 
-VietQR mặc định dùng tài khoản demo và thu ngân xác nhận thủ công. XML là chứng từ minh họa. Xem [biên bản nghiệm thu](docs/p7/nghiem-thu.md) về phạm vi kiểm tra thiết bị, [ma trận truy vết](docs/traceability.md) về ca kiểm thử và [PLAN.md](PLAN.md) về tiến độ.
+VietQR mặc định dùng tài khoản demo và thu ngân xác nhận thủ công. XML là chứng từ minh họa, không phát hành hoặc gửi email. Hộp thoại in không xác nhận máy đã in thành công. Nếu chưa có bản in, kiểm tra giấy và kết nối, mở lại hóa đơn đã thu và chọn **In lại bản sao**. Không thu lại tiền. Xem [biên bản nghiệm thu](docs/p7/nghiem-thu.md) về phạm vi kiểm tra thiết bị, [ma trận truy vết](docs/traceability.md) về ca kiểm thử và [PLAN.md](PLAN.md) về tiến độ.
 
 ## Kiểm tra, dừng và chạy lại
 

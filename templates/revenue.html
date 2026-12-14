@@ -42,6 +42,11 @@
         <h2 id="ch">Doanh thu theo ngày</h2>
         {% if chart %}<span class="hint">Triệu đồng</span>{% endif %}
       </div>
+      <div class="mh06-payments">
+        <span>Tiền mặt <strong>{{ cash|vnd }} đ</strong></span>
+        <span>Chuyển khoản <strong>{{ transfer|vnd }} đ</strong></span>
+        <span>Hóa đơn duyệt hủy trong kỳ <strong>{{ void_count }}</strong></span>
+      </div>
       {% if chart %}
         <div class="plot{% if chart.dense %} dense{% endif %}" role="img" aria-label="Doanh thu theo ngày: {{ chart.summary }}">
           {% for t in chart.ticks %}<div class="gl{% if forloop.last %} base{% endif %}" style="top:{{ t.pos|stringformat:'.3f' }}%"><span>{{ t.label }}</span></div>{% endfor %}
@@ -76,7 +81,15 @@
         {% endif %}
       </section>
       <section class="panel mh06-list" aria-labelledby="cx">
-        <h2 id="cx">Món hủy theo lý do</h2>
+        <h2 id="cx">Tỷ lệ hủy món</h2>
+        {% if ordered_qty %}
+          <div class="mh06-v">{{ cancel_ratio|floatformat:"-2" }}%</div>
+          <p class="hint">Đã hủy {{ cancelled_qty }}/{{ ordered_qty }} phần gọi trong kỳ</p>
+        {% else %}
+          <p class="empty">Chưa có món gọi trong kỳ.</p>
+        {% endif %}
+        <h2>Món hủy theo lý do</h2>
+        <span class="hint">Tính theo ngày hủy</span>
         {% if reasons %}
           <table class="mh06-table">
             <thead><tr><th scope="col">Lý do</th><th scope="col" class="num">Số lượng</th></tr></thead>

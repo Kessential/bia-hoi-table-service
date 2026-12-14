@@ -40,11 +40,11 @@ class Availability(Schedule):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["khu_vuc"].choices = [("", "Tất cả")] + list(
-            KhuVuc.objects.order_by("pk").values_list("pk", "ten_khu_vuc"))
+            KhuVuc.objects.filter(dang_su_dung=True).order_by("pk").values_list("pk", "ten_khu_vuc"))
 
 
 class Ticket(Schedule):
-    ma_ban = TableChoice(label="Bàn", queryset=Ban.objects.filter(dang_su_dung=True).select_related("ma_khu_vuc").order_by("pk"))
+    ma_ban = TableChoice(label="Bàn", queryset=Ban.in_service().select_related("ma_khu_vuc").order_by("pk"))
     ten_khach = forms.CharField(label="Họ tên khách", max_length=100)
     so_dien_thoai = forms.RegexField(label="Số điện thoại", regex=r"^\+?[0-9]{9,14}$", max_length=15)
     khu_vuc_mong_muon = forms.CharField(label="Khu vực mong muốn", max_length=100, required=False)

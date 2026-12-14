@@ -145,7 +145,7 @@ def manager_context(history):
 def filter_tables():
     """Bàn cho bộ lọc: bỏ bàn ngừng sử dụng (UC27) trừ khi bàn đó còn món chờ hoặc đang làm."""
     busy = ChiTietOrder.objects.filter(trang_thai__in=["CHO", "DANG_LAM"]).values("ma_order__ma_ban_id")
-    return Ban.objects.filter(Q(dang_su_dung=True) | Q(pk__in=busy)).order_by("pk")
+    return Ban.objects.filter(Q(dang_su_dung=True, ma_khu_vuc__dang_su_dung=True) | Q(pk__in=busy)).order_by("pk")
 
 
 def delivery_wait(completed, now):
@@ -184,7 +184,7 @@ def board(request, role, order_id=None):
     actor = require_role(request.user, role)
     ctx = board_context(actor, order_id, request.GET)
     if not request.GET.get("fragment"):
-        ctx.update(tables=filter_tables(), areas=KhuVuc.objects.order_by("pk"))
+        ctx.update(tables=filter_tables(), areas=KhuVuc.objects.filter(dang_su_dung=True).order_by("pk"))
     return render(request, "board_rows.html" if request.GET.get("fragment") else "board.html", ctx)
 
 

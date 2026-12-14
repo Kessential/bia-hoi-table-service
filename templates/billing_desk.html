@@ -65,7 +65,7 @@
       <p>{{ r.get_trang_thai_display }}{% if r.nguoi_duyet %} · {{ r.nguoi_duyet.ho_ten }}{% endif %}</p>
       {% if actor.ma_vai_tro_id == "THU_NGAN" and r.ma_hoa_don_id %}<a href="{% url 'bill' r.ma_hoa_don_id %}">Mở hóa đơn</a>{% endif %}
       {% if r.trang_thai == 'CHO_DUYET' %}
-        {% if actor.ma_vai_tro_id == "QUAN_LY" %}<a href="{% url 'billing' %}?review={{ r.pk }}">Mở yêu cầu để duyệt</a>{% endif %}
+        {% if actor.ma_vai_tro_id == "QUAN_LY" %}<a href="{% url 'billing' %}?review={{ r.pk }}">{% if r.own_void %}Xem yêu cầu{% else %}Mở yêu cầu để duyệt{% endif %}</a>{% endif %}
         {% if r.loai == "GIAM_GIA" and actor.pk == r.nguoi_yeu_cau_id %}
         <form method="post" action="{% url 'billing-decision' r.pk 'withdraw' %}" class="form-row mh30-decide">{% csrf_token %}
           <label class="wide">Lý do rút<input required name="reason" maxlength="255" autocomplete="off"></label>
@@ -181,7 +181,7 @@
       <span id="mh33-meta">{% if review %}{{ review|length }} yêu cầu đang chờ · cũ nhất trước{% else %}Không có yêu cầu đang chờ{% endif %}</span>
     </div>
     {% for r in review %}
-    <form method="post" class="mh33-rq" aria-labelledby="rq-{{ r.pk }}" data-mh33="{{ r.loai }}">{% csrf_token %}
+    <form method="post" class="mh33-rq" aria-labelledby="rq-{{ r.pk }}"{% if not r.own_void %} data-mh33="{{ r.loai }}"{% endif %}>{% csrf_token %}
       <div class="mh33-rq-head">
         <span class="chip chip-sm mh33-kind mh33-{{ r.loai }}">{{ r.get_loai_display }}</span>
         <h3 id="rq-{{ r.pk }}">{{ r.ma_order.ma_ban_id }} · {% if r.ma_hoa_don_id %}HĐ #{{ r.ma_hoa_don_id }}{% else %}Order #{{ r.ma_order_id }}{% endif %}</h3>
@@ -214,7 +214,10 @@
       {% if r.over %}<p class="note note-warn mh33-warn"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9L2.5 17.5A2 2 0 0 0 4.2 20.5h15.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span>Mức giảm vượt 10% tiền món nên cần quản lý duyệt.</span></p>{% endif %}
       </section>
       <section><h4>Quyết định</h4>
-      <p class="mh33-text"><span>Lý do của {{ r.nguoi_yeu_cau.ma_vai_tro.ten_vai_tro|lower }}:</span> {{ r.ly_do }}</p>
+      <p class="mh33-text"><span>Lý do của {% if r.loai == "HUY_HOA_DON" %}người đề nghị{% else %}{{ r.nguoi_yeu_cau.ma_vai_tro.ten_vai_tro|lower }}{% endif %}:</span> {{ r.ly_do }}</p>
+      {% if r.own_void %}
+      <p class="note note-warn mh33-warn">Bạn đã lập đề nghị hủy hóa đơn. Cần quản lý khác xử lý đề nghị này.</p>
+      {% else %}
       {% if r.loai == "GIAM_GIA" %}
       <fieldset class="mh33-source">
         <legend>Lý do quyết định</legend>
@@ -227,12 +230,15 @@
       {% endif %}
       <p class="field-error" id="rq-{{ r.pk }}-err" role="alert" hidden><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5M12 16h.01M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"/></svg><span data-error-text></span></p>
       {% if r.loai == "HUY_HOA_DON" %}<p class="mh33-hint">Sau khi duyệt hủy, thu ngân mở hóa đơn đã hủy của bàn {{ r.ma_order.ma_ban_id }} trong lịch sử và chọn “Mở chứng từ thay thế”. Lần đầu, hệ thống tạo bản tạm tính. Các lần sau mở lại cùng chứng từ.</p>{% endif %}
+      {% endif %}
       </section>
       </div>
+      {% if not r.own_void %}
       <div class="mh33-actions">
         <button class="btn btn-outline-dark" formaction="{% url 'billing-decision' r.pk 'deny' %}" data-deny>Từ chối</button>
         <button class="btn {% if r.loai == 'HUY_HOA_DON' %}btn-danger mh33-danger{% else %}btn-dark{% endif %}" formaction="{% url 'billing-decision' r.pk 'approve' %}" data-approve>{% if r.loai == "GIAM_GIA" %}Duyệt giảm giá{% elif r.loai == "HUY_HOA_DON" %}Xác nhận hủy hóa đơn{% elif r.loai == "BO_VE" %}Duyệt ghi nhận bỏ về{% else %}Duyệt đóng không thu{% endif %}</button>
       </div>
+      {% endif %}
     </form>
     {% empty %}
     <p class="mh33-empty">Yêu cầu giảm giá vượt 10%, hủy hóa đơn đã thu, khách bỏ về hoặc đóng không thu sẽ hiện ở đây.</p>

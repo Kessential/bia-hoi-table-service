@@ -193,3 +193,17 @@ Khánh chốt [ba quy tắc demo](decisions.md). Codex tái hiện đủ bốn c
 | BR06/14, UC08/10, MH42, mở rộng TC06 | [test_tc06_pending_close_blocks_entire_merge](../apps/tables/tests.py) kiểm yêu cầu ở bàn chính và bàn phụ cuối danh sách. HTTP 409 giữ nguyên cả nhóm, sau từ chối có thể gộp. Chrome hiện lý do khi gửi biểu mẫu mở từ trước. |
 | BR04/13, UC06/19, MH30, mở rộng TC13 | [test_uc19_pending_free_blocks_payment_until_denied và test_uc19_approved_free_requires_repricing](../apps/billing/tests.py) kiểm từ chối rồi thu, duyệt rồi lập lại tạm tính. Chrome hiển thị yêu cầu và khóa nút dù tiền khách đưa đã đủ. |
 | BR09/14, FR20, MH34, mở rộng TC09-5 | [test_tc09_5_shift_difference_requires_note_only_on_confirmation](../apps/billing/tests.py) kiểm thừa và thiếu 20.000 đồng, xem trước, từ chối ghi chú trắng, nhật ký và chốt lặp. Chrome chốt được sau khi bổ sung giải trình. |
+
+## FIX-05 · 14/12/2026
+
+[Đối chiếu tám mã, bằng chứng và giới hạn](ultrareview/fixes/FIX-05.md). Các ca mở rộng chạy trên PostgreSQL với dữ liệu giả.
+
+| Căn cứ | Màn hình và code | Test và kết quả |
+|---|---|---|
+| FR18, UC26, BR11/14 | MH03, MH11 · menu.services.set_category_visible, orders.services.send_items | [test_b07_*](../apps/menu/tests.py) đạt, giữ món cũ và cờ riêng, kiểm quyền, rollback và tranh chấp |
+| FR18, UC27, BR01/02/05/14 | MH04/10 · tables.services.set_area_active, Ban.in_service | [AreaAdmin và AreaRace](../apps/tables/test_fix05.py) đạt 7/7, kiểm quyền, gửi lặp, rollback, tranh chấp, cập nhật sơ đồ, giữ cờ bàn |
+| FR19, UC29, TC09-4/5 | MH06 · reports.views.revenue | [RevenueTests](../apps/reports/test_fix05.py) đạt cho tiền kết hợp và ngày hủy. Hủy một phần tính theo số phần và ngày gọi, kỳ trống không chia cho 0 |
+| FR15, UC22/24, BR08/14, TC08 | MH30 · billing.services.available_programs, discount, promotion_value, decide, pay | [test_c08_*](../apps/billing/tests.py) đạt kể cả hai hóa đơn tranh lượt cuối |
+| FR21, UC19 5c, UC23, TC10-3, TC-NFR02 | MH30/32 · billing.views.invoice_xml, receipt | [test_b10_*, test_c10_*](../apps/billing/tests.py) đạt cho XML demo và in lại. Đã chấp nhận XML cho demo, chưa nghiệm thu K80 hay phát hành thật |
+| FR17, UC25, BR09/14, TC09-3/4 | MH30/33 · billing.services.request_void, decide | [test_c09_*](../apps/billing/tests.py) đạt cho thu ngân lập, quản lý quyết định, lỗi nhật ký và lặp. Cấm tự quyết định sau khi đổi vai trò |
+| UC01/28, TC-NFR07 | MH05 · accounts.services.set_locked, socket_actor | [AccountSessions](../apps/accounts/test_fix05.py) đạt khi khóa và rollback. Mở khóa giữ phiên còn hạn, phiên đã hết hạn bị từ chối |

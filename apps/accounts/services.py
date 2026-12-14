@@ -151,7 +151,7 @@ def set_locked(actor, key, locked):
             user.so_lan_sai, user.khoa_den = 0, None
             fields += ["so_lan_sai", "khoa_den"]
         user.save(update_fields=fields)
-        # Phiên cũ hết hiệu lực vì Backend.get_user chỉ nhận tài khoản HOAT_DONG.
+        # UC28: get_user từ chối trong lúc khóa. Mở lại giữ nguyên hạn của từng phiên.
         record_event(actor, "KHOA_TAI_KHOAN" if locked else "MO_KHOA_TAI_KHOAN", "nhan_vien", key)
     return user
 
