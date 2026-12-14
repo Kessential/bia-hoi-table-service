@@ -1,5 +1,7 @@
 # Ultra Review toàn bộ hệ thống phục vụ bàn
 
+**14/12/2026 · Kết quả sau FIX-01–06 trên main 3d7dec4.** Xem [Final Verification](verification-report.md), [31 mã](verification-matrix.md), [điều kiện bảo vệ](demo-readiness.md), [checklist của Khánh](manual-acceptance.md) và [bằng chứng](evidence/final/). Hai S1 ban đầu đã xác minh sửa. Các mục A–G bên dưới giữ nguyên kết quả trước sửa.
+
 **Ngày 12/12/2026 · [Giai đoạn A đã đạt](00-baseline.md).** Mốc đã kiểm tra là `main` tại `93e7bcf`. Mục tiêu là xác định độ khớp báo cáo, khả năng phục vụ đồng thời của năm vai trò và mức sẵn sàng bảo vệ.
 
 **Đã rà xong A–G, còn phát hiện mở.** Xem [UR01 đặc tả](UR01.md), [UR02 kiến trúc](UR02.md), [UR03 dữ liệu](UR03.md) và [danh sách phát hiện](findings.md). Đã rà [C, UR04](UR04.md). Đã rà [D, UR05–06](UR05.md). Đã rà E gồm [giao diện](UR07.md), [kiểm thử](UR08.md) và [hiệu năng, triển khai](UR09.md). Đã diễn tập kỹ thuật [F, UR10](UR10.md) ngày 13/12. Đã hoàn tất [G, báo cáo tổng kết](final-report.md) và [kế hoạch sửa](remediation-plan.md). Còn hai S1 mở, chưa đề xuất nghiệm thu.

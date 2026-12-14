@@ -1,0 +1,12 @@
+3d7dec4ad382fdbf94e0acb1ed0dc15bf40eac95
+Ran 8 tests in 10.468s
+
+OK
+apps.billing.test_fix01.PaymentRights.test_b04_historical_cashier
+apps.billing.test_fix01.PaymentRights.test_b04_no_empty_historical_shift_at_handover
+apps.billing.test_fix01.PaymentRights.test_b04_promoted_cashier_cannot_confirm_own_shift
+apps.billing.test_fix01.PaymentRights.test_b04_refund_after_role_change
+apps.billing.test_fix01.PaymentRights.test_d01_lock_first
+apps.billing.test_fix01.PaymentRights.test_d01_payment_before_lock
+apps.billing.test_fix01.PaymentRights.test_d01_payment_before_role
+apps.billing.test_fix01.PaymentRights.test_d01_role_first

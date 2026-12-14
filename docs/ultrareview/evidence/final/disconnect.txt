@@ -1,0 +1,20 @@
+PostgreSQL test_fvcut_2e1f3ada
+Đã chuẩn bị dữ liệu demo.
+UC17 + UC04 [(2926, None), (2925, 1)] order 1 DANG_MO 4
+EX03 False DANG_LAM ['TU_CHOI']
+EX03 True DA_HUY ['HUY', 'DUYET']
+EX02 CHO blocked 0
+EX02 DANG_LAM blocked 0
+EX02 XONG blocked 0
+EX06 False 0 39690
+EX06 True 5000 34290
+CHUYEN_BAN OperationalError
+rollback OK CHUYEN_BAN 0
+retry twice CHUYEN_BAN 1
+GOP_BAN OperationalError
+rollback OK GOP_BAN 0
+retry twice GOP_BAN 1
+THU_TIEN OperationalError
+rollback OK THU_TIEN 0
+retry twice THU_TIEN 1
+DA_THANH_TOAN 34290 20000 14290

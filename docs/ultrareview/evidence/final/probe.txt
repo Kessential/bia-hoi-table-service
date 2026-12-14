@@ -1,0 +1,11 @@
+PostgreSQL test_fva_2250e22f
+Đã chuẩn bị dữ liệu demo.
+receipt 200 True False
+invoice-xml 200 True False
+receipt 200 False True
+invoice-xml 200 False True
+Paid amount 56700 THU_TIEN 1
+Shift transactions [Decimal('567000000000'), Decimal('567000000000')]
+total 1134000000000 difference 0
+POST MH34 500 DataError sqlstate 22003
+Paid in shift 2 shift records 0 CHOT_CA 0

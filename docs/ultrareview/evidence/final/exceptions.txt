@@ -1,0 +1,10 @@
+PostgreSQL test_fvextra_c40359f8
+Đã chuẩn bị dữ liệu demo.
+UC17 + UC04 [(2749, 1), (2750, None)] order 1 DANG_MO 4
+EX03 False DANG_LAM ['TU_CHOI']
+EX03 True DA_HUY ['HUY', 'DUYET']
+EX02 CHO blocked 0
+EX02 DANG_LAM blocked 0
+EX02 XONG blocked 0
+EX06 False 0 39690
+EX06 True 5000 34290

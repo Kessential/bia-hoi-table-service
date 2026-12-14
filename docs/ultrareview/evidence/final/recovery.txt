@@ -1,0 +1,30 @@
+createdb+dump+restore ms: 429
+tables identical: 26
+including integrity ms: 735
+
+pg_verifybackup + PITR
+CREATE TABLE
+backup successfully verified
+INSERT 0 1
+ pg_create_restore_point
+-------------------------
+ 0/5000198
+(1 row)
+
+INSERT 0 1
+ pg_switch_wal
+---------------
+ 0/5000258
+(1 row)
+
+000000010000000000000003
+000000010000000000000004
+000000010000000000000005
+waiting for server to start....... done
+server started
+71
+f
+1|50220
+1|0
+11
+recovery ms including selects 3398

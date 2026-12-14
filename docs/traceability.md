@@ -207,3 +207,12 @@ Khánh chốt [ba quy tắc demo](decisions.md). Codex tái hiện đủ bốn c
 | FR21, UC19 5c, UC23, TC10-3, TC-NFR02 | MH30/32 · billing.views.invoice_xml, receipt | [test_b10_*, test_c10_*](../apps/billing/tests.py) đạt cho XML demo và in lại. Đã chấp nhận XML cho demo, chưa nghiệm thu K80 hay phát hành thật |
 | FR17, UC25, BR09/14, TC09-3/4 | MH30/33 · billing.services.request_void, decide | [test_c09_*](../apps/billing/tests.py) đạt cho thu ngân lập, quản lý quyết định, lỗi nhật ký và lặp. Cấm tự quyết định sau khi đổi vai trò |
 | UC01/28, TC-NFR07 | MH05 · accounts.services.set_locked, socket_actor | [AccountSessions](../apps/accounts/test_fix05.py) đạt khi khóa và rollback. Mở khóa giữ phiên còn hạn, phiên đã hết hạn bị từ chối |
+
+## Final Verification · 14/12/2026 · main 3d7dec4
+
+| Yêu cầu | Đối chiếu hiện tại | Bằng chứng |
+|---|---|---|
+| FR01–21, UC01–20 và UC22–29, BR01–14 | 9 app, 20 bảng nghiệp vụ, 196/196 test. Không thêm UC21 | [Ánh xạ FR → UC → BR → code và test](ultrareview/evidence/final/business.md), [suite](ultrareview/evidence/final/tests.txt) |
+| BR01–14, UR10, MH01/02/10/11/20/22/30–34/06 | Chrome năm vai trò, B05 thu 50.220 đ, chênh 0 đ | [Đối chiếu](ultrareview/verification-report.md#ur10), [DB](ultrareview/evidence/final/ur10.txt) |
+| FR16/17/20/21, UC19/23/25, TC09, TC14 | B04/D01 kiểm riêng 8/8, hoàn khác kỳ. Còn hai lỗi S2 đề xuất về chứng từ cũ và tổng chuyển khoản | [Giao dịch](ultrareview/evidence/final/transactions.md), [tồn đọng](ultrareview/findings.md#final-verification) |
+| TC-NFR01–09, FIX-01–06 | Đã đo UI, tải, mất mạng, rollback và khôi phục cục bộ. Chưa đủ căn cứ nghiệm thu mọi NFR | [Báo cáo](ultrareview/verification-report.md), [ma trận](ultrareview/verification-matrix.md) |

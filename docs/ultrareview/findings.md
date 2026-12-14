@@ -1,5 +1,7 @@
 # Phát hiện giai đoạn B–F · 12–13/12/2026
 
+Xem [trạng thái mới nhất](#final-verification) và [ma trận 31 mã](verification-matrix.md) trên 3d7dec4. Phần lịch sử dưới đây dùng phiên bản ghi tại từng mục.
+
 Mốc `93e7bcfaa1b953b3b3eb1b8cfd6b3703fc1117e9`. Mức độ đề xuất theo [kế hoạch](README.md). Tại mốc trước sửa, tất cả còn mở. Đường dẫn tính từ gốc repo. B01–B06 đã tái hiện ở tầng form, service hoặc truy vấn trên PostgreSQL riêng, có rollback. Chưa tái hiện qua trình duyệt. Không có bản sửa trong vòng này.
 
 **Tổng hợp ngày 13/12/2026.** Xem [phân loại sau kiểm chứng G](final-report.md) và [tiêu chí đóng từng mã](remediation-plan.md). Các mục bên dưới giữ mức và trạng thái tại thời điểm ghi nhận.
@@ -144,3 +146,16 @@ Viền nhập liệu và lịch sử tải toàn bộ là điểm cần khảo s
 ## Giai đoạn F · Kiểm chứng bổ sung tại MH30
 
 Ngày 13/12/2026, UC22/24. [Lượt hai](UR10.md) thử chủ động gửi tổng cũ sau duyệt giảm. Server chặn đúng cả hai lần. apps/billing/views.py:252–266,310–333 trả lại form đã gắn dữ liệu POST, bill.html:147 giữ expected cũ. Màn hình có nút Lập lại tạm tính. Đề xuất kiểm tra hướng dẫn phục hồi cùng hồi quy D02, gồm mở mới, xác nhận lại tổng và thử thiếu 1 đ. Đây là tình huống sau duyệt giảm, khác với mất thông báo khi bỏ giảm ở D02. Chưa ghi thêm lỗi thu tiền.
+
+## Final Verification
+
+Ngày 14/12/2026 tại `3d7dec4`. [Ma trận](verification-matrix.md) thay cho trạng thái lịch sử của 31 mã gốc. B04, D01 đạt khi chạy lại. B07.2 thuộc B07. Hai mã PARTIAL là E01 và C10. B10 giữ XML minh họa, D04 đúng chính sách hiện hành. Không ghi nhận hồi quy mới có căn cứ từ FIX-01–06.
+
+| Phát hiện còn xử lý | Phạm vi và bằng chứng | Hướng xử lý đề xuất |
+|---|---|---|
+| OPEN · S2 đề xuất · Tên món trên chứng từ cũ | FR16/21, UC23. Sau đổi tên món đã bán, bản sao và XML đổi tên dù tiền vẫn 56.700 đ. [Tái hiện và vị trí code](evidence/final/business.md) | Xác nhận với TV4 cách lưu tên lúc thu, kiểm bản sao và XML sau sửa danh mục |
+| OPEN · S2 đề xuất · Tổng chuyển khoản vượt miền | FR20. MH34 HTTP 500 khi tổng 1.134.000.000.000 đ, lệch 0. Không ghi biên bản. [Log](evidence/final/probe.txt). Khác B06 kiểm miền chênh lệch | Rà từng tổng trước lưu, thống nhất miền tiền và kiểm biên khi có hoàn |
+| PARTIAL · E01 · S2 gốc | MH10/11 đã đạt ở nút gốc. Nút In phiếu tại templates/slip.html còn 63×21 px ở cả năm cỡ. [Đo Chrome](evidence/final/ui-performance.md) | Kiểm viewport và vùng chạm 44×44 trên tablet |
+| PARTIAL · C10 · Chưa phân mức | Chrome mở xem trước, bản sao đúng nhãn, [một khoản thu](evidence/final/ur10.txt). Chưa kiểm thiết bị | Thử K80, hết giấy, mất kết nối và in lại |
+
+Hai S2 mới nằm ngoài danh sách 31. Các đoạn liên quan đã tồn tại ở mốc trước sửa. Chưa có xác nhận mức độ của nhóm.

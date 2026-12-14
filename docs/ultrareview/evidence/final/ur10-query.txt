@@ -1,0 +1,7 @@
+select ma_ban,trang_thai,ma_ban_chinh from ban where ma_ban in ('A01','B05','B06') order by 1;
+select ma_order,ma_ban,ma_order_gop,so_khach,trang_thai,ma_phieu is not null as tu_phieu from orders order by 1;
+select ma_order,ma_order_nguon,ten_mon,so_luong,c.trang_thai,c.don_gia from chi_tiet_order c join mon_an using(ma_mon) order by ma_mon;
+select ma_order,tien_mon,phi_phuc_vu,giam_gia,vat,tong_tien,tien_mat,chuyen_khoan,trang_thai from hoa_don;
+select count(*),sum(thanh_tien) from chi_tiet_hoa_don;
+select thao_tac,ma_yeu_cau,count(*),count(nullif(ly_do,'')) as co_ly_do from nhat_ky_kiem_toan group by 1,2 order by 1,2;
+select ma_bien_ban,quy_dau_ca,tien_mat_he_thong,tong_chuyen_khoan,tong_giam_gia,so_hoa_don_da_thu,tien_mat_thuc_dem,chenh_lech from bien_ban_chot_ca;
