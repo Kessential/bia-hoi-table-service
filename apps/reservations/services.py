@@ -35,14 +35,17 @@ def pending_reservations(table, now):
     return pending_for_tables([table.pk], now)
 
 
+def _used_tickets():
+    return Order.objects.filter(ma_phieu__isnull=False).values("ma_phieu")
+
+
 def pending_for_tables(keys, now):
-    used = Order.objects.filter(ma_phieu__isnull=False).values("ma_phieu")
     return PhieuDat.objects.filter(
         Q(trang_thai=R.DA_CHECK_IN)
         | Q(trang_thai=R.DA_XAC_NHAN, thoi_diem_den_thuc_te__isnull=False)
         | Q(trang_thai=R.DA_XAC_NHAN, ngay_gio_den__gte=now - GRACE),
         ma_ban_id__in=keys,
-    ).exclude(pk__in=used)
+    ).exclude(pk__in=_used_tickets())
 
 
 def reconcile(table, now):
@@ -65,7 +68,17 @@ def reconcile(table, now):
 
 
 def sweep():
-    for key in Ban.objects.order_by("pk").values_list("pk", flat=True):
+    # Không giới hạn dưới để xử lý cả phiếu quá hạn sau khi worker ngừng.
+    due = PhieuDat.objects.filter(
+        Q(trang_thai=R.DA_XAC_NHAN)
+        | (Q(trang_thai=R.DA_CHECK_IN) & ~Q(pk__in=_used_tickets())),
+        ngay_gio_den__lte=timezone.now() + HOLD,
+    )
+    # Bàn giữ vẫn cần đối chiếu khi mất phiếu hoặc khu đã ngừng sử dụng.
+    candidates = Ban.objects.filter(
+        Q(trang_thai=B.DA_DAT) | Q(pk__in=due.values("ma_ban_id"))
+    )
+    for key in candidates.order_by("pk").values_list("pk", flat=True):
         with transaction.atomic():
             table = Ban.objects.select_for_update().get(pk=key)
             reconcile(table, timezone.now())

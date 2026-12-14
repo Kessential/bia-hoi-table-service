@@ -391,7 +391,7 @@ def receipt(request, pk):
 @login_required
 def shifts(request):
     actor = require_role(request.user, "QUAN_LY", "THU_NGAN")
-    records = BienBanChotCa.objects.order_by("-pk")
+    records = BienBanChotCa.objects.select_related("thu_ngan").order_by("-pk")
     if actor.ma_vai_tro_id == "THU_NGAN":
         records = records.filter(thu_ngan=actor)
     form = Shift(request.POST or None, initial={"cashier": actor.pk})

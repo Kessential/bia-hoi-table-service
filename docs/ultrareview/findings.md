@@ -135,9 +135,9 @@ Ngày 13/12/2026. Xem [Chrome](UR07.md), [khoảng trống kiểm thử](UR08.md
 |---|---|---|
 | E01 | S2 | **[FIX-04](fixes/FIX-04.md) đã sửa, chờ thử tablet.** Trước sửa theo NFR08 trên MH10/11, ở 1024×768, Mở bàn cao 36 px, Gửi bếp cao 40 px, chỉnh số lượng 36×36. PRODUCT.md chọn 36/40, báo cáo yêu cầu 44×44. TV5 chốt điều chỉnh vùng bấm hay cập nhật phạm vi. Đo lại toàn bộ nút chính trên tablet. |
 | E02 | S2 | **[FIX-04](fixes/FIX-04.md) đã sửa, đã kiểm Chrome.** Trước sửa trên MH10 (static/service.css:76,642–681), nhãn 13 px trắng trên #CC5F27 đạt 4,012:1. Đề xuất nâng tới ít nhất 4,5:1, kiểm hover và trạng thái có món chờ giao. |
-| E03 | S3 | FR20, apps/billing/views.py:368 và templates/shift.html:128–129. Thêm 10 biên bản cùng thu ngân làm truy vấn tăng 9 → 19. Thử nạp sẵn thu_ngan và bổ sung assertNumQueries ở hai quy mô, giữ giới hạn quyền. |
+| E03 | S3 | **[FIX-06](fixes/FIX-06.md) · FIXED AND VERIFIED**. MH34 giữ 9 SQL cho quản lý, 8 cho thu ngân từ 1 đến 100 biên bản. Ghi nhận ban đầu — FR20, apps/billing/views.py:368 và templates/shift.html:128–129. Thêm 10 biên bản cùng thu ngân làm truy vấn tăng 9 → 19. Thử nạp sẵn thu_ngan và bổ sung assertNumQueries ở hai quy mô, giữ giới hạn quyền. |
 | E04 | S3 | **[FIX-04](fixes/FIX-04.md) đã sửa, đã kiểm Chrome.** Trước sửa, MH03/05 trên Chrome 375 px, bảng rộng 810/600 px trong vùng 326 px. Có thanh cuộn nhưng thiếu hướng dẫn tìm cột thao tác khi thanh bị ẩn. Xác minh bằng vuốt và bàn phím sau khi bổ sung dấu hiệu cuộn. |
-| E05 | S4 | BR03, apps/reservations/services.py:32–59. Một vòng sweep 30 bàn ghi 180 lệnh gồm giao dịch, 145,2 ms. Chưa có bằng chứng nghẽn. Đo theo quy mô và thử giải phóng phiếu hết hạn trước khi thu hẹp tập bàn. |
+| E05 | S4 | **[FIX-06](fixes/FIX-06.md) · FIXED AND VERIFIED**. 30 bàn demo ổn định giảm từ 180 xuống 18 lệnh, giữ khóa ở 3 bàn cần đối chiếu. Ghi nhận ban đầu — BR03, apps/reservations/services.py:32–59. Một vòng sweep 30 bàn ghi 180 lệnh gồm giao dịch, 145,2 ms. Chưa có bằng chứng nghẽn. Đo theo quy mô và thử giải phóng phiếu hết hạn trước khi thu hẹp tập bàn. |
 
 Viền nhập liệu và lịch sử tải toàn bộ là điểm cần khảo sát trong UR07/UR09. Không ghi lỗi chồng mốc MH01 vì chưa tái hiện trên SHA này.
 
