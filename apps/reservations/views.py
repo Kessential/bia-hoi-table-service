@@ -75,7 +75,6 @@ def calendar(request):
         ).order_by("-ngay_gio_den"))
         for ticket in matches:
             ticket.released_at = ticket.ngay_gio_den + services.GRACE
-    request.session.modified = True
     return render(request, "calendar.html", {
         "q": query, "day": day, "weekday": WEEKDAYS[day.weekday()],
         "previous": day - timedelta(days=1) if day > date.min else None,
@@ -129,9 +128,9 @@ def when_parts(value):
         return "", ""
     if hasattr(value, "hour"):
         value = timezone.localtime(value) if timezone.is_aware(value) else value
-        return value.strftime("%Y-%m-%d"), value.strftime("%H:%M")
+        return value.date().isoformat(), value.time().isoformat(timespec="seconds")
     day, _, hour = str(value).replace(" ", "T").partition("T")
-    return day, hour[:5]
+    return day, hour
 
 
 @login_required
@@ -142,7 +141,9 @@ def ticket(request, key=None, action="save"):
     obj = get_object_or_404(PhieuDat, pk=key) if key else None
     initial = {field: getattr(obj, field) for field in forms.Ticket.base_fields} if obj else {}
     query = merge_when(request.GET)
-    search = forms.Availability(query or None, auto_id="filter_%s")
+    waiting_at = (obj.ngay_gio_den if obj and obj.trang_thai == states.PhieuDat.DA_XAC_NHAN
+                  and obj.thoi_diem_den_thuc_te else None)
+    search = forms.Availability(query or None, auto_id="filter_%s", waiting_at=waiting_at)
     kind, title = {
         "save": (forms.Ticket, f"Sửa phiếu đặt · {obj.ten_khach}" if obj else "Phiếu đặt bàn mới"),
         "cancel": (forms.Cancellation, f"Hủy phiếu · {obj.ten_khach}" if obj else "Hủy phiếu"),
@@ -165,7 +166,8 @@ def ticket(request, key=None, action="save"):
         initial.update({key: query.get(key, "") for key in ("ngay_gio_den", "so_nguoi")})
     if kind == forms.Ticket and request.GET.get("choices"):
         if available is None:
-            return JsonResponse({"error": "Kiểm tra giờ hẹn và số khách."}, status=400)
+            error = search.errors.get("ngay_gio_den", ["Kiểm tra giờ hẹn và số khách."])[0]
+            return JsonResponse({"error": error}, status=400)
         field = forms.Ticket.base_fields["ma_ban"]
         return JsonResponse({"tables": {
             table.pk: field.label_from_instance(table) for table in available
@@ -175,12 +177,13 @@ def ticket(request, key=None, action="save"):
     refresh = kind == forms.Ticket and data is not None and "refresh" in data
     if refresh:
         initial.update({name: data.get(name, "") for name in forms.Ticket.base_fields})
-        form = kind(initial=initial)
+        form = kind(initial=initial, waiting_at=waiting_at)
+    elif kind == forms.Ticket:
+        form = kind(data, initial=initial, waiting_at=waiting_at)
     else:
         form = kind(data, initial=initial)
     if available is not None and request.method == "GET":
         form.fields["ma_ban"].queryset = available
-    request.session.modified = True
     message = ""
     if request.method == "POST" and not refresh and form.is_valid():
         try:
@@ -208,8 +211,10 @@ def ticket_panel(form, obj, key, areas):
     area = form["khu_vuc_mong_muon"].value() or ""
     picked = form["ma_ban"].value()
     picked = getattr(picked, "pk", picked) or ""
-    schedule = forms.Schedule({"ngay_gio_den": f"{day}T{hour}" if day and hour else "",
-                               "so_nguoi": form["so_nguoi"].value()})
+    schedule = forms.Schedule({
+        "ngay_gio_den": form["ngay_gio_den"].value(),
+        "so_nguoi": form["so_nguoi"].value(),
+    }, waiting_at=form.waiting_at)
     panel = {"day": day, "hour": hour, "area": area, "picked": str(picked),
              "areas": areas if not area or area in areas else areas + [area]}
     if schedule.is_valid():
@@ -221,6 +226,8 @@ def ticket_panel(form, obj, key, areas):
         panel.update(when=local, guests=guests, ready=ready, blocked=blocked,
                      window=(local - services.GAP, local + services.GAP),
                      picked_ok=any(table.pk == panel["picked"] for table in ready))
+    elif day and hour:
+        panel["time_errors"] = schedule.errors.get("ngay_gio_den")
     return panel
 
 

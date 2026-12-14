@@ -6,12 +6,11 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods, require_POST
 
-from apps.accounts.models import NhanVien
 from apps.accounts.services import require_role
 from apps.approvals.models import YeuCauDuyet
 from apps.orders.models import ChiTietOrder, Order
 from apps.reports.models import BienBanChotCa, HoaDonHuyTrongCa
-from apps.reports.services import shift
+from apps.reports.services import shift, shift_cashiers
 from apps.tables.models import Ban
 
 from . import services as svc
@@ -249,6 +248,7 @@ def bill(request, pk):
                     proposed.after = None
                 break
     parts, error, split = [], "", ""
+    stale_total = False
     payment = payment_form(initial={"expected": receipt.tong_tien})
     if request.method == "POST":
         data = request.POST
@@ -311,6 +311,7 @@ def bill(request, pk):
             split = action
         except ValidationError as exc:
             error = " ".join(exc.messages)
+            stale_total = getattr(exc, "code", None) == "stale_total"
             if action in ("equal", "items", "discount", "remove"):
                 split = action
     return render(
@@ -320,6 +321,7 @@ def bill(request, pk):
             "bill": receipt,
             "rows": rows,
             "payment": payment,
+            "stale_total": stale_total,
             "parts": parts,
             "split": split,
             "queue": queue_orders(),
@@ -423,7 +425,11 @@ def shifts(request):
             "records": records,
             "report": report,
             "waiting": Ban.objects.filter(trang_thai="CHO_THANH_TOAN").order_by("pk"),
-            "cashiers": NhanVien.objects.filter(ma_vai_tro_id="THU_NGAN").order_by("ho_ten"),
+            "cashiers": (
+                shift_cashiers().order_by("ho_ten", "pk")
+                if actor.ma_vai_tro_id == "QUAN_LY"
+                else [actor]
+            ),
             "pending": YeuCauDuyet.objects.filter(
                 trang_thai="CHO_DUYET", loai__in=BILLING_REQUESTS + ["MIEN_PHI"]
             ).count(),

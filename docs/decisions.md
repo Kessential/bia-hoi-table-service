@@ -62,3 +62,15 @@ Căn cứ: UC26–UC29 trang 79–81, Hình 3.21–3.24 trang 149–151 của b�
 - **Sửa giá khi món đang trong order mở (UC26):** được phép; giá mới chỉ áp cho lượt gọi sau vì `chi_tiet_order.don_gia` lưu giá lúc gọi. Màn MH03 ghi rõ điều này. Xóa món chỉ khi món chưa từng có trong order nào (mở rộng UC26 2a để giữ chứng từ của order đã đóng).
 - **Vị trí bàn theo lưới hàng/cột (UC27):** `vi_tri_x` là cột, `vi_tri_y` là hàng; hai bàn không trùng ô trong cùng khu. Đổi chỗ bằng kéo thả, có ô Hàng/Cột khi không có JS.
 - **Ngừng sử dụng bàn (UC27 2a):** cột `ban.dang_su_dung`. Khóa khi bàn có khách (Có khách, Chờ thanh toán), có phiếu Đã xác nhận/Đã check-in hẹn từ hiện tại trở đi, hoặc thuộc nhóm gộp. Khóa cả khi bàn đang Đã đặt vì UC27 2a liệt kê trạng thái này (Khánh xác nhận ngày 11/12/2026).
+
+## 13/12/2026 · Khánh (TV5) chốt bổ sung D4 cho FIX-01
+
+Theo BR09/14, UC19/25/28 và FR20, quyền thu phụ thuộc tài khoản đang hoạt động và vai trò khi giữ khóa nhân viên. Đổi vai trò hoặc khóa tài khoản không làm mất người thu lịch sử.
+
+- Quản lý đối soát theo người thu gốc. Thu ngân chỉ xem ca mình. Nếu người thu đã lên quản lý, cần quản lý khác xác nhận ca đó.
+- Với người đã đổi vai trò, chỉ tạo biên bản cho kỳ có thu hoặc hoàn. Biên bản cũ vẫn xem được và giữ nguyên.
+- Khoảng ca là [đầu ca, cuối ca). Đúng mốc giao ca tính vào ca sau. Hoàn khác ca ghi một lần theo người thu gốc ở ca duyệt hủy.
+
+## 13/12/2026 · Khánh (TV5) chốt C01 cho FIX-02
+
+Theo UC06 4b (trang 56), UC19 7c (trang 69), FR17 và BR14, chỉ duyệt miễn phí trên order còn mở. Khi quản lý duyệt Bỏ về, tự khép các yêu cầu miễn phí đang chờ của order, ghi lý do và nhật ký BR14 trong cùng giao dịch. Khoản miễn chưa duyệt không trừ vào thất thu. Nếu miễn phí đã được duyệt trước, phải kiểm lại món và khoản còn phải thu. Giữ nguyên D1–D6.

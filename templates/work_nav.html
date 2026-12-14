@@ -36,7 +36,8 @@
     <div class="rail-menu">
       <p class="rail-menu-name"><strong>{{ request.user.ho_ten }}</strong>{{ request.user.ma_vai_tro.ten_vai_tro }}</p>
       <a href="{% url 'password' %}">Đổi mật khẩu</a>
-  <form class="rail-logout" method="post" action="{% url 'logout' %}">
+  <form class="rail-logout" method="post" action="{% url 'logout' %}" data-activity="{% url 'activity' %}"
+        {% if role == 'PHUC_VU' %}data-draft-prefix="p3.{{ request.user.pk }}."{% endif %}>
     {% csrf_token %}
     <button class="rail-item" aria-label="Đăng xuất" title="Đăng xuất">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6M9 12h12M16 7l5 5-5 5"/></svg>

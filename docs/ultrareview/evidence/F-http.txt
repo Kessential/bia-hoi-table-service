@@ -1,0 +1,107 @@
+quan_ly /billing/revenue/
+thu_ngan /billing/
+bep /kitchen/
+le_tan /reservations/
+phuc_vu /tables/
+POST /reservations/new/ 200 /reservations/ticket/
+POST /reservations/new/ 200 /reservations/new/
+duplicate true
+POST /reservations/ticket/arrive/ 200 /reservations/ticket/arrive/
+wrong client true
+POST /reservations/ticket/arrive/ 200 /reservations/ticket/arrive/
+POST /tables/B05/open/ 200 /orders/1/
+POST /tables/B05/open/ 409 /tables/B05/open/
+POST /tables/A01/open/ 200 /orders/2/
+POST /orders/1/items/ 200 /orders/1/items/ [ 1, 2, 3 ]
+kitchen 86
+POST /orders/1/items/ 200 /orders/1/items/ [ 1, 2, 3 ]
+POST /orders/2/items/ 200 /orders/2/items/ [ 4 ]
+POST /orders/1/lines/2/ 200 /orders/1/lines/2/ DANG_LAM
+POST /kitchen/menu/3/ 200 /kitchen/menu/3/
+POST /orders/1/items/ 200 /orders/1/items/ []
+warn 1
+POST /orders/1/lines/2/ 200 /orders/1/lines/2/ DANG_LAM
+POST /approvals/1/ 200 /approvals/1/
+GET /tables/A01/move/ 200 /tables/A01/move/
+POST /tables/A01/move/ 409 /tables/A01/move/
+POST /tables/A01/move/ 200 /tables/
+POST /tables/A01/move/ 200 /tables/
+GET /tables/B05/merge/ 200 /tables/B05/merge/
+POST /tables/B05/merge/ 200 /tables/
+POST /orders/2/items/ 409 /orders/2/items/
+merged DA_GOP
+POST /billing/orders/1/queue/ 409 /billing/orders/1/queue/
+POST /orders/1/lines/1/ 200 /orders/1/lines/1/ DANG_LAM
+POST /orders/1/lines/1/ 200 /orders/1/lines/1/ XONG
+POST /orders/1/lines/1/ 200 /orders/1/lines/1/ DA_PHUC_VU
+POST /orders/1/lines/4/ 200 /orders/1/lines/4/ DANG_LAM
+POST /orders/1/lines/4/ 200 /orders/1/lines/4/ XONG
+POST /orders/1/lines/4/ 200 /orders/1/lines/4/ DA_PHUC_VU
+POST /billing/orders/1/queue/ 200 /tables/
+POST /billing/orders/1/draft/ 200 /billing/bills/1/ 56700
+POST /billing/orders/1/draft/ 200 /billing/bills/1/ 56700
+POST /billing/bills/1/ 200 /billing/bills/1/ 56700
+pre 2
+POST /billing/bills/1/ 200 /billing/bills/1/ 56700
+POST /billing/requests/2/approve/ 200 /billing/
+POST /billing/bills/1/ 200 /billing/bills/1/ 50220
+post 2
+POST /billing/bills/1/ 409 /billing/bills/1/ 56700
+stale 56700 true
+POST /billing/bills/1/ 409 /billing/bills/1/ 56700
+POST /billing/bills/1/ 409 /billing/bills/1/ 50220
+POST /billing/bills/1/ 200 /billing/bills/1/print/
+group [ 'DANG_DON', 'DANG_DON' ]
+POST /billing/bills/1/ 200 /billing/bills/1/print/
+group [ 'DANG_DON', 'DANG_DON' ]
+GET /billing/bills/1/print/ 200 /billing/bills/1/print/
+copy true
+POST /billing/clean/A01/ 200 /tables/
+POST /billing/clean/B05/ 200 /tables/
+POST /billing/clean/B06/ 200 /tables/
+POST /tables/A02/open/ 200 /orders/3/
+POST /billing/orders/3/close/ 200 /tables/
+POST /billing/requests/3/deny/ 200 /billing/
+POST /billing/orders/3/close/ 200 /tables/
+POST /billing/requests/4/approve/ 200 /billing/
+POST /billing/clean/A02/ 200 /tables/
+POST /tables/B02/open/ 200 /orders/4/
+POST /orders/4/items/ 200 /orders/4/items/ [ 5 ]
+POST /orders/4/lines/5/ 200 /orders/4/lines/5/ DA_HUY
+POST /billing/orders/4/queue/ 200 /tables/
+POST /billing/orders/4/close/ 200 /billing/
+POST /billing/requests/5/approve/ 200 /billing/
+POST /billing/clean/B02/ 200 /tables/
+POST /tables/A03/open/ 200 /orders/5/
+POST /orders/5/items/ 200 /orders/5/items/ [ 6 ]
+POST /orders/5/lines/6/ 200 /orders/5/lines/6/ DANG_LAM
+POST /orders/5/lines/6/ 200 /orders/5/lines/6/ XONG
+POST /orders/5/lines/6/ 200 /orders/5/lines/6/ DA_PHUC_VU
+POST /billing/orders/5/queue/ 200 /tables/
+POST /billing/orders/5/draft/ 200 /billing/bills/2/ 11340
+POST /billing/bills/2/ 200 /billing/bills/2/ 11340
+POST /billing/requests/6/deny/ 200 /billing/
+POST /billing/bills/2/ 200 /billing/bills/2/print/
+POST /billing/clean/A03/ 200 /tables/
+POST /billing/bills/2/ 200 /billing/
+POST /billing/requests/7/approve/ 409 /billing/requests/7/approve/
+POST /billing/requests/7/deny/ 200 /billing/
+POST /billing/bills/2/ 200 /billing/
+POST /billing/requests/8/approve/ 200 /billing/
+POST /billing/requests/8/approve/ 200 /billing/
+POST /billing/bills/2/ 200 /billing/bills/3/ 11340
+POST /billing/bills/2/ 200 /billing/bills/3/ 11340
+GET /billing/revenue/ 200 /billing/revenue/
+revenue true
+end 2026-12-13T18:50:17
+POST /billing/shifts/ 200 /billing/shifts/
+preview true true
+POST /billing/shifts/ 200 /billing/shifts/
+mismatch true false
+POST /billing/shifts/ 200 /billing/shifts/?id=1
+closed /billing/shifts/?id=1
+POST /billing/shifts/ 200 /billing/shifts/?id=1
+closed /billing/shifts/?id=1
+receipt [ 'Bản sao', true ]
+empty 8
+errors 0

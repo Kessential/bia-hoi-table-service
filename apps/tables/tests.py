@@ -157,13 +157,21 @@ class Rules(TestCase):
         for action, expected in [("start", "CHO"), ("finish", "DANG_LAM")]:
             operate(cook, sub.pk, line, str(uuid4()), dict(action=action, expected=expected, original=1))
         token = str(uuid4())
-        result = operate(self.actor, sub.pk, line, token, dict(action="free", expected="XONG",
-                         quantity=1, original=1, reason="Món lỗi"))
+        data = dict(action="free", expected="XONG", quantity=1, original=1, reason="Món lỗi")
+        result = operate(self.actor, sub.pk, line, token, data)
         self.change("merge", [("B04", sub.pk)])
         manager = NhanVien.objects.get(ma_vai_tro_id="QUAN_LY")
+        self.client.force_login(manager)
+        self.assertContains(self.client.get("/approvals/"), f"B03 · Order #{self.order.pk}")
         decide(manager, result["approval"], True, "Đã kiểm tra")
+        self.client.force_login(self.actor)
+        page = self.client.get(f"/orders/{self.order.pk}/board/?fragment=1")
+        self.assertContains(page, f'action="/orders/{self.order.pk}/items/" data-replacement')
         sent = send_items(self.actor, self.order.pk, str(uuid4()), items, token, line)
         self.assertEqual(ChiTietOrder.objects.get(pk=sent["lines"][0]).ma_chi_tiet_cu_id, line)
+        retry = operate(self.actor, sub.pk, line, token, data)
+        self.assertEqual(retry["decision"], "DA_DUYET")
+        self.assertEqual(retry["replacement"], sent["lines"][0])
 
     def test_duplicate_stale_and_cyclic_selection(self):
         sub = open_table(self.actor, "B04", 2)

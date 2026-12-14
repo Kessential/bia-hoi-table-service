@@ -10,7 +10,9 @@
 {% if error %}
 <div class="feedback mh30-error" role="alert">
   <span>{{ error }}</span>
-  {% if bill.trang_thai == "TAM_TINH" and not bill.ma_hoa_don_goc_id %}
+  {% if stale_total %}
+  <a class="btn btn-outline-dark" href="{% url 'bill' bill.pk %}">Mở lại hóa đơn</a>
+  {% elif bill.trang_thai == "TAM_TINH" and not bill.ma_hoa_don_goc_id %}
   <form method="post" action="{% url 'billing-order' bill.ma_order_id 'draft' %}">{% csrf_token %}<button class="btn btn-outline-dark">Lập lại tạm tính</button></form>
   {% endif %}
 </div>
@@ -143,7 +145,7 @@
       {% endif %}
     </dialog>
     <noscript><a href="{% url 'billing' %}?order={{ bill.ma_order_id }}#other-title">Xử lý bàn</a></noscript>
-    <form method="post" id="payment" {% if blocked or pending %}data-blocked="1"{% endif %} data-total="{{ bill.tong_tien }}" data-qr="{% url 'bill-qr' bill.pk %}">{% csrf_token %}
+    <form method="post" id="payment" {% if blocked or pending or stale_total %}data-blocked="1"{% endif %} data-total="{{ bill.tong_tien }}" data-qr="{% url 'bill-qr' bill.pk %}">{% csrf_token %}
       {{ payment.expected }}
       {% if payment.non_field_errors %}<div class="why" role="alert">{{ payment.non_field_errors|join:" " }}</div>{% endif %}
       <div class="seg mh30-methods" role="radiogroup" aria-label="Hình thức thanh toán">
@@ -164,7 +166,7 @@
       <p class="mh30-status" id="payment-info" role="status" data-state="short"><span data-status-text>Nhập số tiền khách đưa.</span><span data-status-amount></span></p>
       {% if blocked %}<p class="why"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg><span>Còn món chưa phục vụ: {% for r in blocked %}{{ r.ma_mon.ten_mon }} ({{ r.get_trang_thai_display|lower }}){% if not forloop.last %}, {% endif %}{% endfor %}.</span></p>{% endif %}
       {% for r in pending %}<p class="why"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg><span>Yêu cầu #{{ r.pk }} · {{ r.get_loai_display }} đang chờ quản lý duyệt.{% if r.loai == "GIAM_GIA" %} <strong>Đề xuất giảm {{ r.tien_giam_de_xuat|vnd }} đ</strong>{% endif %}</span></p>{% endfor %}
-      <button class="btn btn-dark btn-lg btn-block" name="action" value="pay" data-pay>Thu {{ bill.tong_tien|vnd }} đ</button>
+      <button class="btn btn-dark btn-lg btn-block" name="action" value="pay" data-pay{% if stale_total %} disabled{% endif %}>Thu {{ bill.tong_tien|vnd }} đ</button>
     </form>
     <a class="btn btn-outline-dark btn-block" href="{% url 'receipt' bill.pk %}">In phiếu tạm tính</a>
     <script src="{% static 'screens/mh30.js' %}" defer></script>

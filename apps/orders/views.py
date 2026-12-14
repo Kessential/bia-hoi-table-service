@@ -109,8 +109,6 @@ def floor(request, error="", status=200):
     sizes = dict(Ban.objects.filter(dang_su_dung=True).values_list("ma_khu_vuc").annotate(Count("pk")))
     for each in areas:
         each.size = sizes.get(each.pk, 0)
-    if not request.GET.get("fragment"):
-        request.session.modified = True
     return render(request, "floor_grid.html" if request.GET.get("fragment") else "floor.html", {
         "notice": request.session.pop("uc08_result", "") if not request.GET.get("fragment") else "",
         "tables": tables, "areas": areas, "area": area, "total": sum(sizes.values()),
@@ -152,7 +150,6 @@ def table_menu(request, table_id):
 def menu(request, order_id):
     actor = require_role(request.user, MaVaiTro.PHUC_VU)
     order = get_object_or_404(Order.objects.select_related("ma_ban"), pk=order_id)
-    request.session.modified = True
     if order.ma_order_gop_id:
         return redirect("menu-order", order_id=order.ma_order_gop_id)
     change_error, change_values = "", {}
@@ -265,5 +262,4 @@ def send(request, order_id):
                             str(form.cleaned_data["operation"] or ""), form.cleaned_data["source"])
     except ValidationError as error:
         return JsonResponse({"error": error.messages[0], "code": error.code}, status=409)
-    request.session.modified = True
     return JsonResponse(result)

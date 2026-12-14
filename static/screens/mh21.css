@@ -9,7 +9,7 @@
 .ord-act {
   display: inline-flex;
   align-items: center;
-  min-height: 32px;
+  min-height: var(--h-ctl);
   padding: 0 4px;
   font-size: 13px;
   font-weight: 500;
@@ -75,7 +75,7 @@
 
 /* Chip lý do gợi ý */
 .mh21-quick:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: -6px; }
-.mh21 .mh21-qr { min-height: 32px; padding: 0 10px; font-size: 13px; font-weight: 400; }
+.mh21 .mh21-qr { min-height: var(--h-ctl); padding: 0 10px; font-size: 13px; font-weight: 400; }
 .mh21 .mh21-qr[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
 
 /* Phần đổi món: chỉ hiện khi chọn tab Đổi món */

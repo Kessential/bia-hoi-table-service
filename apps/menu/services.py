@@ -1,7 +1,7 @@
 """UC26 Quản lý thực đơn: mọi thao tác chạy trong giao dịch và ghi nhật ký (BR14)."""
 
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Max
 
 from apps.accounts.services import record_event, require_role
@@ -39,17 +39,26 @@ def save_dish(actor, form):
     """Thêm hoặc sửa món. Giá mới chỉ áp cho lượt gọi sau vì ChiTietOrder.don_gia đã lưu giá lúc gọi."""
     actor = require_role(actor, MaVaiTro.QUAN_LY)
     dish = form.instance
+    old = None
     if dish.pk:
         # Khóa FOR UPDATE xung đột với khóa FOR NO KEY UPDATE của gửi món, nên giá không đổi giữa lượt gửi.
         old = MonAn.objects.select_for_update().get(pk=dish.pk)
         dish.dang_ban, dish.het_mon = old.dang_ban, old.het_mon
+    else:
+        dish.dang_ban, dish.het_mon = True, False
+    try:
         dish.save()
+    except IntegrityError as exc:
+        if exc.__cause__.diag.constraint_name != "mon_an_danh_muc_ten_ci_uniq":
+            raise
+        raise ValidationError(
+            f"Danh mục {dish.ma_danh_muc.ten_danh_muc} đã có món “{dish.ten_mon}”."
+        ) from None
+    if old:
         record_event(actor, "SUA_MON", "mon_an", dish.pk)
         if old.don_gia != dish.don_gia:
             record_event(actor, "DOI_GIA", "mon_an", dish.pk, f"{vnd(old.don_gia)} → {vnd(dish.don_gia)} đ")
     else:
-        dish.dang_ban, dish.het_mon = True, False
-        dish.save()
         record_event(actor, "THEM_MON", "mon_an", dish.pk)
     return dish
 

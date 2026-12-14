@@ -778,3 +778,10 @@ Migration `tables.0003_ban_dang_su_dung` thêm `ban.dang_su_dung` (boolean, mặ
 - `danh_muc.thu_tu_hien_thi` đánh số lại 1..n khi đổi thứ tự, dưới khóa toàn bộ danh mục.
 - `nhan_vien` không đổi schema. Đổi `ten_dang_nhap` kiểm tra trùng không phân biệt hoa thường, ràng buộc UNIQUE sẵn có chặn lần cuối. Đặt lại mật khẩu ghi `mat_khau_bam` mới và đưa `so_lan_sai`, `khoa_den` về 0/NULL.
 - `nhat_ky_kiem_toan.thao_tac` mới: `TAO_NHAN_VIEN`, `SUA_NHAN_VIEN`, `DOI_VAI_TRO`, `DOI_TEN_DANG_NHAP`, `KHOA_TAI_KHOAN`, `MO_KHOA_TAI_KHOAN`, `DAT_LAI_MAT_KHAU` (đối tượng `nhan_vien`); `THEM_MON`, `SUA_MON`, `DOI_GIA`, `NGUNG_BAN`, `BAN_LAI`, `XOA_MON` (`mon_an`); `THEM_DANH_MUC`, `SUA_DANH_MUC`, `DOI_THU_TU` (`danh_muc`); `THEM_BAN`, `SUA_BAN`, `DOI_VI_TRI_BAN`, `NGUNG_SU_DUNG_BAN`, `DUNG_LAI_BAN` (`ban`); `SUA_KHU_VUC` (`khu_vuc`).
+
+## FIX-03 · 13/12/2026
+
+- UC28 2a bổ sung unique index `nhan_vien_ten_ci_uniq` trên `UPPER(TRIM(ten_dang_nhap))`. Giữ unique cũ, cách viết đã lưu và cách xác thực UC01.
+- UC26 3a bổ sung `mon_an_danh_muc_ten_ci_uniq` trên cặp `ma_danh_muc` và `UPPER(TRIM(REGEXP_REPLACE(ten_mon, '[[:space:]]+', ' ', 'g')))`. Hai mã khác danh mục được cùng tên. Cả hai chỉ mục bao gồm bản ghi ngừng sử dụng. [Hướng nâng cấp](ultrareview/fixes/FIX-03.md).
+- Bảng 3.19 giữ `tac_vu_dong_mon.ma_order` tại lúc gửi. Sau UC08, `ma_chi_tiet` dẫn đến `chi_tiet_order.ma_order` hiện tại để hiển thị bàn và xử lý thay thế. Không suy ngược order lúc gửi từ `ma_order_nguon` vì cùng dòng có thể nhận thao tác mới sau gộp.
+- UC29 xếp hạng theo `ma_mon`. MH11 nhận diện từng dòng theo `ma_chi_tiet` và dùng `chi_tiet_order.don_gia`. Không đổi FK, dòng lịch sử, chứng từ hay giá đã ghi.

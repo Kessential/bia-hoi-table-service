@@ -1,4 +1,4 @@
-{% for line in lines %}<article data-line="{{ line.pk }}" data-state="{{ line.trang_thai }}">
+{% for line in lines %}<article data-line="{{ line.pk }}" data-state="{{ line.trang_thai }}" data-dish-id="{{ line.ma_mon_id }}" data-unit="{{ line.don_gia|stringformat:'d' }}" data-quantity="{{ line.so_luong }}" data-name="{{ line.ma_mon.ten_mon }}">
 <strong>{{ line.ma_mon.ten_mon }} × {{ line.so_luong }}</strong><p>Bàn {{ line.ma_order.ma_order_gop.ma_ban_id|default:line.ma_order.ma_ban_id }} · Order #{{ line.ma_order_id }} · Dòng #{{ line.pk }} · {{ line.thoi_gian_goi|date:"H:i" }}</p>
 {% if line.pending %}<p><strong>Chờ duyệt · {{ line.pending.ma_yeu_cau.get_loai_display }} {{ line.pending.data.quantity }}/{{ line.pending.data.original }}</strong> · Yêu cầu #{{ line.pending.ma_yeu_cau_id }}</p>{% endif %}
 <p>{{ line.ghi_chu|default:"" }} {{ line.get_trang_thai_display }}{% if line.ma_chi_tiet_cu_id %} · Thay dòng #{{ line.ma_chi_tiet_cu_id }}{% endif %}{% if line.trang_thai == 'MIEN_PHI' %} · 0 đ{% endif %}</p>

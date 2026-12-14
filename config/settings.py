@@ -54,6 +54,7 @@ AUTH_PASSWORD_VALIDATORS = [
 MIDDLEWARE += [
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "apps.accounts.middleware.user_activity",
 ]
 SESSION_COOKIE_AGE = 1800
 SESSION_COOKIE_HTTPONLY = True

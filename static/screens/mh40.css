@@ -45,7 +45,7 @@
 /* Ô mật khẩu có nút hiện/ẩn (.icon-btn.plain) đặt bên trong */
 .mh40-pass { position: relative; display: block; }
 .mh40-pass input { padding-right: 52px; }
-.mh40-pass .mh40-eye { position: absolute; top: 2px; right: 2px; }
+.mh40-pass .mh40-eye { position: absolute; top: 0; right: 1px; }
 .mh40-eye[hidden] { display: none; }
 .mh40-eye[aria-pressed="true"] .icon { color: var(--ink); }
 

@@ -1,6 +1,7 @@
 from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
 from django.db import models
 from django.db.models import Q
+from django.db.models.functions import Trim, Upper
 
 from apps import states
 
@@ -44,6 +45,11 @@ class NhanVien(AbstractBaseUser):
     class Meta:
         db_table = "nhan_vien"
         constraints = [
+            models.UniqueConstraint(
+                Upper(Trim("ten_dang_nhap")),
+                name="nhan_vien_ten_ci_uniq",
+                violation_error_message="Tên đăng nhập đã thuộc tài khoản khác. Chọn tên khác.",
+            ),
             models.CheckConstraint(
                 condition=Q(so_lan_sai__range=(0, 4), khoa_den__isnull=True)
                 | Q(so_lan_sai=5, khoa_den__isnull=False),

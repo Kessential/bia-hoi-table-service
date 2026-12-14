@@ -110,7 +110,7 @@
 .mh11 .st.st-more[aria-expanded="true"] { background: var(--soft); }
 .mh11 .st.st-more:disabled { background: none; }
 .mh11 .ln-qty {
-  width: 40px;
+  width: var(--h-ctl);
   min-height: var(--h-ctl);
   padding: 0;
   border-color: transparent;

@@ -61,9 +61,9 @@ def revenue(request):
             .annotate(amount=Sum("tong_tien"), count=Count("pk"))
             .order_by("day"),
             dishes=ChiTietHoaDon.objects.filter(ma_hoa_don__in=bills)
-            .values("ma_chi_tiet__ma_mon__ten_mon")
+            .values("ma_chi_tiet__ma_mon_id", "ma_chi_tiet__ma_mon__ten_mon")
             .annotate(quantity=Sum("so_luong"))
-            .order_by("-quantity", "ma_chi_tiet__ma_mon__ten_mon"),
+            .order_by("-quantity", "ma_chi_tiet__ma_mon__ten_mon", "ma_chi_tiet__ma_mon_id"),
             reasons=cancelled.values("ly_do_huy")
             .annotate(quantity=Sum("so_luong"))
             .order_by("-quantity"),

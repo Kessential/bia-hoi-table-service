@@ -1,5 +1,5 @@
 from django.db import transaction
-from django.db.models import Sum
+from django.db.models import Exists, OuterRef, Q, Sum
 from django.utils import timezone
 
 from apps.accounts.models import NhanVien
@@ -11,6 +11,13 @@ from apps.billing.services import check
 from .models import BienBanChotCa, HoaDonHuyTrongCa
 
 
+def shift_cashiers():
+    # Hóa đơn đã hủy vẫn xác định người thu gốc cho ca hoàn tiền.
+    paid = HoaDon.objects.filter(thu_ngan_id=OuterRef("pk"), thoi_gian_tt__isnull=False)
+    saved = BienBanChotCa.objects.filter(thu_ngan_id=OuterRef("pk"))
+    return NhanVien.objects.filter(Q(ma_vai_tro_id="THU_NGAN") | Exists(paid) | Exists(saved))
+
+
 def shift(actor, cashier_id, start, end, opening, counted, *, confirm=False, note=""):
     with transaction.atomic():
         actor = (
@@ -20,13 +27,24 @@ def shift(actor, cashier_id, start, end, opening, counted, *, confirm=False, not
         )
         if actor.ma_vai_tro_id == "THU_NGAN":
             cashier_id = actor.pk
-        cashier = NhanVien.objects.select_for_update().get(pk=cashier_id, ma_vai_tro_id="THU_NGAN")
+        # Khóa theo mã kể cả khi cả hai hiện là quản lý. NO KEY UPDATE
+        # vẫn cho phép tham chiếu FK từ nhật ký của giao dịch UC28.
+        list(
+            NhanVien.objects.select_for_update(no_key=True)
+            .filter(pk__in=[actor.pk, cashier_id])
+            .order_by("pk")
+            .values_list("pk", flat=True)
+        )
+        # Đọc lại sau khi chờ để thấy cả quyền và chứng từ vừa commit.
+        actor = require_role(actor, actor.ma_vai_tro_id)
+        cashier = shift_cashiers().get(pk=cashier_id)
         check(start < end and min(opening, counted) >= 0, "Kiểm tra giờ ca và số tiền.")
         records = BienBanChotCa.objects.filter(thu_ngan=cashier)
         saved = records.filter(bat_dau_ca=start, ket_thuc_ca=end).first()
         if saved:
             return saved
         if confirm:
+            check(actor.pk != cashier.pk, "Cần quản lý khác xác nhận ca của người thu.")
             check(end <= timezone.now(), "Ca chưa kết thúc.")
             check(
                 not records.filter(bat_dau_ca__lt=end, ket_thuc_ca__gt=start).exists(),
@@ -44,6 +62,11 @@ def shift(actor, cashier_id, start, end, opening, counted, *, confirm=False, not
             thoi_gian_duyet__lt=end,
         )
         ids = list(voids.values_list("ma_hoa_don_id", flat=True))
+        if confirm and cashier.ma_vai_tro_id != "THU_NGAN":
+            check(
+                ids or receipts.exists(),
+                "Người thu đã đổi vai trò và không có khoản thu hoặc hoàn trong ca này.",
+            )
         receipts = receipts.exclude(pk__in=ids)
         refunds = HoaDon.objects.filter(pk__in=ids, thoi_gian_tt__lt=start)
 
@@ -73,6 +96,11 @@ def shift(actor, cashier_id, start, end, opening, counted, *, confirm=False, not
         )
         report.void_ids = ids
         if confirm:
+            check(
+                abs(report.chenh_lech) <= 999_999_999_999,
+                "Chênh lệch két vượt giới hạn 999.999.999.999 đ. Kiểm tra quỹ đầu ca "
+                "và tiền mặt thực đếm.",
+            )
             check(
                 report.chenh_lech == 0 or note.strip(),
                 "Cần ghi chú giải thích chênh lệch két trước khi chốt ca.",

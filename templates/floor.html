@@ -103,53 +103,108 @@ grid.addEventListener("click", e => {
     document.querySelector(`.tile[data-table="${jump.dataset.select}"]`)?.focus();
   }
 });
-grid.addEventListener("input", e => {
-  if (e.target.form) e.target.form.dataset.edited = "1";
-});
 search.addEventListener("input", apply);
 function setOnline(online) {
   topbar.setNet(online, online ? "Trực tuyến" : "Đang kết nối lại…");
+  for (const button of grid.querySelectorAll("form button")) button.disabled = !online;
+}
+grid.addEventListener("submit", e => {
+  if (document.body.hasAttribute("data-offline")) e.preventDefault();
+});
+
+// Không mang số khách sang phiếu khác hoặc lý do sang order khác.
+function sameOperation(a, b) {
+  return a && b && a.getAttribute("action") === b.getAttribute("action") &&
+    a.elements.ticket?.value === b.elements.ticket?.value;
 }
 
-function busy() {
+function updateGrid(html) {
+  const next = document.createElement("template");
+  next.innerHTML = html;
   const active = document.activeElement;
-  return grid.querySelector("form[data-edited]") || (grid.contains(active) && active.closest("form"));
+  let focus;
+  if (grid.contains(active)) {
+    if (active.dataset.table) focus = next.content.querySelector(`.tile[data-table="${CSS.escape(active.dataset.table)}"]`);
+    if (active.dataset.filter) focus = next.content.querySelector(`[data-filter="${active.dataset.filter}"]`);
+    if (active.form) {
+      const form = [...next.content.querySelectorAll("form")].find(f => sameOperation(f, active.form));
+      focus = active.name ? form?.elements.namedItem(active.name) : form?.querySelector("button");
+    }
+  }
+  for (const panel of grid.querySelectorAll("[data-panel]")) {
+    const fresh = next.content.getElementById(panel.id);
+    function showDraft(warning) {
+      if (fresh) fresh.append(warning);
+      else grid.before(warning);
+    }
+    for (const detail of panel.querySelectorAll("[data-more]")) {
+      const replacement = fresh?.querySelector(`[data-more="${detail.dataset.more}"]`);
+      if (!replacement) continue;
+      replacement.open = detail.open;
+      if (active === detail.querySelector("summary")) focus = replacement.querySelector("summary");
+    }
+    for (const warning of panel.querySelectorAll("[data-old-draft]")) showDraft(warning);
+    for (const input of panel.querySelectorAll("input:not([type=hidden])")) {
+      if (input.value === input.defaultValue && !input.validity.badInput) continue;
+      const replacement = next.content.getElementById(input.id);
+      if (sameOperation(input.form, replacement?.form)) {
+        // Giữ cả chuỗi số chưa nhập xong, lấy giới hạn mới và CSRF từ máy chủ.
+        if (replacement.max) input.max = replacement.max;
+        if (focus === replacement) focus = input;
+        replacement.replaceWith(input);
+      } else {
+        const warning = document.createElement("p");
+        warning.className = "feedback note-warn";
+        warning.dataset.oldDraft = "";
+        warning.setAttribute("role", "status");
+        const label = input.labels[0].textContent.trim();
+        warning.textContent = `Bàn ${panel.dataset.panel} đã thay đổi. Nháp cũ chưa gửi (${label}): ${input.value}`;
+        showDraft(warning);
+      }
+    }
+  }
+  grid.replaceChildren(next.content);
+  apply();
+  focus?.focus({preventScroll: true});
 }
 
+let loading;
+let pending = false;
 async function refresh() {
-  if (document.hidden || busy()) return;
+  if (document.hidden || !navigator.onLine) return;
+  if (loading) { pending = true; return; }
+  loading = new AbortController();
+  const timeout = setTimeout(() => loading.abort(), 10000);
   try {
-    const response = await fetch(url);
+    const response = await fetch(url, {signal: loading.signal});
     if (response.redirected) { location.reload(); return; }
-    setOnline(response.ok);
-    if (!response.ok) return;
+    if (!response.ok) { setOnline(false); return; }
     const html = await response.text();
-    if (busy()) return;
+    if (loading.signal.aborted || !navigator.onLine) return;
     const signature = html.replace(/name="csrfmiddlewaretoken" value="[^"]+"/g, "");
-    if (signature === revision) return;
-    const active = document.activeElement;
-    const focusKey = grid.contains(active)
-      ? (active.dataset.table && `.tile[data-table="${active.dataset.table}"]`)
-        || (active.dataset.filter && `[data-filter="${active.dataset.filter}"]`)
-      : null;
-    const expanded = [...grid.querySelectorAll("[data-more]")].map(d => [d.closest("[data-panel]").dataset.panel, d.dataset.more, d.open]);
-    grid.innerHTML = html;
-    revision = signature;
-    for (const [panel, kind, open] of expanded) {
-      const detail = grid.querySelector(`[data-panel="${panel}"] [data-more="${kind}"]`);
-      if (detail) detail.open = open;
+    if (signature !== revision) {
+      updateGrid(html);
+      revision = signature;
     }
-    apply();
-    if (focusKey) grid.querySelector(focusKey)?.focus();
+    setOnline(true);
   } catch {
     setOnline(false);
+  } finally {
+    clearTimeout(timeout);
+    loading = null;
+    if (pending) { pending = false; refresh(); }
   }
 }
 
 apply();
+if (!navigator.onLine) setOnline(false);
 setInterval(refresh, 5000);
-addEventListener("online", refresh);
-addEventListener("offline", () => setOnline(false));
+document.addEventListener("visibilitychange", refresh);
+addEventListener("online", () => { setOnline(false); refresh(); });
+addEventListener("offline", () => {
+  loading?.abort();
+  setOnline(false);
+});
 {% if waiter %}
 function watchKitchen() {
   const socket = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws/board/PHUC_VU/");

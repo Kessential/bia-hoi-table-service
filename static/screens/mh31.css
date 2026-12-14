@@ -49,11 +49,10 @@
 .mh31-left { display: inline-flex; padding: 1px 6px; border-radius: var(--r-ctl); background: var(--warn-soft); color: var(--warn-ink); font-size: 13px; font-weight: 500; }
 .mh31-left[hidden] { display: none; }
 
-/* Ô chọn số lượng −/+ cao 36 px */
+/* Ô chọn số lượng −/+ */
 .mh31-step {
   display: inline-flex;
   align-items: center;
-  height: var(--h-ctl);
   border: 1px solid var(--field-line);
   border-radius: var(--r-ctl);
   background: var(--surface);
@@ -63,9 +62,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  min-height: 0;
-  height: 34px;
+  width: var(--h-ctl);
   padding: 0;
   border: 0;
   border-radius: var(--r-ctl);
@@ -74,7 +71,7 @@
   cursor: pointer;
 }
 .mh31 .mh31-step button:hover { background: var(--soft); }
-.mh31 .mh31-step button[aria-disabled="true"] { color: #9CA3AF; background: none; cursor: not-allowed; }
+.mh31 .mh31-step button[aria-disabled="true"] { color: var(--ink-3); background: none; cursor: not-allowed; }
 .mh31-step output { min-width: 28px; text-align: center; font-size: 15px; font-weight: 600; }
 
 /* Tiền từng phần */

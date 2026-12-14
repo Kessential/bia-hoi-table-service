@@ -75,6 +75,7 @@ urlpatterns = [
     path("approvals/<int:key>/", kitchen.update, {"kind": "decision"}, name="decision"),
     path("orders/<int:order_id>/slips/<slug:token>/", kitchen.slip, name="slip"),
     path("login/", views.Login.as_view(), name="login"),
+    path("activity/", views.activity, name="activity"),
     path("logout/", LogoutView.as_view(next_page="/login/"), name="logout"),
     path("password/", views.Change.as_view(), name="password"),
     path("work/", views.work, name="work"),

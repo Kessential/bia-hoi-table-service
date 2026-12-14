@@ -12,6 +12,16 @@
 
 **Bản góp ý ngày 12/12/2026.** Nhánh codex/ui-review từ 7b82e2e đã chạy riêng trên cổng 18788. Đã kiểm tra sáu thay đổi giao diện, ba góp ý bổ sung và 112 kiểm thử. Khánh đã yêu cầu tích hợp bản 18788 vào main.
 
+**Ultra Review ngày 12/12/2026.** [Giai đoạn A](docs/ultrareview/00-baseline.md) đạt trên main tại 93e7bcf. Đã rà B, còn [phát hiện mở](docs/ultrareview/findings.md). Đã rà [C, UR04](docs/ultrareview/UR04.md). Ngày 13/12 đã rà [D, UR05–06](docs/ultrareview/UR05.md). Đã rà E, [UR07–09](docs/ultrareview/README.md). Đã diễn tập kỹ thuật [F, UR10](docs/ultrareview/UR10.md) ngày 13/12. Đã hoàn tất [G, báo cáo tổng kết](docs/ultrareview/final-report.md) và [kế hoạch sửa](docs/ultrareview/remediation-plan.md). Tại mốc G còn hai S1 mở.
+
+**13/12/2026 · [FIX-01](docs/ultrareview/fixes/FIX-01.md)** đã sửa B04 và D01, PostgreSQL đạt 120/120. Chưa nghiệm thu nhóm.
+
+**13/12/2026 · [FIX-02](docs/ultrareview/fixes/FIX-02.md)** đã sửa C01, C02, B06 và D02. PostgreSQL đạt 132/132. Chờ nghiệm thu hai phiên MH30 trên trình duyệt thật.
+
+**13/12/2026 · [FIX-03](docs/ultrareview/fixes/FIX-03.md)** đã sửa B01, B02, B03, B05 và C03–C06. Đã thử nâng cấp trên DB riêng và MH11 hai phiên Chrome. Chưa áp dụng migration vào DB hiện có.
+
+**13/12/2026 · [FIX-04](docs/ultrareview/fixes/FIX-04.md)** đã sửa D03, D05, D06, C07, E01, E02 và E04. PostgreSQL đạt 158/158. Đã kiểm Chrome giả lập năm vai trò trên năm khổ. Chờ nghiệm thu tablet và xác nhận kích thước theo NFR08.
+
 ## 1. Cách dùng với Claude Code hoặc Codex
 
 Quy tắc làm việc chung nằm trong [AGENTS.md](AGENTS.md). Claude Code nạp file này qua [CLAUDE.md](CLAUDE.md). Mở terminal tại gốc repository. Khi muốn bắt đầu, gửi cho trợ lý đoạn sau.
@@ -264,6 +274,7 @@ Chỉ đánh dấu hoàn thành sau khi có bằng chứng. Cập nhật ngay ph
 | P5 | Đạt tiêu chí kỹ thuật trong phạm vi UC08, chờ TV5 nghiệm thu | [Kiểm thử P5](docs/traceability.md#kiem-thu-p5), TC06-4 đã tích hợp tại P6 |
 | P6 | Đã triển khai demo, chờ TV4 xác nhận | [Kiểm thử P6](docs/traceability.md#kiem-thu-p6) |
 | P7 | Đã chạy kỹ thuật, chờ nghiệm thu nhóm | [Kết quả và phần bị chặn](docs/p7/nghiem-thu.md), [gói ghép Prism](docs/p7/bao-cao.md) |
+| Ultra Review | Hoàn tất A–G và kiểm thử kỹ thuật FIX-01, FIX-02, [FIX-03](docs/ultrareview/fixes/FIX-03.md), [FIX-04](docs/ultrareview/fixes/FIX-04.md) | [Kết luận](docs/ultrareview/final-report.md) và [thứ tự sửa](docs/ultrareview/remediation-plan.md) |
 
 Mẫu ghi cho mỗi phiên tiếp theo:
 
@@ -614,3 +625,126 @@ Có thể bắt đầu phần kỹ thuật P7 theo mục 11 từ checkout riêng
 
 - Khánh yêu cầu đưa các thay đổi giao diện trên codex/ui-review vào main và đẩy lên origin/main. Phạm vi gồm apps, static và templates đã kiểm tra trên cổng 18788.
 - Đối chiếu tệp với stack riêng, chạy lại python manage.py check, makemigrations --check --dry-run và test --noinput. PostgreSQL đạt 112/112, không có thay đổi schema. node --check cho sáu tệp JS và git diff --cached --check đạt.
+
+### 12/12/2026 · Claude Code · Rà giao diện năm vai trò và sửa lỗi 500 ca mẫu
+
+- Rà trên clone riêng tại fb7f8e2 (project biahoi_uicheck, cổng 18780, nạp `--scenario` lúc 23:58 ngày 11/12): chụp 82 trang × 3 khổ (375, 768, 1366) bằng Chrome headless qua CDP, chỉ dùng GET. Chạy bộ dò impeccable trên trang đã đăng nhập, kiểm Tab, landmark và tương phản. Không cuộn ngang, quyền chéo vai trò đều 403, không lỗi JS ngoài lỗi 500 dưới đây.
+- Lỗi 500 đã sửa: MH11 `/orders/<id>/` và MH22 `/orders/<id>/board/` của D01, D08 lỗi `NoReverseMatch` vì ca mẫu đặt `ma_gui` là `ca-mau-D01-v1`, `ca-mau-D08-v2`, còn URL phiếu bếp chỉ nhận UUID. apps/accounts/demo_scenario.py đổi sang UUID cố định `INITIAL_MARKER`, `REVIEW_MARKER` và tự đổi mã cũ khi chạy lại `seed_demo --scenario`. Thêm `DemoScenarioPages` (2 ca) trong apps/accounts/tests.py.
+- Kiểm tra: test mới thất bại trước khi sửa, đạt sau khi sửa. `check`, `makemigrations --check --dry-run`, `git diff --check` đạt, bộ test 104/104 (57,8 giây). Trên DB thử còn mã cũ, chạy lại seed đổi hết mã, 5 trang từng lỗi và phiếu bếp D08 trả 200.
+- Stack demo chính chưa chạy lại seed. Cần `podman compose exec -T web python manage.py seed_demo --scenario < .env.demo` để đổi mã trên dữ liệu đang dùng.
+- Chưa sửa, chờ Khánh quyết:
+  - Trục giờ MH01 chồng chữ khi phiếu trải qua nửa đêm. Nạp ca mẫu gần nửa đêm tạo phiếu D16, D17, D21 ngoài giờ mở cửa.
+  - Chữ trắng trên nền `--thu-bg` #CC5F27 chỉ đạt 4,01:1, chưa đủ WCAG AA.
+  - docs/p7/nghiem-thu.md vẫn ghi nút 44 px (đo trên dc98fba), trong khi `--h-ctl` là 36 px từ 2884093 theo quyết định 11/12. NFR08 cần ghi lại kết luận.
+  - Bảng quản trị ở 375 px ẩn cột, không có gợi ý cuộn. Viền ô nhập #C5C9D1 chỉ đạt 1,66:1. Nhãn đơn ở cột bếp khổ 768 xuống ba dòng.
+
+### 12/12/2026 · Claude Code · Đề xuất cải thiện UI/UX trên canvas, chưa chuyển vào Django
+
+- Chỉ sửa canvas [Xem trước giao diện Phục vụ bàn](https://claude.ai/artifact/9pdGZSMTkHY2cksnxMvfG1). Không đụng code Django. Bản đăng `1797011636-b925`, dùng `publish_files` chế độ patch trên `1797011289-1f82`.
+- Khánh chọn ngày 12/12:
+  - Trục cải thiện: phản hồi và trạng thái, luồng thao tác, đồng bộ với Django.
+  - Phạm vi: cả 18 artboard, chỉ làm các mục P1 và P2.
+  - Cách giữ mockup: tạo page mới “Đề xuất cải thiện” gồm 18 bản sao `*-v2.dc.html`. Hai page “Đã chốt” và “Màn bổ sung” giữ nguyên.
+  - Giữ “Ca tối” trên top bar, code sẽ thêm khái niệm ca sau.
+  - MH21 theo backend: số lượng món thay thế bằng số lượng hủy.
+  - MH34 chỉ cảnh báo, không chặn chốt ca khi còn bàn chờ thu.
+- Đánh giá bằng skill impeccable critique, hai assessment độc lập, được 25/40. Báo cáo lưu tại `.impeccable/critique/2026-12-11T17-30-02Z__claude-ai-artifact-9pdgzsmtkhy2cksnxmvfg1.md`.
+- Đã xử lý 4 điểm treo của bản ghi trước:
+  - Cam đổi sang #C2541A (4,59:1).
+  - Viền ô nhập đổi sang #858C99.
+  - Bảng MH03 và MH05 có cột dính và gợi ý cuộn ngang. MH05 hết tràn ngang ở 390 px.
+  - Trục MH01 có cột tối thiểu 36 px, mốc 00:00 kèm ngày, vạch giờ hiện tại và phiếu mẫu 23:30.
+- Lỗi tìm thêm và đã sửa: `a:hover` làm chữ rail còn 1,47:1.
+- Thay đổi theo màn:
+  - Banner mất kết nối có ở mọi màn làm việc. Thêm toast Hoàn tác, trạng thái đang gửi và đang ghi nhận, trạng thái rỗng.
+  - Các thao tác “Báo khách bỏ về”, “Hủy phiếu”, “Khóa tài khoản” phải qua hộp thoại xác nhận.
+  - MH11 có “Bỏ lượt mới” và nút “Hủy hoặc đổi” để sang MH21.
+  - MH30 phải xác nhận đã nhận chuyển khoản mới thu được.
+  - MH31 đổi lời theo D2. MH32 bỏ QR trên hóa đơn đã thu, thêm trạng thái Đã hủy.
+  - MH34 bỏ “mã PIN”. MH04 có ô Hàng/Cột và bàn Ngừng sử dụng. MH05 thêm Đặt lại mật khẩu.
+  - Dữ liệu demo: bếp đổi thành Lê Hải An, tài khoản bị khóa là Vũ Thị Hoa, MH40 dùng `nv_minhanh`. Thời gian MH11/MH20/MH21 khớp lượt 2 gửi 19:25.
+- Kiểm tra: dựng cục bộ bằng `support.js` và Chrome headless ở 1280×800 và 390×844.
+  - Cả 18 bản không lỗi JS, không còn `{{…}}` lộ ra, không tràn ngang.
+  - Đã bấm thử hộp thoại, toast, ô Hàng/Cột, xác nhận chuyển khoản, chọn tab bếp. Các trạng thái chọn qua Tweaks đã được kiểm.
+  - `impeccable detect` không còn lỗi tương phản. Còn lại là false positive đã biết (tím Đã gộp, stepper, trục biểu đồ) và flat-type-hierarchy có từ trước.
+  - Chưa xem trên trình chỉnh canvas thật.
+- Cần nhóm xác nhận:
+  - MH34 khóa nút chốt ca khi két lệch mà chưa nhập giải trình. Đây là đề xuất, server hiện chưa chặn.
+  - MH01 thêm phiếu mẫu Phạm Tú 23:30 ở B11.
+- Bước tiếp theo: Khánh duyệt page “Đề xuất cải thiện”. Phần được duyệt sẽ chuyển vào template Django. Trước hết là `--thu-bg` #C2541A và viền ô nhập trong `static/service.css`, `a:hover` của rail, `schedule()` trong `apps/reservations/views.py` khi qua nửa đêm, và gợi ý cuộn bảng quản trị.
+
+### 12/12/2026 · Codex · Xuất kế hoạch Ultra Review
+
+- Đã tạo [kế hoạch A–G](docs/ultrareview/README.md). Chưa bắt đầu review, giữ nguyên trạng thái P0–P7.
+- Đã kiểm tra liên kết bằng Python, đối chiếu lệnh với README và chạy `git diff --check`. Chưa chạy ứng dụng hay test.
+- Bước tiếp theo khi thực hiện là chốt SHA, tạo môi trường riêng và ghi kết quả giai đoạn A vào `docs/ultrareview/00-baseline.md`.
+
+### 12/12/2026 · Codex · Ultra Review A
+
+- [x] Đã kiểm kê, cài mới và kiểm tra trên clone 93e7bcf. Cập nhật PLAN.md, docs/ultrareview/README.md và [00-baseline.md](docs/ultrareview/00-baseline.md).
+- Podman Compose build, migrate, seed_demo --scenario, smoke.py, check, makemigrations --check --dry-run đạt. PostgreSQL 112/112, đủ D01–D22, năm phiên HTTP vào đúng màn hình. Đã dừng stack thử, giữ volume.
+- Chưa kiểm tra trực quan. Bước B đọc hai PDF ở checkout gốc vì Git bỏ qua, đối chiếu UR01–03 với cùng SHA.
+
+### 12/12/2026 · Codex · Ultra Review B tại 93e7bcf
+
+- [x] Ba sub-agent UR01, UR02, UR03 rà song song. Agent chính đối chiếu hai PDF bằng pdftotext, xem Hình 3.15–18 bằng pdftoppm, kiểm chứng code và chạy thử qua podman compose exec -T web python manage.py shell trên biaurkuszqr. Đã dừng stack thử. Không sửa ứng dụng, không chạy lại toàn bộ test ở B.
+- Đã ghi [ba báo cáo](docs/ultrareview/README.md) và [B01–B10](docs/ultrareview/findings.md). Khớp tên cột 20 bảng với ORM, tái hiện 6 ca bằng giao dịch hoàn tác. Đính chính ghi chú canvas cũ, MH34 đã bắt giải trình lúc xác nhận nếu lệch két.
+- C tiếp tục UR04 trên cùng SHA. Ưu tiên B04 đổi vai trò trước chốt ca và B01 giảm sức chứa sau check-in. Chia ba agent khi phù hợp, điều phối viên kiểm chứng chéo. Chờ trao đổi TV1/TV4 về phạm vi B07–B10, chưa sửa hay gửi ra ngoài.
+
+### 12/12/2026 · Codex · Ultra Review C tại 93e7bcf
+
+- [x] Ba agent rà song song UR04-1, UR04-2, UR04-3. Điều phối viên rà UC08, kiểm chứng chéo, cập nhật [UR04](docs/ultrareview/UR04.md), [findings](docs/ultrareview/findings.md) và mục lục Ultra Review.
+- Stack riêng biaurkuszqr. Lệnh test bảy app trong UR04 đạt 112/112 trên PostgreSQL. Qua manage.py shell, Django Client và rollback đã tái hiện B01, B04, C01–C05, kiểm tra chuyển/gộp gửi lặp và luồng giao, thu, dọn. Đã dừng stack. Chưa sửa source.
+- D tiếp tục ba agent chia giao dịch đồng thời, realtime và phân quyền. Ưu tiên B02/B03, C01/C03. C06–C10 chờ kiểm tra UI, thiết bị hoặc nhóm xác nhận.
+
+### 13/12/2026 · Codex · Ultra Review D tại 93e7bcf
+
+- [x] Ba agent song song rà giao dịch, realtime và phân quyền. Báo cáo UR05-1, UR05-2, UR06, [kiểm chứng chéo UR05](docs/ultrareview/UR05.md), [phát hiện D01–D06](docs/ultrareview/findings.md) và mục lục Ultra Review.
+- podman compose exec -T web python manage.py test với tập lệnh trong UR05 đạt 32/32. Django shell dùng DB thử riêng, kiểm 50 GET, 55 kết nối ASGI, giao dịch hai kết nối PostgreSQL, phiên và khôi phục. Đã dừng stack biaurkuszqr. Không sửa ứng dụng.
+- E chia ba agent UR07–09 cho giao diện, độ bao phủ test, hiệu năng và vận hành. Kiểm chứng D02, D03, D05, D06 ở trình duyệt và C06–C10. D01 liên quan B04 cần ưu tiên khi lập kế hoạch sửa. Chưa đo NFR trên thiết bị thật.
+
+### 13/12/2026 · Codex · Ultra Review E tại 93e7bcf
+
+- [x] Ba agent song song, điều phối viên kiểm chứng. Cập nhật [UR07](docs/ultrareview/UR07.md), [UR08](docs/ultrareview/UR08.md), [UR09](docs/ultrareview/UR09.md), [findings](docs/ultrareview/findings.md) và mục lục Ultra Review.
+- Stack riêng biaurekuszqr. Build, migrate, seed_demo --scenario hai lần, smoke.py, khởi động lại, pg_dump và pg_restore theo README. manage.py test đạt 112/112. Chrome headless kiểm 16 màn × 5 khổ, 20/20 lượt MH11 → DOM MH20 dưới 3 giây cùng máy. Đo 60 GET từ 20 phiên, CaptureQueriesContext và podman stats. Đã dừng stack, không sửa ứng dụng.
+- Chưa nghiệm thu thiết bị thật, kỳ quan sát và WAL độc lập. F dùng stack mới vì DB E có dữ liệu biên. Chia ba agent cho luồng chuẩn, ngoại lệ và thao tác ngoài kịch bản, điều phối viên đối chiếu năm vai trò, tiền và bàn trước khi tổng hợp G.
+
+### 13/12/2026 · Codex · Ultra Review F tại 93e7bcf
+
+- [x] Ba agent rà song song UR10-1 đến UR10-3. Điều phối viên chạy năm phiên Chrome, ghi [UR10 và bằng chứng](docs/ultrareview/UR10.md), cập nhật mục lục và findings.
+- Hai stack riêng dùng podman compose, migrate, seed_demo cơ bản, smoke.py và manage.py shell. Mô phỏng giờ web từ 18:50. Lượt hai chạy liền mạch, doanh thu 50.220 đ, két khớp, tám bàn trống, một hóa đơn thay thế tạm tính. Đã dừng cả hai stack. Không sửa ứng dụng.
+- Chưa diễn trực tiếp năm người trong năm phút hoặc thử máy in. G đối chiếu các phát hiện trùng nhau, ưu tiên B04/D01, lập final-report.md và remediation-plan.md trong docs/ultrareview. Chưa chuyển sang sửa.
+
+### 13/12/2026 · Codex · Ultra Review G tại 93e7bcf
+
+- [x] Hoàn tất vòng rà A–G. Ba agent kiểm kê mã, kiểm bằng chứng và rà phụ thuộc song song. Điều phối viên đối chiếu code, test, hồ sơ A–F, ghi [báo cáo](docs/ultrareview/final-report.md) và [kế hoạch sửa](docs/ultrareview/remediation-plan.md), cập nhật mục lục và sổ phát hiện.
+- git rev-parse HEAD, git status --short --branch -uall, git diff --check và git diff --cached --check. Python kiểm 31 mã khớp giữa ba tài liệu, đường dẫn liên kết, khoảng trắng và đếm 112 phương thức test trong 7 tệp. G không chạy lại suite, không sửa ứng dụng. Kết quả 112/112 từ E.
+- Chưa đề xuất nghiệm thu. Nếu được giao sửa, bắt đầu bằng hồi quy B04 và D01 trên PostgreSQL, TV4 và TV5 chốt cách đối soát người thu lịch sử. Chưa có nghiệm thu thiết bị, kỳ quan sát và diễn trực tiếp của nhóm.
+
+### 13/12/2026 · Codex · Ultra Review FIX-01 trên nền 93e7bcf
+
+- [x] Ba agent song song rà accounts, billing/reports và viết apps/billing/test_fix01.py. Điều phối viên chạy 6 test trước sửa, xác nhận B04 và D01, tích hợp sau khi Khánh chốt bổ sung D4 trong docs/decisions.md.
+- [x] apps/billing/services.py kiểm quyền khi giữ khóa, apps/billing/views.py và apps/reports/services.py đối soát người thu lịch sử. Cập nhật [findings](docs/ultrareview/findings.md) và [bằng chứng trước/sau](docs/ultrareview/fixes/FIX-01.md).
+- Podman Compose, python manage.py test --keepdb apps.billing.test_fix01 đạt 8/8, test --keepdb đạt 120/120. check, makemigrations --check --dry-run và git diff --check đạt. Đã dừng ba dịch vụ vừa khởi động, giữ DB test.
+- Chờ nhóm nghiệm thu MH30 → MH05 → MH34 trên thiết bị thật theo FIX-01. Phiên này dùng Django Client và PostgreSQL. Chưa commit, chưa bắt đầu FIX-02.
+
+### 13/12/2026 · Codex · Ultra Review FIX-02 trên main tại 93e7bcf
+
+- [x] Giữ thay đổi FIX-01 chưa commit. Ba agent chạy hồi quy trước sửa ở apps/billing/test_fix02_money.py, test_fix02_c01.py và test_fix02_realtime.py. Điều phối viên kiểm tra chéo, bổ sung tích hợp MH31 → MH30 → MH34.
+- [x] apps/billing/services.py, apps/billing/views.py, apps/reports/services.py và templates/bill.html xử lý C01, C02, B06, D02. Khánh chốt tự khép miễn phí khi duyệt Bỏ về, ghi BR14. Xem [quyết định](docs/decisions.md), [sổ phát hiện](docs/ultrareview/findings.md) và [bằng chứng trước/sau](docs/ultrareview/fixes/FIX-02.md).
+- Podman Compose, Django test --keepdb mục tiêu 20/20 gồm FIX-01. Lượt toàn bộ trước tích hợp C01 còn hai lỗi, sau tích hợp 132/132. check, makemigrations --check --dry-run, git diff --check và git diff --cached --check đạt. Đã dừng ba dịch vụ, giữ DB test.
+- Chưa xử lý hồi tố order đã đóng. TV4/TV5 thử hai trình duyệt MH30, bỏ giảm ở phiên thứ nhất khi phiên thứ hai đã nhập tiền, đối chiếu cảnh báo, mở lại và kiểm tổng. Chưa commit, chưa bắt đầu FIX-03.
+
+### 13/12/2026 · Codex · Ultra Review FIX-03 trên main tại 93e7bcf
+
+- [x] Giữ FIX-01 và FIX-02 chưa commit. Ba agent chạy test tái hiện trước sửa. A phụ trách accounts, menu và hai migration. B phụ trách reservations, sức chứa trong tables và MH02. C phụ trách orders, kitchen, reports, gộp bàn trong tables, MH06, MH11, MH21 và MH22.
+- [x] Điều phối viên rà DB trước constraint, không có nhóm trùng. Kiểm tra schema mới và nâng cấp, thêm kiểm thử migration xung đột giả, thử MH11 hai phiên Chrome. Cập nhật [mô hình](docs/data-model.md), [phát hiện](docs/ultrareview/findings.md) và [bằng chứng, lệnh chạy](docs/ultrareview/fixes/FIX-03.md).
+- [x] PostgreSQL 17 đạt 38/38 mục tiêu gồm 20 ca FIX trước. Lượt đầu 148/149, sau sửa phần lẻ giây và thêm ca nâng cấp, python manage.py test --keepdb đạt 150/150. check, makemigrations --check --dry-run, migrate --check trên DB nâng cấp, node --check static/menu.js và git diff --check đạt.
+- Đã khôi phục nhãn SELinux của mount web và dừng ba dịch vụ đã khởi động, giữ volume và DB thử. Chưa commit hay triển khai. Khi triển khai, rà lại hai nhóm tên theo FIX-03, nâng cấp trong khoảng ít ghi và nghiệm thu MH02, MH11 trên thiết bị thật. Không sửa hồi tố tác vụ cũ đã bị ghi đè order. Dừng ở FIX-03.
+
+### 13/12/2026 · Codex · Ultra Review FIX-04 trên main tại 93e7bcf
+
+- [x] Giữ FIX-01–03 chưa commit. Ba agent chạy song song. A xử lý D03/D06 ở accounts, config, views, work_nav và workspace.js. B xử lý D05/C07 ở floor.html và board_kitchen.html. C xử lý E01/E02/E04 ở CSS, admin.js và bảng MH03/05 theo impeccable.
+- [x] Điều phối viên bổ sung ca heartbeat, rà hai phiên phục vụ, bếp, offline và reconnect, đăng xuất có nháp, focus, lỗi nhập và modal. Kiểm Chrome 159 năm vai trò với năm khổ từ 375×844 tới 1440×900. Xem [35 cặp ảnh, lệnh và kết quả](docs/ultrareview/fixes/FIX-04.md) và [sổ phát hiện](docs/ultrareview/findings.md).
+- [x] PostgreSQL 17 riêng, python manage.py test --keepdb apps.accounts.test_fix04 apps.kitchen.test_fix04 đạt 8/8, test --keepdb đạt 158/158. check, makemigrations --check --dry-run, migrate --check, node --check cho workspace.js và screens/admin.js, git diff --check và git diff --cached --check đạt.
+- Dừng ba dịch vụ thử, giữ volume, bốn dịch vụ ban đầu vẫn chạy. TV5 thử tablet ngang 8–11 inch và xác nhận vùng chạm 44 px so với PRODUCT.md 36/40 px. Chưa nghiệm thu người mới, chưa commit, push hoặc chuyển FIX-05.

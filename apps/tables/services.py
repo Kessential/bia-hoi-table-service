@@ -7,8 +7,8 @@ from django.utils import timezone
 from apps.accounts.services import record_event, require_role
 from apps.approvals.models import YeuCauDuyet
 from apps.orders.events import notify
-from apps.orders.models import ChiTietOrder, Order, TacVuDongMon
-from apps.reservations.services import reconcile
+from apps.orders.models import ChiTietOrder, Order
+from apps.reservations.services import pending_reservations, reconcile
 from .models import Ban, LuotDoiBan
 
 
@@ -71,7 +71,7 @@ def change_tables(actor, action, source, order_id, selections, token=None):
             lines = ChiTietOrder.objects.filter(ma_order=sub)
             lines.filter(ma_order_nguon=None).update(ma_order_nguon=sub)
             lines.update(ma_order=main)
-            TacVuDongMon.objects.filter(ma_order=sub).update(ma_order=main)
+            # Bảng 3.19 giữ order lúc gửi tác vụ. Order hiện tại tra qua dòng món.
             YeuCauDuyet.objects.filter(ma_order=sub, ma_chi_tiet__isnull=False).update(ma_order=main)
             sub.ma_order_gop = main
             sub.trang_thai = "DA_GOP"
@@ -205,10 +205,8 @@ def save_table(actor, form):
         order = Order.objects.filter(ma_ban_id=table.pk, trang_thai="DANG_MO").first()
         if order and table.so_cho < order.so_khach:
             raise ValidationError(f"Bàn đang phục vụ {order.so_khach} khách, chưa giảm sức chứa dưới mức này.")
-        from apps.reservations.models import PhieuDat
-        ticket = (PhieuDat.objects.filter(ma_ban_id=table.pk, trang_thai__in=["DA_XAC_NHAN", "DA_CHECK_IN"],
-                                          ngay_gio_den__gte=timezone.now(), so_nguoi__gt=table.so_cho)
-                  .order_by("ngay_gio_den").first())
+        ticket = (pending_reservations(current, timezone.now())
+                  .filter(so_nguoi__gt=table.so_cho).order_by("ngay_gio_den", "pk").first())
         if ticket:
             raise ValidationError(f"Phiếu đặt của {ticket.ten_khach} cần {ticket.so_nguoi} chỗ. Chuyển phiếu trước khi giảm sức chứa.")
         # Giữ trạng thái phục vụ và nhóm gộp; màn này chỉ sửa khu vực, số chỗ và vị trí.

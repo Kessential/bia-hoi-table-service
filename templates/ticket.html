@@ -39,7 +39,7 @@
       </label>
       <label>
         <span>Giờ đến <span class="req" aria-hidden="true">*</span></span>
-        <input type="time" name="gio_den" value="{{ hour }}" min="10:00" max="22:30" required aria-describedby="hour-hint{% if form.ngay_gio_den.errors %} err-when{% endif %}"{% if form.ngay_gio_den.errors %} aria-invalid="true"{% endif %}>
+        <input type="time" step="1" name="gio_den" value="{{ hour }}" min="10:00" max="22:30" required aria-describedby="hour-hint{% if form.ngay_gio_den.errors %} err-when{% endif %}"{% if form.ngay_gio_den.errors %} aria-invalid="true"{% endif %}>
         <span id="hour-hint" class="mh02-hint" aria-live="polite">Giờ mở cửa 10:00–22:30 hằng ngày.</span>
       </label>
       {% if form.ngay_gio_den.errors %}
@@ -74,7 +74,7 @@
     </div>
 
     <div class="mh02-sum" aria-live="polite">
-      <div class="mh02-sum1" data-sum1>{% if picked_ok %}Giữ {{ picked }} lúc {{ when|date:"H:i" }} ngày {{ when|date:"d/m/Y" }} cho {{ guests }} người.{% else %}Chưa chọn bàn.{% endif %}</div>
+      <div class="mh02-sum1" data-sum1>{% if picked_ok %}Giữ {{ picked }} lúc {{ hour }} ngày {{ when|date:"d/m/Y" }} cho {{ guests }} người.{% else %}Chưa chọn bàn.{% endif %}</div>
       <div class="mh02-sum2" data-sum2>{% if when %}Lưu xong, phiếu hiện trên lịch đặt bàn ngày {{ when|date:"d/m" }}.{% else %}Nhập ngày, giờ và số người rồi chọn một bàn trống.{% endif %}</div>
     </div>
 
@@ -129,6 +129,8 @@
           {% endfor %}
         </ul>
       {% endif %}
+    {% elif time_errors %}
+      <p class="field-error" role="alert">{{ time_errors|join:" " }}</p>
     {% else %}
       <p class="empty">Chưa có ngày, giờ hoặc số người hợp lệ.</p>
     {% endif %}

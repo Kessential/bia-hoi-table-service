@@ -69,7 +69,7 @@
         {% if dishes %}
           <table class="mh06-table">
             <thead><tr><th scope="col">Món</th><th scope="col" class="num">Số lượng</th></tr></thead>
-            <tbody>{% for d in dishes|slice:":10" %}<tr><td>{{ d.ma_chi_tiet__ma_mon__ten_mon }}</td><td class="num">{{ d.quantity }}</td></tr>{% endfor %}</tbody>
+            <tbody>{% for d in dishes|slice:":10" %}<tr><td>{{ d.ma_chi_tiet__ma_mon__ten_mon }} · #{{ d.ma_chi_tiet__ma_mon_id }}</td><td class="num">{{ d.quantity }}</td></tr>{% endfor %}</tbody>
           </table>
         {% else %}
           <p class="empty">Chưa có món trên hóa đơn đã thu.</p>

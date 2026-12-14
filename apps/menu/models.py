@@ -1,5 +1,6 @@
 from django.db import models
 from django.db.models import Q
+from django.db.models.functions import Trim, Upper
 
 
 class DanhMuc(models.Model):
@@ -32,5 +33,14 @@ class MonAn(models.Model):
     class Meta:
         db_table = "mon_an"
         constraints = [
+            models.UniqueConstraint(
+                "ma_danh_muc",
+                Upper(Trim(models.Func(
+                    "ten_mon", models.Value("[[:space:]]+"),
+                    models.Value(" "), models.Value("g"), function="REGEXP_REPLACE",
+                ))),
+                name="mon_an_danh_muc_ten_ci_uniq",
+                violation_error_message="Danh mục đã có món cùng tên.",
+            ),
             models.CheckConstraint(condition=Q(don_gia__gt=0), name="mon_an_check_0"),
         ]

@@ -2,9 +2,11 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView, PasswordChangeView
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_POST
 
 from .forms import ChangeForm, LoginForm
 from .models import NhanVien
@@ -43,12 +45,14 @@ class Change(PasswordChangeView):
         if not user.is_active or user.get_session_auth_hash() != original_hash:
             raise PermissionDenied("Phiên đã hết hiệu lực")
         request.user = user
-        request.session.modified = True
         return super().post(request, *args, **kwargs)
 
-    def get(self, request, *args, **kwargs):
-        request.session.modified = True
-        return super().get(request, *args, **kwargs)
+
+@require_POST
+@login_required
+def activity(request):
+    """UC02 1a. Thao tác tại chỗ, không gửi nội dung người dùng nhập."""
+    return HttpResponse(status=204)
 
 
 @never_cache

@@ -11,8 +11,11 @@
     <article class="mh20-tk" data-line="{{ line.pk }}" data-state="{{ line.trang_thai }}">
       <div class="mh20-meta">
         <strong>{{ line.ma_order.ma_ban_id }} · Order #{{ line.ma_order_id }}</strong>
-        {% if key == 'XONG' %}<span>Xong {{ line.thoi_gian_hoan_tat|date:"H:i" }}</span>
-        {% else %}<span><time datetime="{{ line.thoi_gian_goi|date:'c' }}" data-since>{{ line.thoi_gian_goi|date:"H:i" }}</time></span>{% endif %}
+        <span>Dòng #{{ line.pk }}</span>
+      </div>
+      <div class="mh20-meta">
+        <span>Gửi <time datetime="{{ line.thoi_gian_goi|date:'c' }}"{% if key != 'XONG' %} data-since{% endif %}>{{ line.thoi_gian_goi|date:"H:i" }}</time></span>
+        {% if key == 'XONG' %}<span>Xong {{ line.thoi_gian_hoan_tat|date:"H:i" }}</span>{% endif %}
       </div>
       <strong class="mh20-dish">{{ line.ma_mon.ten_mon }} ×{{ line.so_luong }}</strong>
       {% if line.ghi_chu %}<span class="mh20-note">{{ line.ghi_chu }}</span>{% endif %}

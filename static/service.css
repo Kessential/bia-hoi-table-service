@@ -62,9 +62,10 @@
   /* Hình khối */
   --r-ctl: 4px;
   --r-panel: 6px;
-  --h-ctl: 36px;
-  --h-ctl-lg: 40px;
-  --h-tab: 32px;
+  /* NFR08: vùng chạm tối thiểu trên cả thiết bị lai. */
+  --h-ctl: 44px;
+  --h-ctl-lg: var(--h-ctl);
+  --h-tab: var(--h-ctl);
   --shadow-pop: 0 12px 32px rgba(10, 12, 18, .18);
 
   /* Trạng thái bàn (Bảng 3.26): nền / chữ / viền */
@@ -73,7 +74,7 @@
   --khach-bg: #E3EAFC;   --khach-ink: #1B3A8C;   --khach-bd: #2457D6;
   --gop-bg: #EADDFB;     --gop-ink: #5B2F8F;     --gop-bd: #8B5CF6;
   --don-bg: #E2E5EA;     --don-ink: #374151;     --don-bd: #7B8494;
-  --thu-bg: #CC5F27;     --thu-ink: #FFFFFF;     --thu-bd: #CC5F27;
+  --thu-bg: #C2541A;     --thu-ink: #FFFFFF;     --thu-bd: #C2541A;
   --ready-bg: #3F6BDB;   --ready-ink: #FFFFFF;   --bell: #DC2626;
 
   /* Trạng thái món */
@@ -293,7 +294,11 @@ h3 { font-size: 1rem; }
 body:not([data-offline]) .offline-banner { display: none; }
 
 /* 5. Thành phần */
-button, input, select, textarea, .btn { min-height: var(--h-ctl); }
+button, input, select, textarea, summary, .btn { min-height: var(--h-ctl); }
+button, .btn, .seg-item, summary { min-width: var(--h-ctl); }
+a[href]:not([class]), a.mh40-foot, .stock-warning a {
+  display: inline-flex; align-items: center; min-height: var(--h-ctl); min-width: var(--h-ctl);
+}
 button, input, select, textarea { font-family: inherit; }
 button { font-weight: 500; }
 .btn {
@@ -379,10 +384,10 @@ summary { width: fit-content; cursor: pointer; color: var(--ink-2); font-weight:
 .errorlist, [role=alert] { color: var(--error); }
 
 .search { position: relative; display: block; width: 150px; margin: 0; }
-.search .icon { position: absolute; left: 12px; top: 9px; color: var(--ink-4); pointer-events: none; }
+.search .icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-4); pointer-events: none; }
 .search input { width: 100%; padding-left: 38px; }
 
-/* Cụm tab: nền đệm 2 px, mỗi tab 32 px */
+/* Cụm tab: nền đệm 2 px */
 .seg {
   display: inline-flex;
   max-width: 100%;
@@ -406,6 +411,7 @@ summary { width: fit-content; cursor: pointer; color: var(--ink-2); font-weight:
   white-space: nowrap;
   text-decoration: none;
 }
+.seg-item:focus-visible { outline-offset: -2px; }
 .seg-item:hover { color: var(--ink); }
 .seg-item:is([aria-current="page"], [aria-selected="true"]) {
   background: #fff;
@@ -500,7 +506,7 @@ article, fieldset, .panel {
 /* Khung nội dung của một màn: lấp đầy cột, đệm 16/24 px */
 .screen { flex: 1; min-width: 0; padding: 16px 24px 24px; }
 
-/* Nút biểu tượng vuông 36 px: quay lại, tăng giảm, đóng, hiện mật khẩu */
+/* Nút biểu tượng vuông: quay lại, tăng giảm, đóng, hiện mật khẩu */
 .icon-btn {
   display: flex;
   align-items: center;

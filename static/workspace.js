@@ -1,4 +1,45 @@
 (() => {
+  const logout = document.querySelector(".rail-logout");
+  if (logout) {
+    const {activity, draftPrefix} = logout.dataset;
+    // UC02 1a. Không phát định kỳ, không phát bù khi nối lại hoặc đổi tab.
+    let nextActivity = 0;
+    function recordActivity(event) {
+      if (!event.isTrusted || event.repeat || document.hidden || !navigator.onLine ||
+          logout.contains(event.target) || performance.now() < nextActivity) return;
+      nextActivity = performance.now() + 10000;
+      fetch(activity, {
+        method: "POST",
+        headers: {"X-CSRFToken": logout.elements.csrfmiddlewaretoken.value},
+        redirect: "manual",
+      }).then(response => {
+        if (response.type === "opaqueredirect" || response.status === 403) {
+          notify("Phiên không còn hiệu lực. Đăng nhập lại trước khi tiếp tục.", true);
+        }
+      }).catch(() => { nextActivity = 0; });
+    }
+    for (const type of ["pointerdown", "keydown", "input"]) {
+      document.addEventListener(type, recordActivity, true);
+    }
+
+    // UC02 1b. Kiểm cả các bàn khác và lượt đang chờ gửi lại của chính nhân viên.
+    if (draftPrefix) logout.addEventListener("submit", event => {
+      let question;
+      try {
+        const hasDraft = Object.keys(localStorage).some(key => {
+          if (!key.startsWith(draftPrefix)) return false;
+          const data = JSON.parse(localStorage.getItem(key));
+          return key.endsWith(".draft") ? data?.length : data?.items?.length;
+        });
+        if (!hasDraft) return;
+        question = "Còn món chưa gửi hoặc đang chờ bếp xác nhận. Nháp sẽ được giữ trên thiết bị này cho tài khoản của bạn. Đăng xuất?";
+      } catch {
+        question = "Không kiểm tra được món chưa gửi bếp. Bạn vẫn muốn đăng xuất?";
+      }
+      if (!window.confirm(question)) event.preventDefault();
+    });
+  }
+
   // Thông báo ràng buộc theo ngôn ngữ ứng dụng, kể cả form cập nhật realtime.
   document.addEventListener("invalid", e => {
     const field = e.target;

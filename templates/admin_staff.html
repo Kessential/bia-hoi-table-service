@@ -15,7 +15,8 @@
       <input type="search" name="q" value="{{ q }}" placeholder="Tìm theo tên hoặc tên đăng nhập" aria-label="Tìm nhân viên">
     </form>
   </div>
-  <div class="adm-scroll">
+  {% if people %}<p class="hint adm-scroll-hint" id="scroll-hint">Chọn họ tên để sửa. Vuốt sang trái hoặc dùng phím mũi tên phải để xem trạng thái.</p>{% endif %}
+  <div class="adm-scroll" role="region" aria-labelledby="st"{% if people %} tabindex="0" aria-describedby="scroll-hint"{% endif %}>
     <table class="adm-table mh05-table">
       <thead><tr><th scope="col" class="c-name">Họ tên</th><th scope="col">Tên đăng nhập</th><th scope="col">Vai trò</th><th scope="col" class="c-end">Trạng thái</th></tr></thead>
       <tbody>

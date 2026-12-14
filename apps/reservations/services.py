@@ -3,6 +3,7 @@ from uuid import uuid4
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from apps import states
@@ -29,6 +30,17 @@ def conflicts(when, exclude=None):
     ).exclude(pk=exclude)
 
 
+def pending_reservations(table, now):
+    """Phiếu còn cần chỗ, kể cả khách đã đến và phiếu tương lai ngoài mốc giữ bàn."""
+    used = Order.objects.filter(ma_phieu__isnull=False).values("ma_phieu")
+    return PhieuDat.objects.filter(
+        Q(trang_thai=R.DA_CHECK_IN)
+        | Q(trang_thai=R.DA_XAC_NHAN, thoi_diem_den_thuc_te__isnull=False)
+        | Q(trang_thai=R.DA_XAC_NHAN, ngay_gio_den__gte=now - GRACE),
+        ma_ban=table,
+    ).exclude(pk__in=used)
+
+
 def reconcile(table, now):
     """Bên gọi giữ khóa bàn cho tới khi hoàn tất giao dịch."""
     reservations = PhieuDat.objects.filter(ma_ban=table)
@@ -36,11 +48,7 @@ def reconcile(table, now):
     confirmed.filter(
         thoi_diem_den_thuc_te=None, ngay_gio_den__lt=now - GRACE,
     ).update(trang_thai=R.KHONG_DEN)
-    # Phiếu đã dùng để mở order không giữ bàn lần nữa.
-    used = Order.objects.filter(ma_phieu__isnull=False).values("ma_phieu")
-    owner = reservations.filter(
-        trang_thai__in=[R.DA_XAC_NHAN, R.DA_CHECK_IN], ngay_gio_den__lte=now + HOLD,
-    ).exclude(pk__in=used)
+    owner = pending_reservations(table, now).filter(ngay_gio_den__lte=now + HOLD)
     # Ưu tiên khách đã check-in, tiếp theo là phiếu hẹn sớm nhất.
     owner = owner.filter(trang_thai=R.DA_CHECK_IN).first() or owner.order_by(
         "ngay_gio_den", "pk"

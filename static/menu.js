@@ -217,19 +217,17 @@ function updateOrdered() {
   if (!lines.length && !document.querySelector("#board-rows .empty-state")) return;
   const box = document.querySelector("#ordered-lines");
   const old = new Map([...box.children].map(row => [row.dataset.ordered, row]));
-  const prices = new Map(cards.map(c => [c.dataset.name, c.dataset.price]));
   let total = 0n, dishes = 0;
   const rows = lines.sort((a, b) => a.dataset.line - b.dataset.line).map(line => {
-    const [, name, qty] = line.querySelector("strong").textContent.match(/^(.*) × (\d+)$/) || [];
+    const {name, quantity: qty, unit, state} = line.dataset;
     let row = old.get(line.dataset.line);
     if (!row) {
       row = document.createElement("div");
       row.className = "ord-line";
       row.dataset.ordered = line.dataset.line;
-      row.dataset.unit = prices.get(name) || "0";
       row.innerHTML = '<span class="ord-name"></span><span class="chip chip-sm ord-chip"></span>';
     }
-    const state = line.dataset.state;
+    row.dataset.unit = unit;
     const chip = row.querySelector(".ord-chip");
     if (!chip.classList.contains("mon-" + state)) {
       chip.className = "chip chip-sm ord-chip mon-" + state;
@@ -250,7 +248,7 @@ function updateOrdered() {
       row.append(act);
     } else if (!changeable) act?.remove();
     if (!VOID.includes(state) && qty) {
-      total += BigInt(qty) * BigInt(row.dataset.unit);
+      total += BigInt(qty) * BigInt(unit);
       dishes += 1;
     }
     return row;

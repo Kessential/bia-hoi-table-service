@@ -71,7 +71,8 @@ def send_items(actor, order_id, token, items, operation=None, source=None):
     op = None
     if operation:
         op = TacVuDongMon.objects.select_related("ma_chi_tiet").filter(
-            pk=operation, ma_order=order, ma_chi_tiet_id=source, nguoi_gui=actor).first()
+            pk=operation, ma_chi_tiet__ma_order=order, ma_chi_tiet_id=source,
+            nguoi_gui=actor).first()
         if not op or len(items) != 1:
             raise ValidationError("Liên kết thao tác và dòng gốc không hợp lệ.")
         data = json.loads(op.noi_dung)

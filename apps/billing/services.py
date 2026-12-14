@@ -2,7 +2,7 @@ from contextlib import nullcontext
 from datetime import time
 from decimal import ROUND_HALF_UP, Decimal
 
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.utils import timezone
 
@@ -131,17 +131,27 @@ def draft(actor, order_id):
     return bill
 
 
-def retire(order, actor, reason, except_request=None):
+def retire(order, actor, reason, closing_request=None):
     HoaDon.objects.filter(ma_order=order, trang_thai="TAM_TINH").update(trang_thai="DA_HUY")
+    kinds = ["GIAM_GIA", "BO_VE", "DONG_KHONG_THU_TIEN"]
+    if closing_request and closing_request.loai == "BO_VE":
+        kinds.append("MIEN_PHI")
     pending = YeuCauDuyet.objects.filter(
-        ma_order=order,
-        loai__in=["GIAM_GIA", "BO_VE", "DONG_KHONG_THU_TIEN"],
-        trang_thai="CHO_DUYET",
-    ).exclude(pk=except_request)
-    for req in pending:
-        req.trang_thai, req.ly_do_quyet_dinh, req.thoi_gian_duyet = "DA_HUY", reason, timezone.now()
-        req.save(update_fields=["trang_thai", "ly_do_quyet_dinh", "thoi_gian_duyet"])
-        record_event(actor, "HUY", "yeu_cau_duyet", req.pk, reason, req)
+        ma_order=order, loai__in=kinds, trang_thai="CHO_DUYET"
+    )
+    if closing_request:
+        pending = pending.exclude(pk=closing_request.pk)
+    for req in pending.order_by("pk"):
+        req.trang_thai = "DA_HUY"
+        req.thoi_gian_duyet = timezone.now()
+        req.ly_do_quyet_dinh = reason
+        fields = ["trang_thai", "ly_do_quyet_dinh", "thoi_gian_duyet"]
+        if req.loai == "MIEN_PHI":
+            req.nguoi_duyet = actor
+            fields.append("nguoi_duyet")
+            req.ly_do_quyet_dinh = f"Đã duyệt Bỏ về #{closing_request.pk}, order đã đóng."
+        req.save(update_fields=fields)
+        record_event(actor, "HUY", "yeu_cau_duyet", req.pk, req.ly_do_quyet_dinh, req)
 
 
 @transaction.atomic
@@ -205,6 +215,11 @@ def split_items(bill, groups):
         name: allocate(getattr(bill, name), weights)
         for name in ("tien_mon", "phi_phuc_vu", "giam_gia", "vat")
     }
+    # Khi làm tròn riêng khiến mức giảm vượt tiền món cộng phí, chia lại
+    # theo số đồng thực có. Mỗi phần giảm tối đa bằng trọng số nguyên của nó.
+    gross = [base + fee for base, fee in zip(columns["tien_mon"], columns["phi_phuc_vu"])]
+    if any(cut > cap for cut, cap in zip(columns["giam_gia"], gross)):
+        columns["giam_gia"] = allocate(bill.giam_gia, gross)
     parts = []
     for i, count in enumerate(units):
         base, fee, cut, vat = (columns[n][i] for n in ("tien_mon", "phi_phuc_vu", "giam_gia", "vat"))
@@ -370,9 +385,11 @@ def pay(actor, bill_id, method, cash, transfer, expected=None, company=None):
                 "Hóa đơn đã khóa.",
             )
             ensure_snapshot(bill, items(order)[1])
-            check(
-                expected is None or expected == bill.tong_tien, "Tổng vừa thay đổi. Kiểm tra lại."
-            )
+            if expected is not None and expected != bill.tong_tien:
+                raise ValidationError(
+                    "Tổng vừa thay đổi. Mở lại hóa đơn để đối chiếu trước khi thu.",
+                    code="stale_total",
+                )
             check(not payment_blockers(order.pk).exists(), "Đang chờ duyệt.")
             if bill.ma_khuyen_mai_id:
                 check(
@@ -391,7 +408,10 @@ def pay(actor, bill_id, method, cash, transfer, expected=None, company=None):
                 ),
                 "Kiểm tra phương thức và số tiền nhận.",
             )
-            NhanVien.objects.select_for_update().get(pk=actor.pk)
+            # UC28 có thể đã đổi quyền trong lúc chờ khóa bàn hoặc nhân viên.
+            actor = NhanVien.objects.select_for_update().get(pk=actor.pk)
+            if not actor.is_active or actor.ma_vai_tro_id != "THU_NGAN":
+                raise PermissionDenied("Không có quyền")
             for field in ("ma_so_thue", "ten_doanh_nghiep", "dia_chi_doanh_nghiep", "email_nhan"):
                 value = (company or {}).get(field)
                 setattr(bill, field, value)
@@ -484,7 +504,7 @@ def decide(actor, request_id, approve, reason):
                     price(bill, 0)
                 check(bill.tong_tien > 0, "Order không còn khoản phải thu.")
                 order.tien_that_thu = bill.tong_tien
-            retire(order, actor, reason, except_request=req.pk)
+            retire(order, actor, reason, closing_request=req)
             order.thoi_gian_dong = timezone.now()
             order.trang_thai = "BO_VE" if loss else "DONG_KHONG_THU_TIEN"
             order.save()
@@ -573,6 +593,7 @@ def remove_discount(actor, bill_id):
     price(bill, 0)
     bill.ma_voucher = bill.ma_khuyen_mai = None
     bill.save()
+    notify(bill.ma_order_id)
 
 
 @transaction.atomic

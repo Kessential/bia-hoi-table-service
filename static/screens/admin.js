@@ -22,6 +22,25 @@
   });
 
   const start = () => {
+    const hint = document.getElementById("scroll-hint");
+    if (hint) {
+      const region = document.querySelector(".adm-scroll");
+      const syncHint = () => {
+        const overflow = region.scrollWidth > region.clientWidth;
+        hint.hidden = !overflow;
+        if (overflow) {
+          region.setAttribute("tabindex", "0");
+          region.setAttribute("aria-describedby", hint.id);
+        } else {
+          region.removeAttribute("tabindex");
+          region.removeAttribute("aria-describedby");
+        }
+      };
+      const observer = new ResizeObserver(syncHint);
+      observer.observe(region);
+      observer.observe(region.querySelector("table"));
+      syncHint();
+    }
     const editor = document.querySelector("#dish-form, #cat-form, #staff-form");
     if (editor) {
       const popup = document.createElement("dialog");

@@ -28,13 +28,13 @@ def board_context(actor, order_id=None, filters=None):
     lines = ChiTietOrder.objects.select_related("ma_order__ma_ban", "ma_mon").filter(
         ma_order__trang_thai="DANG_MO").order_by("thoi_gian_goi", "pk")
     ops = TacVuDongMon.objects.select_related("ma_yeu_cau__nguoi_duyet", "ma_chi_tiet__ma_mon",
-                                             "ma_order", "nguoi_gui").order_by("-ma_yeu_cau_id")
+                                             "ma_chi_tiet__ma_order", "nguoi_gui").order_by("-ma_yeu_cau_id")
     closed = False
     if order_id:
         order = get_object_or_404(Order, pk=order_id)
         closed = order.trang_thai != "DANG_MO"
         lines = ChiTietOrder.objects.select_related("ma_order", "ma_mon").filter(ma_order_id=order_id).order_by("pk")
-        ops = ops.filter(ma_order_id=order_id)
+        ops = ops.filter(ma_chi_tiet__ma_order_id=order_id)
     if role == "QUAN_LY":
         lines = lines.none()
         ops = ops.exclude(ma_yeu_cau=None)
@@ -56,7 +56,7 @@ def board_context(actor, order_id=None, filters=None):
             continue
         op.data = data
         op.can_replace = (actor.pk == op.nguoi_gui_id and not op.ma_dong_thay_the_id
-                          and op.ma_order.trang_thai == "DANG_MO"
+                          and op.ma_chi_tiet.ma_order.trang_thai == "DANG_MO"
                           and (not op.ma_yeu_cau_id or op.ma_yeu_cau.trang_thai == "DA_DUYET")
                           and (data["action"], op.ma_chi_tiet.trang_thai) in
                           [("exchange", "DA_HUY"), ("free", "MIEN_PHI")])
@@ -112,7 +112,7 @@ def manager_context(history):
             waiting.append(op)
         elif req.thoi_gian_duyet and timezone.localtime(req.thoi_gian_duyet).date() == today:
             activity.append(dict(
-                title=f"{op.ma_order.ma_ban_id} · {op.kind} {op.ma_chi_tiet.ma_mon.ten_mon} ×{op.data['quantity']}",
+                title=f"{op.ma_chi_tiet.ma_order.ma_ban_id} · {op.kind} {op.ma_chi_tiet.ma_mon.ten_mon} ×{op.data['quantity']}",
                 status=req.get_trang_thai_display(), tone=req.trang_thai,
                 detail=req.ly_do_quyet_dinh or "", who=req.nguoi_duyet.ho_ten if req.nguoi_duyet_id else "",
                 time=req.thoi_gian_duyet))
@@ -175,7 +175,6 @@ def board(request, role, order_id=None):
     ctx = board_context(actor, order_id, request.GET)
     if not request.GET.get("fragment"):
         ctx.update(tables=filter_tables(), areas=KhuVuc.objects.order_by("pk"))
-        request.session.modified = True
     return render(request, "board_rows.html" if request.GET.get("fragment") else "board.html", ctx)
 
 
@@ -193,7 +192,6 @@ def update(request, kind, key, order_id=None):
     if not form.is_valid():
         return JsonResponse({"error": "Kiểm tra thông tin. " + " ".join(
             msg for errors in form.errors.values() for msg in errors)}, status=400)
-    request.session.modified = True
     data = form.cleaned_data
     try:
         if kind == "stock":

@@ -51,7 +51,8 @@
       {% if current and not q %}<input type="hidden" name="cat" value="{{ current.pk }}">{% endif %}
     </form>
   </div>
-  <div class="adm-scroll">
+  {% if dishes %}<p class="hint adm-scroll-hint" id="scroll-hint">Vuốt sang trái hoặc dùng phím mũi tên phải để xem cột Thao tác.</p>{% endif %}
+  <div class="adm-scroll" role="region" aria-labelledby="mt"{% if dishes %} tabindex="0" aria-describedby="scroll-hint"{% endif %}>
     <table class="adm-table mh03-table">
       <thead><tr><th scope="col" class="c-code">Mã</th><th scope="col" class="c-name">Tên món</th><th scope="col" class="c-num">Giá (đ)</th><th scope="col">Bán hàng</th><th scope="col" class="c-end">Bếp báo</th><th scope="col">Thao tác</th></tr></thead>
       <tbody>
